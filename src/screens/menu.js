@@ -4,7 +4,7 @@ const paperPages = [
     texture: 'water-ring',
     marks: [
       { type: 'note', content: 'p. 12   /   7 × 8 = 5…', x: 4, y: 7, size: 15, angle: -10 },
-      { type: 'sketch', content: 'star', x: 88, y: 24, size: 27, angle: 8 },
+      { type: 'sketch', content: 'star-trail', x: 88, y: 24, size: 42, angle: 8 },
       { type: 'note', content: 'don’t forget homew…', x: 55, y: 93, size: 15, angle: 7 },
     ],
   },
@@ -12,9 +12,9 @@ const paperPages = [
     crease: { x: 19, y: 4, height: 108, angle: -8 },
     texture: 'corner-fold',
     marks: [
-      { type: 'sketch', content: 'cloud', x: 5, y: 9, size: 43, angle: -5 },
+      { type: 'sketch', content: 'clouds', x: 5, y: 9, size: 50, angle: -5 },
       { type: 'note', content: 'M. + ?', x: 78, y: 20, size: 17, angle: 9 },
-      { type: 'sketch', content: 'butterfly', x: 82, y: 88, size: 34, angle: -12 },
+      { type: 'sketch faded', content: 'butterflies', x: 82, y: 88, size: 43, angle: -12 },
       { type: 'note faded', content: 'frid…', x: 7, y: 91, size: 14, angle: -4 },
     ],
   },
@@ -24,7 +24,7 @@ const paperPages = [
     marks: [
       { type: 'note', content: '12, 24, 48, …', x: 8, y: 8, size: 15, angle: -7 },
       { type: 'sketch', content: 'sun', x: 86, y: 23, size: 33, angle: 3 },
-      { type: 'sketch', content: 'boxes', x: 4, y: 87, size: 42, angle: 6 },
+      { type: 'sketch faded', content: 'tic-tac-toe', x: 4, y: 87, size: 43, angle: 6 },
       { type: 'note crossed', content: 'Alex', x: 68, y: 94, size: 16, angle: -5 },
     ],
   },
@@ -35,7 +35,7 @@ const paperPages = [
       { type: 'note', content: 'bring colors', x: 6, y: 8, size: 15, angle: -8 },
       { type: 'sketch', content: 'moon', x: 87, y: 22, size: 29, angle: 11 },
       { type: 'sketch', content: 'leaf', x: 5, y: 89, size: 37, angle: -15 },
-      { type: 'note', content: '*  *   ?', x: 72, y: 94, size: 16, angle: 5 },
+      { type: 'sketch faded', content: 'sprouts', x: 72, y: 94, size: 47, angle: 5 },
     ],
   },
   {
@@ -50,14 +50,17 @@ const paperPages = [
 ];
 
 const sketches = {
-  star: '<svg viewBox="0 0 48 48"><path d="M25 5l4 13 13 1-11 8 4 13-11-8-11 8 4-13-11-8 14-1z"/></svg>',
-  cloud:
-    '<svg viewBox="0 0 64 38"><path d="M3 29c7 2 10-1 11-5-1-7 8-11 13-6 5-13 22-7 21 4 12-2 15 12 7 14-11 2-36-1-52-7"/></svg>',
-  butterfly:
-    '<svg viewBox="0 0 56 48"><path d="M27 22C19 4 5 7 8 19c2 7 10 8 19 7M29 22C38 6 51 10 48 21c-2 6-10 7-19 5M27 25c-7 2-14 8-9 14 4 5 9-4 10-11M30 25c7 3 13 9 8 15-4 4-8-5-9-12M28 18c-1 9 0 17 2 25"/></svg>',
+  'star-trail':
+    '<svg viewBox="0 0 76 44"><path d="M18 4l4 11 12 1-10 7 4 12-10-7-10 7 4-12-10-7 12-1zM48 10l2 6 7 1-5 4 2 6-6-4-6 4 2-6-5-4 7-1zM66 25l1 4 5 1-4 3 2 5-4-3-4 3 1-5-4-3 5-1z"/></svg>',
+  clouds:
+    '<svg viewBox="0 0 88 50"><path d="M2 37c7 2 11-1 11-5-1-7 8-11 14-6 4-13 22-7 20 4 12-2 15 12 7 14-12 2-37-1-52-7M60 17c4 1 6-1 6-3-1-4 5-6 8-3 3-7 12-3 11 4 5-1 7 5 3 7-7 1-19-1-28-5"/></svg>',
+  butterflies:
+    '<svg viewBox="0 0 76 50"><path d="M27 22C20 6 8 9 10 19c2 6 9 7 17 6M29 22C37 8 48 11 46 21c-2 5-9 6-17 4M27 25c-6 2-12 7-8 12 4 4 8-4 9-10M30 25c6 3 11 8 7 13-4 3-7-4-8-11M28 18c-1 8 0 15 2 22M59 12c-4-8-10-6-8 0 1 3 4 4 8 3M61 12c4-7 10-4 7 1-1 3-4 3-7 2M60 10v12M68 34c-3-5-7-4-6 0 1 2 3 3 6 2M69 34c3-4 7-2 5 2-1 1-3 1-5 0M68 32l1 8"/></svg>',
   sun: '<svg viewBox="0 0 54 54"><path d="M19 27c0-12 17-13 18-1 1 11-16 13-18 1M27 3v9M27 42v8M4 27h9M41 27h9M10 10l7 7M38 38l6 6M44 9l-7 8"/></svg>',
-  boxes:
-    '<svg viewBox="0 0 60 48"><path d="M7 7h18M35 7h18M7 24h18M35 24h18M7 41h18M35 41h18M7 7v13M30 7v13M53 7v13M7 28v13M30 24v17"/><g class="sketch-dots"><circle cx="7" cy="7" r="1.5"/><circle cx="30" cy="7" r="1.5"/><circle cx="53" cy="7" r="1.5"/><circle cx="7" cy="24" r="1.5"/><circle cx="30" cy="24" r="1.5"/><circle cx="53" cy="24" r="1.5"/><circle cx="7" cy="41" r="1.5"/><circle cx="30" cy="41" r="1.5"/><circle cx="53" cy="41" r="1.5"/></g></svg>',
+  'tic-tac-toe':
+    '<svg viewBox="0 0 58 52"><path d="M20 4l-2 44M39 5l1 43M5 18c16-1 33 1 49 0M4 35c15 2 35-1 51 1M8 7l8 7M16 7l-8 7M25 23c8-5 12 8 5 10-7 1-10-7-5-10M44 39l9 9M52 39l-8 9"/></svg>',
+  sprouts:
+    '<svg viewBox="0 0 78 48"><path d="M10 30C2 9 31 5 34 20c3 13-17 11-13 22M34 20c9-12 32-12 34 2 2 13-18 15-27 7M41 29c-4 8 5 13 13 10"/><g class="sketch-dots"><circle cx="10" cy="30" r="2"/><circle cx="34" cy="20" r="2"/><circle cx="68" cy="22" r="2"/><circle cx="21" cy="42" r="2"/><circle cx="41" cy="29" r="2"/></g></svg>',
   moon: '<svg viewBox="0 0 48 52"><path d="M35 5c-20 5-22 34 0 41C10 53 2 17 22 7c5-3 10-3 13-2z"/></svg>',
   leaf: '<svg viewBox="0 0 58 46"><path d="M5 39C11 13 31 6 52 7 45 29 27 40 6 40M9 37c13-10 22-16 37-25M23 27l-1-11M32 21l7 7"/></svg>',
   'half-sun':
@@ -78,7 +81,8 @@ function styleFor(mark, random) {
 
 function renderMark(mark, random) {
   const content = mark.type.includes('sketch') ? sketches[mark.content] : mark.content;
-  return `<span class="paper-mark ${mark.type}" style="${styleFor(mark, random)}">${content}</span>`;
+  const sketchName = mark.type.includes('sketch') ? ` data-sketch="${mark.content}"` : '';
+  return `<span class="paper-mark ${mark.type}"${sketchName} style="${styleFor(mark, random)}">${content}</span>`;
 }
 
 export function renderPaperDetails(random = Math.random) {
