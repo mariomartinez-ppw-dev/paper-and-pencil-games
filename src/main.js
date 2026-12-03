@@ -206,6 +206,11 @@ app.addEventListener('keydown', (event) => {
 });
 
 app.addEventListener('click', (event) => {
+  if (event.target.matches('dialog.game-options')) {
+    event.target.close();
+    return;
+  }
+
   const element = event.target.closest(
     '[data-action],[data-color],[data-size],[data-edge],[data-player]',
   );
@@ -259,6 +264,12 @@ app.addEventListener('click', (event) => {
     case 'backsize':
       navigate('/setup/player-2');
       break;
+    case 'open-game-options':
+      document.querySelector('#game-options').showModal();
+      break;
+    case 'close-game-options':
+      document.querySelector('#game-options').close();
+      break;
     case 'menu':
     case 'pause':
       navigate('/menu');
@@ -291,13 +302,15 @@ app.addEventListener('click', (event) => {
     case 'mute':
       store.settings.sound = !store.settings.sound;
       save();
-      renderRoute();
+      element.textContent = `Pencil sound: ${store.settings.sound ? 'On' : 'Off'}`;
+      element.setAttribute('aria-pressed', store.settings.sound);
       break;
     case 'amb':
       store.settings.ambient = !store.settings.ambient;
       save();
       audio.ambience();
-      renderRoute();
+      element.textContent = `Classroom: ${store.settings.ambient ? 'On' : 'Off'}`;
+      element.setAttribute('aria-pressed', store.settings.ambient);
       break;
     case 'export':
       exportHistory();

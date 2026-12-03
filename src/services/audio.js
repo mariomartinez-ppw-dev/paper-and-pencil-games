@@ -29,27 +29,48 @@ export function createAudioService(settings) {
     }
   }
 
-  function noise(duration, volume, frequency) {
+  function pencilScratch() {
     const current = audio();
     if (!current) return;
+    const duration = 0.13;
     const buffer = current.createBuffer(
       1,
       Math.ceil(current.sampleRate * duration),
       current.sampleRate,
     );
     const data = buffer.getChannelData(0);
+    let roughness = 0;
     for (let index = 0; index < data.length; index++) {
-      data[index] = (Math.random() * 2 - 1) * Math.sin((Math.PI * index) / data.length);
+      const progress = index / data.length;
+      const whiteNoise = Math.random() * 2 - 1;
+      roughness = roughness * 0.72 + whiteNoise * 0.28;
+      const paperGrain = 0.62 + Math.sin(index * 0.17 + Math.sin(index * 0.011) * 2) * 0.22;
+      const envelope = Math.sin(Math.PI * progress) ** 0.45;
+      data[index] = (whiteNoise * 0.58 + roughness * 0.42) * paperGrain * envelope;
     }
+
     const source = current.createBufferSource();
-    const filter = current.createBiquadFilter();
+    const highPass = current.createBiquadFilter();
+    const pencilBody = current.createBiquadFilter();
+    const lowPass = current.createBiquadFilter();
     const gain = current.createGain();
     source.buffer = buffer;
-    filter.type = 'bandpass';
-    filter.frequency.value = frequency;
-    filter.Q.value = 0.7;
-    gain.gain.value = volume;
-    source.connect(filter).connect(gain).connect(current.destination);
+    source.playbackRate.value = 0.94 + Math.random() * 0.12;
+    highPass.type = 'highpass';
+    highPass.frequency.value = 420;
+    pencilBody.type = 'peaking';
+    pencilBody.frequency.value = 1900 + Math.random() * 450;
+    pencilBody.Q.value = 0.8;
+    pencilBody.gain.value = 5;
+    lowPass.type = 'lowpass';
+    lowPass.frequency.value = 5200;
+    gain.gain.value = 0.14;
+    source
+      .connect(highPass)
+      .connect(pencilBody)
+      .connect(lowPass)
+      .connect(gain)
+      .connect(current.destination);
     source.start();
   }
 
@@ -71,7 +92,7 @@ export function createAudioService(settings) {
 
   function playMove(boxCount) {
     if (settings.sound) {
-      noise(0.16, 0.22, 1800);
+      pencilScratch();
       if (boxCount) {
         tone(440);
         tone(660, 0.12);

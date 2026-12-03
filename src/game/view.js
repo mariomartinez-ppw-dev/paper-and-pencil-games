@@ -19,7 +19,8 @@ function renderBoard(game) {
         const player = game.players[game.boxes[key]];
         const x = margin + column * step;
         const y = margin + row * step;
-        svg += `<g><rect x="${x + 4}" y="${y + 4}" width="76" height="76" rx="5" fill="${player.color}" opacity=".85"/><text x="${x + 42}" y="${y + 49}" text-anchor="middle" fill="${contrast(player.color)}" font-size="26" font-style="italic" transform="rotate(${game.boxes[key] ? 180 : 0} ${x + 42} ${y + 42})">${escapeHtml(initials(player))}</text></g>`;
+        const fillPath = `M${x - 1} ${y + 1} Q${x + step / 2} ${y - 1} ${x + step + 1} ${y} L${x + step} ${y + step + 1} Q${x + step / 2} ${y + step - 1} ${x - 1} ${y + step} Z`;
+        svg += `<g><path d="${fillPath}" fill="${player.color}" opacity=".85"/><text x="${x + 42}" y="${y + 49}" text-anchor="middle" fill="${contrast(player.color)}" font-size="26" font-style="italic" transform="rotate(${game.boxes[key] ? 180 : 0} ${x + 42} ${y + 42})">${escapeHtml(initials(player))}</text></g>`;
       }
     }
   }
@@ -69,7 +70,7 @@ export function renderGame(game, settings, message = '', player = 0) {
   const toast = message
     ? `<div class="toast" style="rotate:${player ? 180 : 0}deg">${message}</div>`
     : '';
-  return `<div class="game">${renderPanel(game, 1)}<div class="boardwrap">${renderBoard(game)}${toast}</div>${renderPanel(game, 0)}<div class="tools"><button data-action="pause">Menu</button><button data-action="mute" aria-label="Toggle sound">${settings.sound ? 'Sound on' : 'Sound off'}</button><button data-action="amb">${settings.ambient ? 'Classroom on' : 'Classroom off'}</button></div></div>`;
+  return `<div class="game">${renderPanel(game, 1)}<div class="boardwrap">${renderBoard(game)}${toast}</div>${renderPanel(game, 0)}<div class="tools"><button class="game-options-trigger" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">Game options</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title"><div class="game-options-card"><h2 id="game-options-title">Game options</h2><p class="note">The game is paused.</p><div class="game-options-actions"><button data-action="close-game-options" autofocus>Resume game</button><button data-action="mute" aria-pressed="${settings.sound}">Pencil sound: ${settings.sound ? 'On' : 'Off'}</button><button data-action="amb" aria-pressed="${settings.ambient}">Classroom: ${settings.ambient ? 'On' : 'Off'}</button><button data-action="pause">Return to main menu</button></div></div></dialog></div>`;
 }
 
 export function renderGameOver(game) {
