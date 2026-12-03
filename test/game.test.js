@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import Game from '../src/game/Game.js';
+
+const players = [
+  { id: 'one', name: 'One', color: '#ff0000' },
+  { id: 'two', name: 'Two', color: '#0000ff' },
+];
+
+function newGame(size = 3) {
+  const game = new Game(size, players);
+  game.turn = 0;
+  game.first = 0;
+  return game;
+}
+
+test('starts with an empty board and zero scores', () => {
+  const game = newGame();
+
+  assert.deepEqual(game.edges, {});
+  assert.deepEqual(game.boxes, {});
+  assert.deepEqual(game.scores, [0, 0]);
+  assert.equal(game.turn, 0);
+  assert.equal(game.done, false);
+});
+
+test('accepts a valid edge and passes the turn when no box is completed', () => {
+  const game = newGame();
+  const result = game.play('h', 0, 0);
+
+  assert.deepEqual(result, { count: 0, ended: 0, p: 0, done: false });
+  assert.equal(game.edges['h-0-0'], 0);
+  assert.equal(game.turn, 1);
+});
+
+test('rejects duplicate, malformed, and out-of-bounds moves', () => {
+  const game = newGame();
+  game.play('h', 0, 0);
+  const snapshot = structuredClone(game);
+
+  assert.equal(game.play('h', 0, 0), null);
+  assert.equal(game.play('diagonal', 0, 0), null);
+  assert.equal(game.play('h', -1, 0), null);
+  assert.equal(game.play('v', 2, 0), null);
+  assert.equal(game.play('h', 0.5, 0), null);
+  assert.deepEqual(structuredClone(game), snapshot);
+});
+
+test('awards a completed box and keeps the scoring player turn', () => {
+  const game = newGame(2);
+  game.edges = { 'h-0-0': 1, 'v-0-0': 1, 'v-0-1': 0 };
+  game.turn = 0;
+
+  const result = game.play('h', 1, 0);
+
+  assert.equal(result.count, 1);
+  assert.equal(game.boxes['0-0'], 0);
+  assert.deepEqual(game.scores, [1, 0]);
+  assert.equal(game.turn, 0);
+  assert.equal(game.done, true);
+});
+
+test('completes and awards two adjacent boxes with one shared edge', () => {
+  const game = newGame(3);
+  game.edges = {
+    'h-0-0': 1,
+    'h-1-0': 1,
+    'v-0-0': 1,
+    'h-0-1': 1,
+    'h-1-1': 1,
+    'v-0-2': 1,
+  };
+
+  const result = game.play('v', 0, 1);
+
+  assert.equal(result.count, 2);
+  assert.deepEqual(game.boxes, { '0-0': 0, '0-1': 0 });
+  assert.deepEqual(game.scores, [2, 0]);
+  assert.equal(game.turn, 0);
+  assert.equal(game.done, false);
+});
+
+test('rejects further moves after the game is complete', () => {
+  const game = newGame(2);
+  game.edges = { 'h-0-0': 0, 'v-0-0': 1, 'v-0-1': 0 };
+  game.play('h', 1, 0);
+
+  assert.equal(game.done, true);
+  assert.equal(game.play('h', 0, 0), null);
+});

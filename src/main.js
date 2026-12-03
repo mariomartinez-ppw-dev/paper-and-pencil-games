@@ -1,0 +1,316 @@
+import '../style.css';
+import '@fontsource/caveat/latin-600.css';
+
+import { palette } from './constants.js';
+import Game, { hydrateGame } from './game/Game.js';
+import { renderGame, renderGameOver } from './game/view.js';
+import { navigate, playerPath, routeFromHash } from './router.js';
+import { renderMenu } from './screens/menu.js';
+import { renderPlayerDetails, renderPlayers } from './screens/players.js';
+import { renderBoardSetup, renderPlayerSetup } from './screens/setup.js';
+import { renderCredits, renderRules, renderSettings } from './screens/static.js';
+import { renderWelcome } from './screens/welcome.js';
+import { createAudioService } from './services/audio.js';
+import { loadStore, saveStore } from './state/store.js';
+
+const app = document.querySelector('#app');
+const store = loadStore();
+const audio = createAudioService(store.settings);
+let draft = (store.draft ?? store.last).map((player) => ({ ...player }));
+let game = hydrateGame(store.active);
+let finishTimer;
+
+function save() {
+  saveStore(store);
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme =
+    store.settings.theme === 'system'
+      ? matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : store.settings.theme;
+}
+
+function show(html) {
+  app.innerHTML = html;
+  audio.ambience();
+}
+
+function redirect(path) {
+  navigate(path, { replace: true });
+}
+
+function renderRoute() {
+  const route = routeFromHash(location.hash);
+  switch (route.name) {
+    case 'welcome':
+      show(renderWelcome(store.settings));
+      break;
+    case 'menu':
+      show(renderMenu(Boolean(store.active)));
+      break;
+    case 'setup-player-1':
+      show(renderPlayerSetup(draft, 0));
+      break;
+    case 'setup-player-2':
+      show(renderPlayerSetup(draft, 1));
+      break;
+    case 'setup-board':
+      show(renderBoardSetup());
+      break;
+    case 'game': {
+      game = game?.done ? null : (game ?? hydrateGame(store.active));
+      if (!game) redirect(store.completed ? '/game-over' : '/menu');
+      else show(renderGame(game, store.settings));
+      break;
+    }
+    case 'game-over':
+      game = game?.done ? game : hydrateGame(store.completed);
+      if (!game) redirect('/menu');
+      else show(renderGameOver(game));
+      break;
+    case 'players':
+      show(renderPlayers(store));
+      break;
+    case 'player-details': {
+      const html = renderPlayerDetails(store, route.playerId);
+      if (!html) redirect('/players');
+      else show(html);
+      break;
+    }
+    case 'settings':
+      show(renderSettings(store.settings));
+      break;
+    case 'rules':
+      show(renderRules());
+      break;
+    case 'credits':
+      show(renderCredits());
+      break;
+    default:
+      redirect('/welcome');
+  }
+}
+
+function saveDraft() {
+  store.draft = draft.map((player) => ({ ...player }));
+  save();
+}
+
+function registerPlayer(player, index) {
+  const name = player.name.trim() || `Player ${index + 1}`;
+  let registered = store.players.find(
+    (candidate) => candidate.name.toLowerCase() === name.toLowerCase(),
+  );
+  if (registered && index === 1 && registered.id === draft[0].id) registered = null;
+  if (!registered) {
+    registered = {
+      id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
+      name,
+    };
+    store.players.push(registered);
+  }
+  return { id: registered.id, name, color: player.color };
+}
+
+function persistGame() {
+  store.active = game;
+  save();
+}
+
+function startGame(size) {
+  draft[0] = registerPlayer(draft[0], 0);
+  draft[1] = registerPlayer(draft[1], 1);
+  store.last = draft.map((player) => ({ ...player }));
+  delete store.draft;
+  delete store.completed;
+  game = new Game(
+    size,
+    draft.map((player) => ({ ...player })),
+  );
+  persistGame();
+  navigate('/game');
+}
+
+function move(edge) {
+  if (routeFromHash(location.hash).name !== 'game' || !game) return;
+  const [direction, row, column] = edge.split('-');
+  const result = game.play(direction, +row, +column);
+  if (!result) return;
+
+  audio.playMove(result.count);
+  persistGame();
+  const message =
+    result.ended >= 5
+      ? 'Incredible!'
+      : result.ended >= 4
+        ? 'Amazing!'
+        : result.ended >= 3
+          ? 'Great move!'
+          : result.ended >= 2
+            ? 'Nice move!'
+            : '';
+  show(renderGame(game, store.settings, message, result.p));
+
+  if (game.done) {
+    store.history.push({
+      players: game.players,
+      scores: game.scores,
+      n: game.n,
+      date: new Date().toISOString(),
+    });
+    store.completed = game;
+    store.active = null;
+    save();
+    clearTimeout(finishTimer);
+    finishTimer = setTimeout(() => navigate('/game-over'), message ? 1250 : 450);
+  }
+}
+
+function exportHistory() {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'dots-history.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+app.addEventListener('input', (event) => {
+  if (event.target.id !== 'name') return;
+  const route = routeFromHash(location.hash);
+  const index = route.name === 'setup-player-2' ? 1 : 0;
+  draft[index].name = event.target.value;
+  saveDraft();
+});
+
+app.addEventListener('change', (event) => {
+  const key = event.target.dataset.setting;
+  if (!key) return;
+  store.settings[key] =
+    event.target.type === 'checkbox' ? event.target.checked : event.target.value;
+  save();
+  applyTheme();
+  audio.ambience();
+});
+
+app.addEventListener('keydown', (event) => {
+  if (event.target.dataset.edge && ['Enter', ' '].includes(event.key)) {
+    event.preventDefault();
+    move(event.target.dataset.edge);
+  }
+});
+
+app.addEventListener('click', (event) => {
+  const element = event.target.closest(
+    '[data-action],[data-color],[data-size],[data-edge],[data-player]',
+  );
+  if (!element) return;
+  const data = element.dataset;
+
+  if (data.edge) return move(data.edge);
+  if (data.player) return navigate(playerPath(data.player));
+  if (data.color) {
+    const route = routeFromHash(location.hash);
+    const index = route.name === 'setup-player-2' ? 1 : 0;
+    draft[index].color = data.color;
+    saveDraft();
+    renderRoute();
+    return;
+  }
+  if (data.size) return startGame(+data.size);
+
+  switch (data.action) {
+    case 'splash-start':
+      audio.unlock();
+      element.disabled = true;
+      setTimeout(() => navigate('/menu'), 1400);
+      break;
+    case 'splash-audio':
+      store.settings.ambient = !store.settings.ambient;
+      save();
+      if (store.settings.ambient) audio.unlock();
+      else audio.ambience();
+      renderRoute();
+      break;
+    case 'new':
+      if (store.active && !confirm('Replace the unfinished game?')) return;
+      draft = store.last.map((player) => ({ ...player }));
+      saveDraft();
+      navigate('/setup/player-1');
+      break;
+    case 'continue': {
+      const index = +data.i;
+      draft[index].name = document.querySelector('#name').value.trim();
+      if (!index && draft[1].color === draft[0].color) {
+        draft[1].color = palette.find((color) => color !== draft[0].color);
+      }
+      saveDraft();
+      navigate(index ? '/setup/board' : '/setup/player-2');
+      break;
+    }
+    case 'backsetup':
+      navigate('/setup/player-1');
+      break;
+    case 'backsize':
+      navigate('/setup/player-2');
+      break;
+    case 'menu':
+    case 'pause':
+      navigate('/menu');
+      break;
+    case 'resume':
+      game = hydrateGame(store.active);
+      navigate('/game');
+      break;
+    case 'rematch': {
+      const previous = game ?? hydrateGame(store.completed);
+      game = new Game(previous.n, previous.players);
+      game.turn = game.first = 1 - previous.first;
+      delete store.completed;
+      persistGame();
+      navigate('/game');
+      break;
+    }
+    case 'players':
+      navigate('/players');
+      break;
+    case 'settings':
+      navigate('/settings');
+      break;
+    case 'rules':
+      navigate('/rules');
+      break;
+    case 'credits':
+      navigate('/credits');
+      break;
+    case 'mute':
+      store.settings.sound = !store.settings.sound;
+      save();
+      renderRoute();
+      break;
+    case 'amb':
+      store.settings.ambient = !store.settings.ambient;
+      save();
+      audio.ambience();
+      renderRoute();
+      break;
+    case 'export':
+      exportHistory();
+      break;
+  }
+});
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+window.addEventListener('hashchange', renderRoute);
+applyTheme();
+if (!location.hash) redirect('/welcome');
+else renderRoute();
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(console.warn);
+}
