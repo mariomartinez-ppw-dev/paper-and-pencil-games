@@ -4,7 +4,12 @@ import '@fontsource/caveat/latin-600.css';
 import { palette } from './constants.js';
 import Game, { hydrateGame } from './game/Game.js';
 import { captureMessage } from './game/messages.js';
-import { renderGame, renderGameOver } from './game/view.js';
+import {
+  renderGame,
+  renderGameOptions,
+  renderGameOver,
+  renderRestartConfirmation,
+} from './game/view.js';
 import { navigate, playerPath, routeFromHash } from './router.js';
 import { renderMenu } from './screens/menu.js';
 import { renderPlayerDetails, renderPlayers } from './screens/players.js';
@@ -20,6 +25,7 @@ const audio = createAudioService(store.settings);
 let draft = (store.draft ?? store.last).map((player) => ({ ...player }));
 let game = hydrateGame(store.active);
 let finishTimer;
+const restartApprovals = new Set();
 
 function save() {
   saveStore(store);
@@ -121,6 +127,20 @@ function persistGame() {
   save();
 }
 
+function resetGameOptions(dialog) {
+  restartApprovals.clear();
+  dialog.innerHTML = renderGameOptions(store.settings);
+}
+
+function showRestartConfirmation(dialog) {
+  dialog.innerHTML = renderRestartConfirmation(game, restartApprovals);
+  const nextPlayer = [0, 1].find((index) => !restartApprovals.has(index));
+  const target = restartApprovals.size
+    ? dialog.querySelector(`[data-action="confirm-restart"][data-i="${nextPlayer}"]`)
+    : dialog.querySelector('[data-action="cancel-restart"]');
+  target?.focus();
+}
+
 function startGame(size) {
   draft[0] = registerPlayer(draft[0], 0);
   draft[1] = registerPlayer(draft[1], 1);
@@ -200,7 +220,9 @@ app.addEventListener('keydown', (event) => {
 
 app.addEventListener('click', (event) => {
   if (event.target.matches('dialog.game-options')) {
-    event.target.close();
+    const dialog = event.target;
+    dialog.close();
+    resetGameOptions(dialog);
     return;
   }
 
@@ -258,10 +280,33 @@ app.addEventListener('click', (event) => {
       navigate('/setup/player-2');
       break;
     case 'open-game-options':
+      resetGameOptions(document.querySelector('#game-options'));
       document.querySelector('#game-options').showModal();
       break;
-    case 'close-game-options':
-      document.querySelector('#game-options').close();
+    case 'close-game-options': {
+      const dialog = document.querySelector('#game-options');
+      dialog.close();
+      resetGameOptions(dialog);
+      break;
+    }
+    case 'request-restart':
+      restartApprovals.clear();
+      showRestartConfirmation(document.querySelector('#game-options'));
+      break;
+    case 'cancel-restart':
+      resetGameOptions(document.querySelector('#game-options'));
+      document.querySelector('[data-action="close-game-options"]')?.focus();
+      break;
+    case 'confirm-restart':
+      restartApprovals.add(+data.i);
+      if (restartApprovals.size < 2) {
+        showRestartConfirmation(document.querySelector('#game-options'));
+        break;
+      }
+      game.restart();
+      restartApprovals.clear();
+      persistGame();
+      show(renderGame(game, store.settings));
       break;
     case 'menu':
     case 'pause':

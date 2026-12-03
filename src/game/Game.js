@@ -15,6 +15,15 @@ export default class Game {
     return `${direction}-${row}-${column}`;
   }
 
+  restart() {
+    this.turn = this.first;
+    this.edges = {};
+    this.boxes = {};
+    this.scores = [0, 0];
+    this.streak = 0;
+    this.done = false;
+  }
+
   play(direction, row, column) {
     const n = this.n;
     if (

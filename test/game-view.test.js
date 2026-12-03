@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import Game from '../src/game/Game.js';
-import { renderGame } from '../src/game/view.js';
+import { renderGame, renderRestartConfirmation } from '../src/game/view.js';
 
 test('renders conquered boxes without exposed rounded corners and hides controls in a dialog', () => {
   const players = [
@@ -23,6 +23,23 @@ test('renders conquered boxes without exposed rounded corners and hides controls
   assert.match(html, /data-action="open-game-options"/);
   assert.match(html, /Pencil sound: On/);
   assert.match(html, /Classroom: Off/);
+  assert.ok(html.indexOf('Return to main menu') < html.indexOf('Restart match'));
+});
+
+test('asks both named players to confirm a restart from their side', () => {
+  const game = new Game(3, [
+    { name: '<Ada>', color: '#ff004d' },
+    { name: 'Linus', color: '#1d2b53' },
+  ]);
+
+  const html = renderRestartConfirmation(game, new Set([0]));
+
+  assert.match(html, /All lines and captured boxes will be lost/);
+  assert.match(html, /&lt;Ada&gt;/);
+  assert.doesNotMatch(html, /<Ada>/);
+  assert.match(html, /data-i="0" disabled/);
+  assert.match(html, /data-i="1"/);
+  assert.match(html, /Waiting for the other player/);
 });
 
 test('renders a centered and escaped streak message for the scoring player', () => {

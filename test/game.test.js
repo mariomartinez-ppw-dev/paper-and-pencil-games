@@ -105,6 +105,27 @@ test('rejects further moves after the game is complete', () => {
   assert.equal(game.play('h', 0, 0), null);
 });
 
+test('restarts the board with the same setup and starting player', () => {
+  const game = newGame(3);
+  game.play('h', 0, 0);
+  game.boxes = { '0-0': 1 };
+  game.scores = [0, 1];
+  game.streak = 1;
+  game.done = true;
+
+  game.restart();
+
+  assert.equal(game.n, 3);
+  assert.equal(game.players, players);
+  assert.equal(game.first, 0);
+  assert.equal(game.turn, 0);
+  assert.deepEqual(game.edges, {});
+  assert.deepEqual(game.boxes, {});
+  assert.deepEqual(game.scores, [0, 0]);
+  assert.equal(game.streak, 0);
+  assert.equal(game.done, false);
+});
+
 test('claims every closed box during a rapid sequence of moves', () => {
   const game = newGame(4);
   const moves = [];
