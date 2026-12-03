@@ -63,8 +63,11 @@ function renderPanel(game, index) {
   return `<div class="player ${index ? 'top' : 'bottom'} ${game.turn === index ? 'active' : ''}"><div><span class="chip" style="background:${player.color}"></span>${escapeHtml(player.name)}<br><small>${status}</small></div><span class="score">${game.scores[index]}</span></div>`;
 }
 
-export function renderGameOptions(settings) {
-  return `<div class="game-options-card"><h2 id="game-options-title">Game options</h2><p class="note">The game is paused.</p><div class="game-options-actions"><button data-action="close-game-options" autofocus>Resume game</button><button data-action="mute" aria-pressed="${settings.sound}">Pencil sound: ${settings.sound ? 'On' : 'Off'}</button><button data-action="amb" aria-pressed="${settings.ambient}">Classroom: ${settings.ambient ? 'On' : 'Off'}</button><button data-action="pause">Return to main menu</button><button class="danger-action" data-action="request-restart">Restart match</button></div></div>`;
+export function renderGameOptions(settings, hasMoves = false) {
+  const restart = hasMoves
+    ? '<button class="danger-action" data-action="request-restart">Restart match</button>'
+    : '';
+  return `<div class="game-options-card"><h2 id="game-options-title">Game options</h2><p class="note">The game is paused.</p><div class="game-options-actions"><button data-action="close-game-options" autofocus>Resume game</button><button data-action="mute" aria-pressed="${settings.sound}">Pencil sound: ${settings.sound ? 'On' : 'Off'}</button><button data-action="amb" aria-pressed="${settings.ambient}">Classroom: ${settings.ambient ? 'On' : 'Off'}</button><button data-action="pause">Return to main menu</button>${restart}</div></div>`;
 }
 
 function renderRestartPlayer(player, index, approvals) {
@@ -82,7 +85,7 @@ export function renderGame(game, settings, message = '', player = 0) {
   const toast = message
     ? `<div class="toast" role="status" aria-live="polite"><div class="toast-message ${player ? 'top' : 'bottom'}">${escapeHtml(message)}</div></div>`
     : '';
-  return `<div class="game">${renderPanel(game, 1)}<div class="boardwrap">${renderBoard(game)}${toast}</div>${renderPanel(game, 0)}<div class="tools"><button class="game-options-trigger" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">Game options</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings)}</dialog></div>`;
+  return `<div class="game">${renderPanel(game, 1)}<div class="boardwrap">${renderBoard(game)}${toast}</div>${renderPanel(game, 0)}<div class="tools"><button class="game-options-trigger" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">Game options</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, Object.keys(game.edges).length > 0)}</dialog></div>`;
 }
 
 export function renderGameOver(game) {

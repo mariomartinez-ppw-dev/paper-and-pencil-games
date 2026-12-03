@@ -42,6 +42,19 @@ test('asks both named players to confirm a restart from their side', () => {
   assert.match(html, /Waiting for the other player/);
 });
 
+test('only offers a match restart after the first move', () => {
+  const game = new Game(3, [
+    { name: 'Ada', color: '#ff004d' },
+    { name: 'Linus', color: '#1d2b53' },
+  ]);
+
+  assert.doesNotMatch(renderGame(game, { sound: true, ambient: true }), /Restart match/);
+
+  game.play('h', 0, 0);
+
+  assert.match(renderGame(game, { sound: true, ambient: true }), /Restart match/);
+});
+
 test('renders a centered and escaped streak message for the scoring player', () => {
   const game = new Game(2, [
     { name: 'Ada', color: '#ff004d' },

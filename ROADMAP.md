@@ -90,22 +90,22 @@ players can identify the winner, final score, and how to inspect the board witho
 
 ### Reset a game from inside the match
 
-**Current state:** Game options allow resuming, changing audio, or returning to the menu. Starting a new
-game from the menu uses a single browser confirmation when an unfinished game exists.
+**Status:** Implemented on December 3, 2026.
 
-**Open question:** Does “both players confirm” improve consent on a shared device, or does it add
-ceremony without actually proving that two different people agreed?
+**Implemented behavior:** **Restart match** appears as a destructive action at the end of Game Options
+after at least one line has been played. It remains hidden on an empty board and disappears again after
+a restart. Selecting it opens an in-app confirmation that presents one approval control toward each
+player's side; both players must confirm before the board is cleared. Either player can cancel without
+changing the match.
 
-**Options to compare:**
+A restart preserves the players, colors, board size, starting player, and application settings. It
+clears all lines, captured boxes, scores, streak state, and completion state, and it does not add the
+abandoned board to match history. Starting a new setup remains a separate action from the main menu.
 
-- One clear destructive confirmation naming what will be lost.
-- A two-step confirmation, with one confirmation presented toward each player's side.
-- Hold-to-confirm or a short undo period.
-- Separate **Restart this board** and **Start a new setup** actions.
-
-**Validation:** Observe shared-device play and ask who expects to control a reset. Test accidental taps,
-keyboard use, cancellation, and recovery. Define precisely whether restart keeps players, colors,
-board size, starting player, and whether abandoned games enter history.
+**Validation completed:** The game model and rendered empty/non-empty states have automated regression
+coverage. The complete Node test suite, ESLint, Prettier check, and production build pass. A manual
+visual inspection was completed by the product owner. Browser automation remains a separate
+engineering follow-up under **Add Playwright end-to-end testing**.
 
 ### Play against the computer
 

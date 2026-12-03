@@ -129,7 +129,7 @@ function persistGame() {
 
 function resetGameOptions(dialog) {
   restartApprovals.clear();
-  dialog.innerHTML = renderGameOptions(store.settings);
+  dialog.innerHTML = renderGameOptions(store.settings, Object.keys(game.edges).length > 0);
 }
 
 function showRestartConfirmation(dialog) {
@@ -290,6 +290,7 @@ app.addEventListener('click', (event) => {
       break;
     }
     case 'request-restart':
+      if (!Object.keys(game.edges).length) break;
       restartApprovals.clear();
       showRestartConfirmation(document.querySelector('#game-options'));
       break;
