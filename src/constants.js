@@ -36,3 +36,9 @@ export const colorNames = [
 
 export const doodles =
   '<span class="doodle d1">p. 12 &nbsp; / &nbsp; 7 × 8 = 56</span><span class="doodle d2">don’t forget homework!</span><span class="doodle d3">✎ ☆</span>';
+
+export const captureMessages = {
+  3: 'Nice move!',
+  4: 'Great streak!',
+  5: 'Amazing run!',
+};

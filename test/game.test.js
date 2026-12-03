@@ -81,6 +81,21 @@ test('completes and awards two adjacent boxes with one shared edge', () => {
   assert.equal(game.done, false);
 });
 
+test('tracks the running streak and reports it when it ends', () => {
+  const game = newGame(4);
+  game.streak = 2;
+  game.edges = { 'h-0-0': 1, 'v-0-0': 1, 'v-0-1': 0 };
+
+  const scoringMove = game.play('h', 1, 0);
+  assert.equal(scoringMove.ended, 0);
+  assert.equal(game.streak, 3);
+  assert.equal(game.scores[0], 1);
+
+  const endingMove = game.play('h', 3, 0);
+  assert.equal(endingMove.ended, 3);
+  assert.equal(game.streak, 0);
+});
+
 test('rejects further moves after the game is complete', () => {
   const game = newGame(2);
   game.edges = { 'h-0-0': 0, 'v-0-0': 1, 'v-0-1': 0 };

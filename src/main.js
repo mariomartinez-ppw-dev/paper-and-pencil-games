@@ -3,6 +3,7 @@ import '@fontsource/caveat/latin-600.css';
 
 import { palette } from './constants.js';
 import Game, { hydrateGame } from './game/Game.js';
+import { captureMessage } from './game/messages.js';
 import { renderGame, renderGameOver } from './game/view.js';
 import { navigate, playerPath, routeFromHash } from './router.js';
 import { renderMenu } from './screens/menu.js';
@@ -142,7 +143,8 @@ function move(edge) {
 
   audio.playMove(result.count);
   persistGame();
-  const message = result.count >= 2 ? 'Nice move!' : result.count === 1 ? 'Box!' : '';
+  const capturedInStreak = result.ended || game.streak;
+  const message = result.count ? captureMessage(capturedInStreak) : '';
   show(renderGame(game, store.settings, message, result.p));
 
   if (game.done) {

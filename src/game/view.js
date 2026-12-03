@@ -65,7 +65,7 @@ function renderPanel(game, index) {
 
 export function renderGame(game, settings, message = '', player = 0) {
   const toast = message
-    ? `<div class="toast" style="rotate:${player ? 180 : 0}deg">${message}</div>`
+    ? `<div class="toast" role="status" aria-live="polite"><div class="toast-message ${player ? 'top' : 'bottom'}">${escapeHtml(message)}</div></div>`
     : '';
   return `<div class="game">${renderPanel(game, 1)}<div class="boardwrap">${renderBoard(game)}${toast}</div>${renderPanel(game, 0)}<div class="tools"><button class="game-options-trigger" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">Game options</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title"><div class="game-options-card"><h2 id="game-options-title">Game options</h2><p class="note">The game is paused.</p><div class="game-options-actions"><button data-action="close-game-options" autofocus>Resume game</button><button data-action="mute" aria-pressed="${settings.sound}">Pencil sound: ${settings.sound ? 'On' : 'Off'}</button><button data-action="amb" aria-pressed="${settings.ambient}">Classroom: ${settings.ambient ? 'On' : 'Off'}</button><button data-action="pause">Return to main menu</button></div></div></dialog></div>`;
 }

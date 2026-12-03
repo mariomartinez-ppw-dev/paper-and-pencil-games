@@ -24,3 +24,17 @@ test('renders conquered boxes without exposed rounded corners and hides controls
   assert.match(html, /Pencil sound: On/);
   assert.match(html, /Classroom: Off/);
 });
+
+test('renders a centered and escaped streak message for the scoring player', () => {
+  const game = new Game(2, [
+    { name: 'Ada', color: '#ff004d' },
+    { name: 'Linus', color: '#1d2b53' },
+  ]);
+
+  const html = renderGame(game, { sound: true, ambient: false }, '<Great streak!>', 1);
+
+  assert.match(html, /class="toast" role="status" aria-live="polite"/);
+  assert.match(html, /class="toast-message top"/);
+  assert.match(html, /&lt;Great streak!&gt;/);
+  assert.doesNotMatch(html, /<Great streak!>/);
+});
