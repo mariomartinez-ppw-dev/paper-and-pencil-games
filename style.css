@@ -284,8 +284,34 @@ small,
   flex: 1;
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+.setup-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   justify-content: center;
   gap: 16px;
+}
+.setup-actions,
+.board-choices {
+  display: grid;
+  gap: 16px;
+}
+.setup-actions {
+  flex-shrink: 0;
+}
+.handoff-note {
+  color: var(--note);
+  font-weight: bold;
+  text-align: center;
+}
+.board-setup .setup-content {
+  align-items: center;
+  text-align: center;
+}
+.board-choices {
+  width: min(100%, 290px);
 }
 .setup input {
   width: 100%;

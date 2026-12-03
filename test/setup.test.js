@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { renderBoardSetup, renderPlayerSetup } from '../src/screens/setup.js';
+
+const draft = [
+  { name: 'Player 1', color: '#ff004d' },
+  { name: 'Player 2', color: '#29adff' },
+];
+
+test('keeps player one setup upright without a handoff message', () => {
+  const html = renderPlayerSetup(draft, 0);
+
+  assert.match(html, /class="setup-content"/);
+  assert.match(html, /class="setup-actions"/);
+  assert.match(html, /data-action="continue" data-i="0"/);
+  assert.match(html, /data-action="menu">Back/);
+  assert.doesNotMatch(html, /Pass the phone/);
+});
+
+test('asks for the phone to be passed before player two setup', () => {
+  const html = renderPlayerSetup(draft, 1);
+
+  assert.match(html, /Pass the phone to Player 2/);
+  assert.match(html, /data-action="continue" data-i="1"/);
+  assert.match(html, /data-action="backsetup">Back/);
+  assert.ok(html.indexOf('setup-content') < html.indexOf('setup-actions'));
+});
+
+test('leaves player two in control of board size selection', () => {
+  const html = renderBoardSetup();
+
+  assert.match(html, /class="setup board-setup"/);
+  assert.match(html, /<span class="note">Player 2<\/span>/);
+  assert.match(html, /data-size="4"/);
+  assert.match(html, /data-size="5"/);
+  assert.match(html, /class="setup-actions"><button data-action="backsize"/);
+});
