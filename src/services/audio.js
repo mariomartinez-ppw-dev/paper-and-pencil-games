@@ -1,9 +1,10 @@
 export function createAudioService(settings) {
   let context;
   let audioUnlocked = false;
+  let ambienceStarting = false;
   const classroom = new Audio('./assets/audio/classroom-ambience.mp3');
   classroom.loop = true;
-  classroom.preload = 'none';
+  classroom.preload = 'auto';
   classroom.volume = 0.15;
 
   function ambience() {
@@ -12,7 +13,17 @@ export function createAudioService(settings) {
       classroom.pause();
       return;
     }
-    if (classroom.paused) classroom.play().catch(() => {});
+    if (classroom.paused && !ambienceStarting) {
+      ambienceStarting = true;
+      classroom
+        .play()
+        .catch(() => {
+          audioUnlocked = false;
+        })
+        .finally(() => {
+          ambienceStarting = false;
+        });
+    }
   }
 
   function audio() {
@@ -32,7 +43,7 @@ export function createAudioService(settings) {
   function pencilScratch() {
     const current = audio();
     if (!current) return;
-    const duration = 0.13;
+    const duration = 0.085;
     const buffer = current.createBuffer(
       1,
       Math.ceil(current.sampleRate * duration),
@@ -43,10 +54,11 @@ export function createAudioService(settings) {
     for (let index = 0; index < data.length; index++) {
       const progress = index / data.length;
       const whiteNoise = Math.random() * 2 - 1;
-      roughness = roughness * 0.72 + whiteNoise * 0.28;
-      const paperGrain = 0.62 + Math.sin(index * 0.17 + Math.sin(index * 0.011) * 2) * 0.22;
-      const envelope = Math.sin(Math.PI * progress) ** 0.45;
-      data[index] = (whiteNoise * 0.58 + roughness * 0.42) * paperGrain * envelope;
+      roughness = roughness * 0.88 + whiteNoise * 0.12;
+      const paperGrain = 0.82 + Math.sin(index * 0.09 + Math.sin(index * 0.007)) * 0.1;
+      const attack = Math.min(1, progress / 0.08);
+      const envelope = attack * (1 - progress) ** 1.8;
+      data[index] = (whiteNoise * 0.12 + roughness * 0.88) * paperGrain * envelope;
     }
 
     const source = current.createBufferSource();
@@ -55,16 +67,16 @@ export function createAudioService(settings) {
     const lowPass = current.createBiquadFilter();
     const gain = current.createGain();
     source.buffer = buffer;
-    source.playbackRate.value = 0.94 + Math.random() * 0.12;
+    source.playbackRate.value = 0.97 + Math.random() * 0.06;
     highPass.type = 'highpass';
-    highPass.frequency.value = 420;
+    highPass.frequency.value = 220;
     pencilBody.type = 'peaking';
-    pencilBody.frequency.value = 1900 + Math.random() * 450;
-    pencilBody.Q.value = 0.8;
-    pencilBody.gain.value = 5;
+    pencilBody.frequency.value = 1050 + Math.random() * 180;
+    pencilBody.Q.value = 0.7;
+    pencilBody.gain.value = 2;
     lowPass.type = 'lowpass';
-    lowPass.frequency.value = 5200;
-    gain.gain.value = 0.14;
+    lowPass.frequency.value = 2800;
+    gain.gain.value = 0.055;
     source
       .connect(highPass)
       .connect(pencilBody)
@@ -107,6 +119,8 @@ export function createAudioService(settings) {
     ambience();
   }
 
+  document.addEventListener('pointerdown', unlock, { capture: true });
+  document.addEventListener('keydown', unlock, { capture: true });
   document.addEventListener('visibilitychange', ambience);
   return { ambience, playMove, unlock };
 }
