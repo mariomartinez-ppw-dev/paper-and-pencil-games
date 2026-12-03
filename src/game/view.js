@@ -36,9 +36,6 @@ function renderBoard(game) {
         const taken = key in game.edges;
         const color = taken ? game.players[game.edges[key]].color : 'var(--edge)';
         const path = `M${x} ${y} Q${(x + x2) / 2 + (direction === 'v' ? 1.5 : 0)} ${(y + y2) / 2 + (direction === 'h' ? -1.5 : 0)} ${x2} ${y2}`;
-        if (taken) {
-          svg += `<path d="${path}" stroke="var(--ink)" stroke-width="9" stroke-linecap="round" fill="none" opacity=".7"/>`;
-        }
         svg += `<path d="${path}" stroke="${color}" stroke-width="${taken ? 6 : 1.5}" stroke-linecap="round" stroke-dasharray="${taken ? 'none' : '2 7'}" opacity="${taken ? 1 : 0.38}" fill="none"/>`;
         if (!taken) {
           const hitArea =
