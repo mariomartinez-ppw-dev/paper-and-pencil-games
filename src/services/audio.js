@@ -5,12 +5,46 @@ export function createAudioService(settings) {
   let classroomBuffer;
   let classroomSource;
   let classroomGain;
-  const classroomData = fetch('./assets/audio/classroom-ambience.mp3')
-    .then((response) => {
-      if (!response.ok) throw new Error(`Unable to load classroom audio: ${response.status}`);
-      return response.arrayBuffer();
-    })
-    .catch(() => null);
+  let pencilBuffers;
+  let pencilLoading;
+  let lastPencilIndex = -1;
+
+  function fetchAudio(path) {
+    return fetch(path)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Unable to load audio: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .catch(() => null);
+  }
+
+  const classroomData = fetchAudio('./assets/audio/classroom-ambience.mp3');
+  const pencilData = [1, 2, 3, 4, 5].map((index) =>
+    fetchAudio(`./assets/audio/pencil/stroke-${index}.wav`),
+  );
+  const pencilVolumes = [1, 1, 0.52, 0.78, 0.72];
+
+  function loadPencilBuffers(current) {
+    if (pencilBuffers) return Promise.resolve(pencilBuffers);
+    pencilLoading ??= Promise.all(pencilData)
+      .then((samples) =>
+        Promise.all(
+          samples.map(async (sample, index) =>
+            sample
+              ? {
+                  buffer: await current.decodeAudioData(sample.slice(0)),
+                  volume: pencilVolumes[index],
+                }
+              : null,
+          ),
+        ),
+      )
+      .then((samples) => {
+        pencilBuffers = samples.filter(Boolean);
+        return pencilBuffers;
+      });
+    return pencilLoading;
+  }
 
   function stopAmbience() {
     if (!classroomSource) return;
@@ -74,50 +108,25 @@ export function createAudioService(settings) {
     }
   }
 
-  function pencilScratch() {
+  function pencilStroke() {
     const current = audio();
     if (!current) return;
-    const duration = 0.085;
-    const buffer = current.createBuffer(
-      1,
-      Math.ceil(current.sampleRate * duration),
-      current.sampleRate,
-    );
-    const data = buffer.getChannelData(0);
-    let roughness = 0;
-    for (let index = 0; index < data.length; index++) {
-      const progress = index / data.length;
-      const whiteNoise = Math.random() * 2 - 1;
-      roughness = roughness * 0.88 + whiteNoise * 0.12;
-      const paperGrain = 0.82 + Math.sin(index * 0.09 + Math.sin(index * 0.007)) * 0.1;
-      const attack = Math.min(1, progress / 0.08);
-      const envelope = attack * (1 - progress) ** 1.8;
-      data[index] = (whiteNoise * 0.12 + roughness * 0.88) * paperGrain * envelope;
-    }
-
-    const source = current.createBufferSource();
-    const highPass = current.createBiquadFilter();
-    const pencilBody = current.createBiquadFilter();
-    const lowPass = current.createBiquadFilter();
-    const gain = current.createGain();
-    source.buffer = buffer;
-    source.playbackRate.value = 0.97 + Math.random() * 0.06;
-    highPass.type = 'highpass';
-    highPass.frequency.value = 220;
-    pencilBody.type = 'peaking';
-    pencilBody.frequency.value = 1050 + Math.random() * 180;
-    pencilBody.Q.value = 0.7;
-    pencilBody.gain.value = 2;
-    lowPass.type = 'lowpass';
-    lowPass.frequency.value = 2800;
-    gain.gain.value = 0.055;
-    source
-      .connect(highPass)
-      .connect(pencilBody)
-      .connect(lowPass)
-      .connect(gain)
-      .connect(current.destination);
-    source.start();
+    loadPencilBuffers(current).then((samples) => {
+      if (!samples.length || !settings.sound) return;
+      let index = Math.floor(Math.random() * samples.length);
+      if (samples.length > 1 && index === lastPencilIndex) {
+        index = (index + 1 + Math.floor(Math.random() * (samples.length - 1))) % samples.length;
+      }
+      lastPencilIndex = index;
+      const sample = samples[index];
+      const source = current.createBufferSource();
+      const gain = current.createGain();
+      source.buffer = sample.buffer;
+      source.playbackRate.value = 0.98 + Math.random() * 0.04;
+      gain.gain.value = sample.volume;
+      source.connect(gain).connect(current.destination);
+      source.start();
+    });
   }
 
   function tone(frequency, delay = 0) {
@@ -138,7 +147,7 @@ export function createAudioService(settings) {
 
   function playMove(boxCount) {
     if (settings.sound) {
-      pencilScratch();
+      pencilStroke();
       if (boxCount) {
         tone(440);
         tone(660, 0.12);
@@ -149,7 +158,8 @@ export function createAudioService(settings) {
 
   function unlock() {
     audioUnlocked = true;
-    audio();
+    const current = audio();
+    if (current) loadPencilBuffers(current);
     ambience();
   }
 

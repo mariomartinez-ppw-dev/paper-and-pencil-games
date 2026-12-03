@@ -24,5 +24,5 @@ export function renderRules() {
 }
 
 export function renderCredits() {
-  return '<section class="static-page"><h2>Credits</h2><p>Dots &amp; Boxes · Prototype 0.4</p><p>Inspired by traditional pencil-and-paper games. Colors inspired by the PICO-8 palette. Pencil effects generated with Web Audio. Classroom ambience: Ambient Classroom Chatter by doom.blu (Freesound #636033).</p><button data-action="menu">Back</button></section>';
+  return '<section class="static-page"><h2>Credits</h2><p>Dots &amp; Boxes · Prototype 0.4</p><p>Inspired by traditional pencil-and-paper games. Colors inspired by the PICO-8 palette. Pencil sounds recorded by Mario Martinez and played with Web Audio. Classroom ambience: Ambient Classroom Chatter by doom.blu (Freesound #636033).</p><button data-action="menu">Back</button></section>';
 }

@@ -18,6 +18,6 @@ npm run preview
 
 Preview at http://localhost:4173. Publish only `dist/` to static HTTPS hosting (e.g. GitHub Pages via Actions). The build generates a versioned offline cache list. Service worker registration is disabled in development to avoid stale assets. PWA installation and offline features need HTTPS or localhost. Browser data is origin-specific (host and port); export from the old version if needed. Import is not implemented.
 
-Classroom audio: Ambient Classroom Chatter by doom.blu (Freesound #636033), supplied MP3 retained unchanged. No frameworks or runtime dependencies.
+Pencil sounds were recorded by Mario Martinez for this project. Classroom audio: Ambient Classroom Chatter by doom.blu (Freesound #636033), supplied MP3 retained unchanged. No frameworks or runtime dependencies.
 
 The irregular button frame is adapted from DoodleCSS's MIT-licensed `button.svg` by Chris McCormick.
