@@ -142,16 +142,7 @@ function move(edge) {
 
   audio.playMove(result.count);
   persistGame();
-  const message =
-    result.ended >= 5
-      ? 'Incredible!'
-      : result.ended >= 4
-        ? 'Amazing!'
-        : result.ended >= 3
-          ? 'Great move!'
-          : result.ended >= 2
-            ? 'Nice move!'
-            : '';
+  const message = result.count >= 2 ? 'Nice move!' : result.count === 1 ? 'Box!' : '';
   show(renderGame(game, store.settings, message, result.p));
 
   if (game.done) {

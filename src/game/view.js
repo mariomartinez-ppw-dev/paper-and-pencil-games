@@ -39,7 +39,7 @@ function renderBoard(game) {
         if (taken) {
           svg += `<path d="${path}" stroke="var(--ink)" stroke-width="9" stroke-linecap="round" fill="none" opacity=".7"/>`;
         }
-        svg += `<path d="${path}" stroke="${color}" stroke-width="${taken ? 6 : 2.5}" stroke-linecap="round" fill="none"/>`;
+        svg += `<path d="${path}" stroke="${color}" stroke-width="${taken ? 6 : 1.5}" stroke-linecap="round" stroke-dasharray="${taken ? 'none' : '2 7'}" opacity="${taken ? 1 : 0.38}" fill="none"/>`;
         if (!taken) {
           const hitArea =
             direction === 'h' ? `M${x + 16} ${y} H${x2 - 16}` : `M${x} ${y + 16} V${y2 - 16}`;

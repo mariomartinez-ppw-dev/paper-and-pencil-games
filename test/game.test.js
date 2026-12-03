@@ -89,3 +89,31 @@ test('rejects further moves after the game is complete', () => {
   assert.equal(game.done, true);
   assert.equal(game.play('h', 0, 0), null);
 });
+
+test('claims every closed box during a rapid sequence of moves', () => {
+  const game = newGame(4);
+  const moves = [];
+  for (let row = 0; row < game.n; row++) {
+    for (let column = 0; column < game.n - 1; column++) moves.push(['h', row, column]);
+  }
+  for (let row = 0; row < game.n - 1; row++) {
+    for (let column = game.n - 1; column >= 0; column--) moves.push(['v', row, column]);
+  }
+
+  for (const move of moves) {
+    game.play(...move);
+    for (let row = 0; row < game.n - 1; row++) {
+      for (let column = 0; column < game.n - 1; column++) {
+        const box = `${row}-${column}`;
+        const closed = [
+          ['h', row, column],
+          ['h', row + 1, column],
+          ['v', row, column],
+          ['v', row, column + 1],
+        ].every((edge) => game.key(...edge) in game.edges);
+        if (closed) assert.ok(box in game.boxes, `closed box ${box} was not claimed`);
+      }
+    }
+    assert.equal(game.scores[0] + game.scores[1], Object.keys(game.boxes).length);
+  }
+});

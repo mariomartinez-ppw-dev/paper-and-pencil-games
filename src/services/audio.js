@@ -2,28 +2,62 @@ export function createAudioService(settings) {
   let context;
   let audioUnlocked = false;
   let ambienceStarting = false;
-  const classroom = new Audio('./assets/audio/classroom-ambience.mp3');
-  classroom.loop = true;
-  classroom.preload = 'auto';
-  classroom.volume = 0.15;
+  let classroomBuffer;
+  let classroomSource;
+  let classroomGain;
+  const classroomData = fetch('./assets/audio/classroom-ambience.mp3')
+    .then((response) => {
+      if (!response.ok) throw new Error(`Unable to load classroom audio: ${response.status}`);
+      return response.arrayBuffer();
+    })
+    .catch(() => null);
+
+  function stopAmbience() {
+    if (!classroomSource) return;
+    classroomSource.onended = null;
+    try {
+      classroomSource.stop();
+    } catch {
+      // The source may already have stopped while the page was hidden.
+    }
+    classroomSource.disconnect();
+    classroomSource = null;
+  }
 
   function ambience() {
     const enabled = audioUnlocked && settings.ambient && !document.hidden;
     if (!enabled) {
-      classroom.pause();
+      stopAmbience();
       return;
     }
-    if (classroom.paused && !ambienceStarting) {
-      ambienceStarting = true;
-      classroom
-        .play()
-        .catch(() => {
-          audioUnlocked = false;
-        })
-        .finally(() => {
-          ambienceStarting = false;
-        });
-    }
+    if (classroomSource || ambienceStarting) return;
+
+    const current = audio();
+    if (!current) return;
+    ambienceStarting = true;
+    classroomData
+      .then(async (data) => {
+        if (!data) return;
+        classroomBuffer ??= await current.decodeAudioData(data.slice(0));
+        if (!audioUnlocked || !settings.ambient || document.hidden || classroomSource) return;
+
+        if (!classroomGain) {
+          classroomGain = current.createGain();
+          classroomGain.gain.value = 0.15;
+          classroomGain.connect(current.destination);
+        }
+        classroomSource = current.createBufferSource();
+        classroomSource.buffer = classroomBuffer;
+        classroomSource.loop = true;
+        classroomSource.connect(classroomGain);
+        classroomSource.start();
+      })
+      .catch(() => {
+        audioUnlocked = false;
+      })
+      .finally(() => {
+        ambienceStarting = false;
+      });
   }
 
   function audio() {
