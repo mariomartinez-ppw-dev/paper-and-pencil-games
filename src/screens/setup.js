@@ -15,5 +15,5 @@ export function renderPlayerSetup(draft, index) {
 }
 
 export function renderBoardSetup() {
-  return '<div class="setup board-setup"><div class="setup-content"><span class="note">Player 2</span><h2>Choose a page</h2><div class="board-choices"><button data-size="4">Quick Game · 9 boxes</button><button data-size="5">Classic Game · 16 boxes</button></div></div><div class="setup-actions"><button data-action="backsize">Back</button></div></div>';
+  return '<div class="setup board-setup"><div class="setup-content"><span class="note">Player 2</span><h2>Choose a page</h2><div class="board-choices"><button data-size="4">Quick Game · 9 points</button><button data-size="5">Classic Game · 16 points</button></div></div><div class="setup-actions"><button data-action="backsize">Back</button></div></div>';
 }

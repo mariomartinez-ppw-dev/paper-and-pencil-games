@@ -313,6 +313,9 @@ small,
 .board-choices {
   width: min(100%, 290px);
 }
+.board-choices button {
+  width: 100%;
+}
 .setup input {
   width: 100%;
   background: transparent;

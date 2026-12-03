@@ -32,7 +32,8 @@ test('leaves player two in control of board size selection', () => {
 
   assert.match(html, /class="setup board-setup"/);
   assert.match(html, /<span class="note">Player 2<\/span>/);
-  assert.match(html, /data-size="4"/);
-  assert.match(html, /data-size="5"/);
+  assert.match(html, /data-size="4">Quick Game · 9 points<\/button>/);
+  assert.match(html, /data-size="5">Classic Game · 16 points<\/button>/);
+  assert.doesNotMatch(html, /boxes/);
   assert.match(html, /class="setup-actions"><button data-action="backsize"/);
 });
