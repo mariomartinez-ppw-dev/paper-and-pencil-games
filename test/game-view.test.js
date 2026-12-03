@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import Game from '../src/game/Game.js';
-import { renderGame, renderRestartConfirmation } from '../src/game/view.js';
+import { renderGame, renderGameOver, renderRestartConfirmation } from '../src/game/view.js';
 
 test('renders conquered boxes without exposed rounded corners and hides controls in a dialog', () => {
   const players = [
@@ -67,4 +67,30 @@ test('renders a centered and escaped streak message for the scoring player', () 
   assert.match(html, /class="toast-message top"/);
   assert.match(html, /&lt;Great streak!&gt;/);
   assert.doesNotMatch(html, /<Great streak!>/);
+});
+
+test('keeps the completed board behind a collapsible result dialog', () => {
+  const game = new Game(2, [
+    { name: '<Ada>', color: '#ff004d' },
+    { name: 'Linus', color: '#1d2b53' },
+  ]);
+  game.first = 0;
+  game.turn = 0;
+  game.edges = { 'h-0-0': 0, 'h-1-0': 1, 'v-0-0': 0, 'v-0-1': 0 };
+  game.boxes = { '0-0': 0 };
+  game.scores = [1, 0];
+  game.done = true;
+
+  const html = renderGameOver(game);
+
+  assert.match(html, /aria-label="Final game board"/);
+  assert.match(html, /<dialog id="game-result"/);
+  assert.match(html, /data-action="view-final-board" autofocus/);
+  assert.match(html, /data-action="show-result"/);
+  assert.match(html, /data-action="rematch"/);
+  assert.match(html, /data-action="menu"/);
+  assert.match(html, /&lt;Ada&gt; wins!/);
+  assert.doesNotMatch(html, /<Ada>/);
+  assert.doesNotMatch(html, /data-edge=/);
+  assert.doesNotMatch(html, /data-action="open-game-options"/);
 });

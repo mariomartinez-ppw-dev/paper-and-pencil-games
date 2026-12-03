@@ -37,7 +37,7 @@ function renderBoard(game) {
         const color = taken ? game.players[game.edges[key]].color : 'var(--edge)';
         const path = `M${x} ${y} Q${(x + x2) / 2 + (direction === 'v' ? 1.5 : 0)} ${(y + y2) / 2 + (direction === 'h' ? -1.5 : 0)} ${x2} ${y2}`;
         svg += `<path d="${path}" stroke="${color}" stroke-width="${taken ? 6 : 1.5}" stroke-linecap="round" stroke-dasharray="${taken ? 'none' : '2 7'}" opacity="${taken ? 1 : 0.38}" fill="none"/>`;
-        if (!taken) {
+        if (!taken && !game.done) {
           const hitArea =
             direction === 'h' ? `M${x + 16} ${y} H${x2 - 16}` : `M${x} ${y + 16} V${y2 - 16}`;
           svg += `<path class="edgehit" d="${hitArea}" stroke="transparent" stroke-width="40" stroke-linecap="round" fill="none" tabindex="0" role="button" aria-label="${direction === 'h' ? 'Horizontal' : 'Vertical'} line ${row + 1}, ${column + 1}" data-edge="${key}"/>`;
@@ -54,13 +54,14 @@ function renderBoard(game) {
       svg += `<path d="M-5.2-1.2C-4.9-4-2.7-5.4.4-5.2 3.5-5 5.2-2.8 5.1.3 5 3.4 2.8 5.2-.4 5.1-3.5 5-5.4 2-5.2-1.2Z" fill="var(--ink)" transform="translate(${x} ${y}) rotate(${rotation})" pointer-events="none"/>`;
     }
   }
-  return `<svg class="board" viewBox="0 0 ${end + margin} ${end + margin}" aria-label="Game board">${svg}</svg>`;
+  return `<svg class="board" viewBox="0 0 ${end + margin} ${end + margin}" aria-label="${game.done ? 'Final game board' : 'Game board'}">${svg}</svg>`;
 }
 
 function renderPanel(game, index) {
   const player = game.players[index];
   const status = game.done ? 'Final score' : game.turn === index ? 'Your turn' : 'Waiting';
-  return `<div class="player ${index ? 'top' : 'bottom'} ${game.turn === index ? 'active' : ''}"><div><span class="chip" style="background:${player.color}"></span>${escapeHtml(player.name)}<br><small>${status}</small></div><span class="score">${game.scores[index]}</span></div>`;
+  const active = !game.done && game.turn === index ? 'active' : '';
+  return `<div class="player ${index ? 'top' : 'bottom'} ${active}"><div><span class="chip" style="background:${player.color}"></span>${escapeHtml(player.name)}<br><small>${status}</small></div><span class="score">${game.scores[index]}</span></div>`;
 }
 
 export function renderGameOptions(settings, hasMoves = false) {
@@ -85,12 +86,16 @@ export function renderGame(game, settings, message = '', player = 0) {
   const toast = message
     ? `<div class="toast" role="status" aria-live="polite"><div class="toast-message ${player ? 'top' : 'bottom'}">${escapeHtml(message)}</div></div>`
     : '';
-  return `<div class="game">${renderPanel(game, 1)}<div class="boardwrap">${renderBoard(game)}${toast}</div>${renderPanel(game, 0)}<div class="tools"><button class="game-options-trigger" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">Game options</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, Object.keys(game.edges).length > 0)}</dialog></div>`;
+  const options = game.done
+    ? ''
+    : `<div class="tools"><button class="game-options-trigger" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">Game options</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, Object.keys(game.edges).length > 0)}</dialog>`;
+  return `<div class="game">${renderPanel(game, 1)}<div class="boardwrap">${renderBoard(game)}${toast}</div>${renderPanel(game, 0)}${options}</div>`;
 }
 
 export function renderGameOver(game) {
   const [firstScore, secondScore] = game.scores;
   const winner = firstScore === secondScore ? -1 : firstScore > secondScore ? 0 : 1;
   const result = winner < 0 ? 'A draw!' : `${escapeHtml(game.players[winner].name)} wins!`;
-  return `<div class="center"><h2>Game over</h2><p class="result">${result}</p><p>${escapeHtml(game.players[0].name)} ${firstScore} — ${secondScore} ${escapeHtml(game.players[1].name)}</p><button data-action="rematch">Rematch</button><button data-action="menu">Main Menu</button></div>`;
+  const score = `${escapeHtml(game.players[0].name)} ${firstScore} — ${secondScore} ${escapeHtml(game.players[1].name)}`;
+  return `<div class="game game-over">${renderPanel(game, 1)}<div class="boardwrap">${renderBoard(game)}</div>${renderPanel(game, 0)}<div class="tools"><button class="result-summary" data-action="show-result" aria-haspopup="dialog" aria-controls="game-result"><strong>${result}</strong><small>Show result</small></button></div><dialog id="game-result" class="game-result" aria-labelledby="game-result-title" aria-describedby="game-result-score"><div class="game-result-card"><p class="note">Game over</p><h2 id="game-result-title" class="result">${result}</h2><p id="game-result-score">${score}</p><div class="game-result-actions"><button data-action="view-final-board" autofocus>View final board</button><button data-action="rematch">Rematch</button><button data-action="menu">Main menu</button></div></div></dialog></div>`;
 }

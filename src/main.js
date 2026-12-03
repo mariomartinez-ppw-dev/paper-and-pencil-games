@@ -45,6 +45,18 @@ function show(html) {
   audio.ambience();
 }
 
+function showGameOver(game) {
+  show(renderGameOver(game));
+  const dialog = document.querySelector('#game-result');
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    dialog.close();
+    document.querySelector('[data-action="show-result"]')?.focus();
+  });
+  dialog.showModal();
+  dialog.querySelector('[data-action="view-final-board"]')?.focus();
+}
+
 function redirect(path) {
   navigate(path, { replace: true });
 }
@@ -76,7 +88,7 @@ function renderRoute() {
     case 'game-over':
       game = game?.done ? game : hydrateGame(store.completed);
       if (!game) redirect('/menu');
-      else show(renderGameOver(game));
+      else showGameOver(game);
       break;
     case 'players':
       show(renderPlayers(store));
@@ -309,6 +321,16 @@ app.addEventListener('click', (event) => {
       persistGame();
       show(renderGame(game, store.settings));
       break;
+    case 'view-final-board':
+      document.querySelector('#game-result').close();
+      document.querySelector('[data-action="show-result"]')?.focus();
+      break;
+    case 'show-result': {
+      const dialog = document.querySelector('#game-result');
+      dialog.showModal();
+      dialog.querySelector('[data-action="view-final-board"]')?.focus();
+      break;
+    }
     case 'menu':
     case 'pause':
       navigate('/menu');

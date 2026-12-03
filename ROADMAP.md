@@ -64,27 +64,27 @@ box, and understand why the scoring player moves again without outside explanati
 
 ### 3. Improve the end-of-game experience
 
-**Current state:** After the final move, the app waits approximately 450–1,250 ms and replaces the
-board with a result screen. The final score remains visible, but the completed board cannot be
-inspected.
+**Status:** Implemented on December 3, 2026; visual acceptance remains pending.
 
-**Hypothesis:** Keeping the final board available will make the outcome easier to understand and give
-the game a more satisfying ending.
+**Implemented behavior:** After the final capture message, the completed board remains visible on the
+result route with both player panels and final scores in their shared-device orientations. A modal
+result card announces the winner or draw and provides **View final board**, **Rematch**, and **Main
+menu**. Viewing the board collapses the card into a compact result summary with **Show result** so the
+post-match actions remain available.
 
-**Candidate direction:** Show the final score and winner over or alongside the completed board, with
-actions for **View final board**, **Rematch**, and **Main menu**. “View final board” should remove or
-collapse the result treatment without re-enabling moves, and provide a clear way back to the result.
+The completed board is read-only, including when restored after refresh. The result dialog initially
+focuses **View final board**; pressing `Escape` also reveals the board and moves focus to the compact
+result control. Reopening the result restores focus to the primary action. The short result animation
+respects the existing reduced-motion rule.
 
-**Analyze before implementation:**
+**Validation completed:** Rendered output has regression coverage for the preserved final board,
+escaped player names, result actions, and the absence of active edge and game-option controls. The
+complete Node test suite, ESLint, Prettier check, and production build pass.
 
-- Compare an overlay, bottom sheet, expandable result panel, and separate result/board views.
-- Decide when the last capture animation and winner announcement occur.
-- Preserve the top/bottom two-player orientation while making actions understandable to both players.
-- Ensure the finished board is read-only and still available after refresh.
-- Confirm how ties, streak messages, reduced motion, keyboard focus, and screen readers behave.
-
-**Validation:** Prototype at least two layouts using completed small and large boards. Test whether both
-players can identify the winner, final score, and how to inspect the board without instruction.
+**Validation remaining:** Inspect both board sizes in light and dark themes at narrow portrait and
+short landscape dimensions. Confirm that both players can identify the winner and score, inspect the
+board, reopen the result, and start a rematch without instruction. Automated browser coverage remains
+part of the **Add Playwright end-to-end testing** follow-up.
 
 ## Further product ideas
 
