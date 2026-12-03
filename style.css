@@ -7,6 +7,9 @@
   --note: #536c86;
   --margin: #b55d6645;
   --card: #ffffff35;
+  --paper-shadow: #756a4b;
+  --paper-highlight: #fffdf3;
+  --paper-stain: #997b4e;
   --button-border: url('./src/assets/button-border-dark.svg');
 }
 :root[data-theme='dark'] {
@@ -18,6 +21,9 @@
   --note: #a0b4c8;
   --margin: #c8767650;
   --card: #ffffff09;
+  --paper-shadow: #0c1118;
+  --paper-highlight: #72808d;
+  --paper-stain: #817052;
   --button-border: url('./src/assets/button-border-light.svg');
 }
 * {
@@ -35,11 +41,9 @@ body {
     linear-gradient(90deg, var(--margin) 1px, transparent 1px),
     repeating-linear-gradient(0deg, transparent 0 23px, var(--grid) 23px 24px),
     repeating-linear-gradient(90deg, transparent 0 23px, var(--grid) 23px 24px),
-    linear-gradient(113deg, transparent 42%, #796d4510 43%, transparent 44%),
     radial-gradient(ellipse at 95% 5%, #9b80551c, transparent 45%);
   background-position:
     27px 0,
-    0 0,
     0 0,
     0 0,
     0 0;
@@ -121,22 +125,160 @@ small,
   color: var(--note);
   opacity: 0.45;
   font-size: 15px;
-  transform: rotate(-11deg);
   font-style: italic;
+  transform: rotate(-11deg);
 }
 .d1 {
   top: 7%;
   left: 8%;
 }
 .d2 {
-  bottom: 5%;
   right: 6%;
+  bottom: 5%;
   transform: rotate(8deg);
 }
 .d3 {
   top: 24%;
   right: 6%;
   font-size: 29px;
+}
+.menu-page > h1,
+.menu-page > p,
+.menu-page > .menu {
+  position: relative;
+  z-index: 1;
+}
+.paper-details {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.paper-crease {
+  position: absolute;
+  top: var(--crease-y);
+  left: var(--crease-x);
+  width: 18px;
+  height: var(--crease-height);
+  opacity: 0.35;
+  transform: rotate(var(--crease-angle));
+  transform-origin: center;
+  background: linear-gradient(
+    90deg,
+    transparent 0,
+    color-mix(in srgb, var(--paper-shadow) 7%, transparent) 35%,
+    color-mix(in srgb, var(--paper-highlight) 15%, transparent) 52%,
+    transparent 75%
+  );
+  filter: blur(1.1px);
+}
+.paper-mark {
+  position: absolute;
+  top: var(--mark-y);
+  left: var(--mark-x);
+  pointer-events: none;
+  color: var(--note);
+  opacity: 0.42;
+  font-size: var(--mark-size);
+  transform: translate(-50%, -50%) rotate(var(--mark-angle));
+  font-style: italic;
+  white-space: nowrap;
+}
+.paper-mark.faded {
+  opacity: 0.24;
+}
+.paper-mark.crossed::after {
+  content: '';
+  position: absolute;
+  top: 52%;
+  right: -5%;
+  left: -5%;
+  height: 1px;
+  background: currentColor;
+  transform: rotate(-7deg);
+}
+.paper-mark.sketch svg {
+  display: block;
+  width: var(--mark-size);
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.paper-mark.sketch .sketch-dots {
+  fill: currentColor;
+  stroke: none;
+}
+.paper-texture {
+  position: absolute;
+  display: block;
+  opacity: 0.22;
+}
+.paper-texture.water-ring,
+.paper-texture.water-ring-low {
+  width: 74px;
+  aspect-ratio: 1;
+  border: 2px solid color-mix(in srgb, var(--paper-stain) 13%, transparent);
+  border-right-color: transparent;
+  border-radius: 48% 53% 46% 51%;
+  box-shadow: inset 2px -1px 3px color-mix(in srgb, var(--paper-stain) 5%, transparent);
+  transform: rotate(-18deg) scaleY(0.72);
+}
+.paper-texture.water-ring {
+  top: 4%;
+  right: -25px;
+}
+.paper-texture.water-ring-low {
+  bottom: 5%;
+  right: 5%;
+  width: 62px;
+  transform: rotate(12deg) scaleY(0.76);
+}
+.paper-texture.corner-fold {
+  top: -2px;
+  right: -1px;
+  width: 42px;
+  height: 38px;
+  background: linear-gradient(
+    42deg,
+    color-mix(in srgb, var(--paper-shadow) 9%, transparent),
+    transparent 48%
+  );
+  clip-path: polygon(38% 0, 100% 0, 100% 75%);
+}
+.paper-texture.erased-smudge {
+  bottom: 7%;
+  left: 25%;
+  width: 78px;
+  height: 18px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper-shadow) 10%, transparent);
+  filter: blur(5px);
+  transform: rotate(-8deg);
+}
+.paper-texture.worn-edge {
+  bottom: -3px;
+  left: 11%;
+  width: 82px;
+  height: 13px;
+  background: color-mix(in srgb, var(--paper-shadow) 10%, transparent);
+  clip-path: polygon(
+    0 75%,
+    9% 48%,
+    18% 82%,
+    31% 56%,
+    45% 92%,
+    59% 51%,
+    72% 79%,
+    86% 43%,
+    100% 72%,
+    100% 100%,
+    0 100%
+  );
 }
 .setup {
   flex: 1;
