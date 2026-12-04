@@ -1,3 +1,4 @@
+import { colorNames, palette } from '../constants.js';
 import { displayPlayerInitials, displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
 
@@ -60,13 +61,33 @@ function renderBoard(game) {
   return `<svg class="board" viewBox="0 0 ${end + margin} ${end + margin}" aria-label="${t(game.done ? 'game.finalBoard' : 'game.board')}">${svg}</svg>`;
 }
 
-function renderPanel(game, index) {
+function renderColorSelector(game, index) {
   const player = game.players[index];
+  const opponentColor = game.players[1 - index].color.toLowerCase();
+  const swatches = palette
+    .filter((color) => color.toLowerCase() !== opponentColor)
+    .map((color) => {
+      const colorIndex = palette.indexOf(color);
+      const selected = player.color.toLowerCase() === color.toLowerCase();
+      return `<button class="color-option" style="background:${color};color:${contrast(color)}" aria-label="${t(`color.${colorNames[colorIndex]}`)}" aria-pressed="${selected}" data-game-color="${color}" data-i="${index}">${selected ? '✓' : ''}</button>`;
+    })
+    .join('');
+
+  return `<div id="color-selector-${index}" class="floating-window color-selector" role="dialog" aria-label="${t('game.chooseColor')}"><div class="color-selector-header"><p>${t('game.chooseColor')}</p><button class="color-selector-close" data-action="toggle-color" data-i="${index}" aria-label="${t('game.closeColor')}">×</button></div><div class="color-options">${swatches}</div></div>`;
+}
+
+function renderPanel(game, index, openColorSelectors) {
+  const player = game.players[index];
+  const playerName = escapeHtml(displayPlayerName(player));
   const status = t(
     game.done ? 'game.finalScore' : game.turn === index ? 'game.yourTurn' : 'game.waiting',
   );
   const active = !game.done && game.turn === index ? 'active' : '';
-  return `<div class="player ${index ? 'top' : 'bottom'} ${active}"><div><span class="chip" style="background:${player.color}"></span>${escapeHtml(displayPlayerName(player))}<br><small>${status}</small></div><span class="score">${formatNumber(game.scores[index])}</span></div>`;
+  const selectorOpen = !game.done && openColorSelectors.has(index);
+  const colorControl = game.done
+    ? `<span class="chip" style="background:${player.color}" aria-hidden="true"></span>`
+    : `<button class="color-trigger" data-action="toggle-color" data-i="${index}" aria-label="${t('game.changeColor', { player: playerName })}" aria-expanded="${selectorOpen}" aria-controls="color-selector-${index}"><span class="chip" style="background:${player.color}" aria-hidden="true"></span></button>`;
+  return `<div class="player ${index ? 'top' : 'bottom'} ${active} ${selectorOpen ? 'color-open' : ''}"><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span></div><small>${status}</small></div><span class="score">${formatNumber(game.scores[index])}</span>${selectorOpen ? renderColorSelector(game, index) : ''}</div>`;
 }
 
 export function renderGameOptions(settings, hasMoves = false) {
@@ -87,14 +108,20 @@ export function renderRestartConfirmation(game, approvals = new Set()) {
   return `<div class="game-options-card restart-confirmation">${renderRestartPlayer(game.players[1], 1, approvals)}<div class="restart-confirmation-copy"><h2 id="game-options-title">${t('game.restartTitle')}</h2><p>${t('game.restartWarning')}</p><p class="note" role="status" aria-live="polite">${status}</p><button data-action="cancel-restart" autofocus>${t('game.keepPlaying')}</button></div>${renderRestartPlayer(game.players[0], 0, approvals)}</div>`;
 }
 
-export function renderGame(game, settings, message = '', player = 0) {
+export function renderGame(
+  game,
+  settings,
+  message = '',
+  player = 0,
+  openColorSelectors = new Set(),
+) {
   const toast = message
     ? `<div class="toast" role="status" aria-live="polite"><div class="toast-message ${player ? 'top' : 'bottom'}">${escapeHtml(message)}</div></div>`
     : '';
   const options = game.done
     ? ''
     : `<div class="tools"><button class="game-options-trigger" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, Object.keys(game.edges).length > 0)}</dialog>`;
-  return `<div class="game">${renderPanel(game, 1)}<div class="boardwrap">${renderBoard(game)}${toast}</div>${renderPanel(game, 0)}${options}</div>`;
+  return `<div class="game">${renderPanel(game, 1, openColorSelectors)}<div class="boardwrap">${renderBoard(game)}${toast}</div>${renderPanel(game, 0, openColorSelectors)}${options}</div>`;
 }
 
 export function renderGameOver(game) {
@@ -105,5 +132,5 @@ export function renderGameOver(game) {
       ? t('game.draw')
       : t('game.winner', { player: escapeHtml(displayPlayerName(game.players[winner])) });
   const score = `${escapeHtml(displayPlayerName(game.players[0]))} ${formatNumber(firstScore)} — ${formatNumber(secondScore)} ${escapeHtml(displayPlayerName(game.players[1]))}`;
-  return `<div class="game game-over">${renderPanel(game, 1)}<div class="boardwrap">${renderBoard(game)}</div>${renderPanel(game, 0)}<div class="tools"><button class="result-summary" data-action="show-result" aria-haspopup="dialog" aria-controls="game-result"><strong>${result}</strong><small>${t('game.showResult')}</small></button></div><dialog id="game-result" class="game-result" aria-labelledby="game-result-title" aria-describedby="game-result-score"><div class="game-result-card"><p class="note">${t('game.over')}</p><h2 id="game-result-title" class="result">${result}</h2><p id="game-result-score">${score}</p><div class="game-result-actions"><button data-action="view-final-board" autofocus>${t('game.viewFinalBoard')}</button><button data-action="rematch">${t('game.rematch')}</button><button data-action="menu">${t('game.menu')}</button></div></div></dialog></div>`;
+  return `<div class="game game-over">${renderPanel(game, 1, new Set())}<div class="boardwrap">${renderBoard(game)}</div>${renderPanel(game, 0, new Set())}<div class="tools"><button class="result-summary" data-action="show-result" aria-haspopup="dialog" aria-controls="game-result"><strong>${result}</strong><small>${t('game.showResult')}</small></button></div><dialog id="game-result" class="floating-window game-result" aria-labelledby="game-result-title" aria-describedby="game-result-score"><div class="game-result-card"><p class="note">${t('game.over')}</p><h2 id="game-result-title" class="result">${result}</h2><p id="game-result-score">${score}</p><div class="game-result-actions"><button data-action="view-final-board" autofocus>${t('game.viewFinalBoard')}</button><button data-action="rematch">${t('game.rematch')}</button><button data-action="menu">${t('game.menu')}</button></div></div></dialog></div>`;
 }

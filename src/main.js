@@ -27,6 +27,7 @@ let draft = (store.draft ?? store.last).map((player) => ({ ...player }));
 let game = hydrateGame(store.active);
 let finishTimer;
 const restartApprovals = new Set();
+const openColorSelectors = new Set();
 
 function save() {
   saveStore(store);
@@ -56,6 +57,7 @@ function show(html) {
 }
 
 function showGameOver(game) {
+  openColorSelectors.clear();
   show(renderGameOver(game));
   const dialog = document.querySelector('#game-result');
   dialog.addEventListener('cancel', (event) => {
@@ -92,7 +94,7 @@ function renderRoute() {
     case 'game': {
       game = game?.done ? null : (game ?? hydrateGame(store.active));
       if (!game) redirect(store.completed ? '/game-over' : '/menu');
-      else show(renderGame(game, store.settings));
+      else show(renderGame(game, store.settings, '', 0, openColorSelectors));
       break;
     }
     case 'game-over':
@@ -156,6 +158,21 @@ function persistGame() {
   save();
 }
 
+function changePlayerColor(index, color) {
+  if (!game || game.done || game.players[1 - index].color.toLowerCase() === color.toLowerCase())
+    return;
+
+  game.players[index].color = color;
+  const savedPlayer =
+    store.last.find((player) => player.id === game.players[index].id) ?? store.last[index];
+  if (savedPlayer) savedPlayer.color = color;
+  const draftPlayer = draft.find((player) => player.id === game.players[index].id) ?? draft[index];
+  if (draftPlayer) draftPlayer.color = color;
+  openColorSelectors.delete(index);
+  persistGame();
+  show(renderGame(game, store.settings, '', 0, openColorSelectors));
+}
+
 function resetGameOptions(dialog) {
   restartApprovals.clear();
   dialog.innerHTML = renderGameOptions(store.settings, Object.keys(game.edges).length > 0);
@@ -194,7 +211,7 @@ function move(edge) {
   persistGame();
   const capturedInStreak = result.ended || game.streak;
   const message = result.count ? captureMessage(capturedInStreak) : '';
-  show(renderGame(game, store.settings, message, result.p));
+  show(renderGame(game, store.settings, message, result.p, openColorSelectors));
 
   if (game.done) {
     store.history.push({
@@ -263,13 +280,14 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-size],[data-edge],[data-player]',
+    '[data-action],[data-color],[data-game-color],[data-size],[data-edge],[data-player]',
   );
   if (!element) return;
   const data = element.dataset;
 
   if (data.edge) return move(data.edge);
   if (data.player) return navigate(playerPath(data.player));
+  if (data.gameColor) return changePlayerColor(+data.i, data.gameColor);
   if (data.color) {
     const route = routeFromHash(location.hash);
     const index = route.name === 'setup-player-2' ? 1 : 0;
@@ -319,6 +337,14 @@ app.addEventListener('click', (event) => {
       resetGameOptions(document.querySelector('#game-options'));
       document.querySelector('#game-options').showModal();
       break;
+    case 'toggle-color': {
+      const index = +data.i;
+      if (openColorSelectors.has(index)) openColorSelectors.delete(index);
+      else openColorSelectors.add(index);
+      show(renderGame(game, store.settings, '', 0, openColorSelectors));
+      document.querySelector(`[data-action="toggle-color"][data-i="${index}"]`)?.focus();
+      break;
+    }
     case 'close-game-options': {
       const dialog = document.querySelector('#game-options');
       dialog.close();
@@ -343,7 +369,7 @@ app.addEventListener('click', (event) => {
       game.restart();
       restartApprovals.clear();
       persistGame();
-      show(renderGame(game, store.settings));
+      show(renderGame(game, store.settings, '', 0, openColorSelectors));
       break;
     case 'view-final-board':
       document.querySelector('#game-result').close();

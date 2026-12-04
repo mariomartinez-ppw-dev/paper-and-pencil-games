@@ -145,6 +145,32 @@ coverage. The complete Node test suite, ESLint, Prettier check, and production b
 visual inspection was completed by the product owner. Browser automation remains a separate
 engineering follow-up under **Add Playwright end-to-end testing**.
 
+### Change player colors during a match
+
+**Status:** Implemented on December 4, 2026.
+
+**Implemented behavior:** During an active match, each player panel now presents its ink color as an
+accessible control. Selecting it opens a player-oriented floating palette without pausing the match.
+Both players may keep their palettes open at the same time, the opponent's active color is excluded, and
+the first processed selection wins if both players reach for the same available color. The application
+rechecks the choice before applying it so both players can never share a color.
+
+Changing ink recolors all lines and boxes already claimed by that player because board ownership remains
+attached to the player rather than to a stored color. The selection persists for the active game,
+rematches, and the next setup, while completed games remain read-only. Light inks use dark player marks
+and dark inks use light marks so captured boxes remain legible.
+
+The palettes reuse the result card's paper surface in light and dark themes. They open toward their
+owner's panel to preserve more of the board, stay above board dots and lines, provide an explicit close
+control, and retain their player-facing orientation in portrait and short landscape layouts.
+
+**Validation completed:** Rendered-output regression coverage verifies that the selected color remains
+available, the opponent color is absent, the open player panel receives the correct stacking layer, the
+close action is accessible, and light ink receives a dark box label. The complete Node test suite,
+ESLint, Prettier check, and production build pass. Browser inspection covered both palettes open together
+at 402 × 864 portrait and 740 × 360 landscape dimensions, including closing without changing color and
+keyboard activation.
+
 ### Play against the computer
 
 **Hypothesis:** A computer opponent would make the game usable when only one player is available.

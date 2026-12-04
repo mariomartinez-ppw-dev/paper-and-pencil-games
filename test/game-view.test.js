@@ -55,6 +55,34 @@ test('only offers a match restart after the first move', () => {
   assert.match(renderGame(game, { sound: true, ambient: true }), /Restart match/);
 });
 
+test('offers an in-game color selector without the opponent color', () => {
+  const game = new Game(3, [
+    { name: 'Ada', color: '#ffec27' },
+    { name: 'Linus', color: '#1d2b53' },
+  ]);
+
+  const html = renderGame(game, { sound: true, ambient: true }, '', 0, new Set([0]));
+
+  assert.match(html, /data-action="toggle-color" data-i="0"/);
+  assert.match(html, /class="player bottom [^"]*color-open"/);
+  assert.match(html, /id="color-selector-0"/);
+  assert.match(html, /class="color-selector-close"[^>]*aria-label="Close color selector"/);
+  assert.match(html, /data-game-color="#FFEC27" data-i="0">✓/);
+  assert.doesNotMatch(html, /data-game-color="#1D2B53" data-i="0"/);
+});
+
+test('uses dark text on a box captured with light ink', () => {
+  const game = new Game(2, [
+    { name: 'Ada', color: '#ffec27' },
+    { name: 'Linus', color: '#1d2b53' },
+  ]);
+  game.boxes = { '0-0': 0 };
+
+  const html = renderGame(game, { sound: true, ambient: true });
+
+  assert.match(html, /fill="#111111"[^>]*>AD<\/text>/);
+});
+
 test('renders a centered and escaped streak message for the scoring player', () => {
   const game = new Game(2, [
     { name: 'Ada', color: '#ff004d' },
