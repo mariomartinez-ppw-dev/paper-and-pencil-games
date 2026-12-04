@@ -1,3 +1,5 @@
+import { t } from '../i18n.js';
+
 const paperPages = [
   {
     crease: { x: 57, y: -9, height: 116, angle: 12 },
@@ -95,5 +97,5 @@ export function renderPaperDetails(random = Math.random) {
 }
 
 export function renderMenu(hasActiveGame, random = Math.random) {
-  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Dots &amp; Boxes</h1><p class="note">Two pencils. One page.</p><div class="menu">${hasActiveGame ? '<button data-action="resume">Resume Game</button>' : ''}<button data-action="new">New Game</button><button data-action="players">Players & Scores</button><button data-action="rules">How to Play</button><button data-action="settings">Settings</button><button data-action="credits">Credits</button></div></div>`;
+  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Dots &amp; Boxes</h1><p class="note">${t('menu.tagline')}</p><div class="menu">${hasActiveGame ? `<button data-action="resume">${t('menu.resume')}</button>` : ''}<button data-action="new">${t('menu.new')}</button><button data-action="players">${t('menu.players')}</button><button data-action="rules">${t('menu.rules')}</button><button data-action="settings">${t('menu.settings')}</button><button data-action="credits">${t('menu.credits')}</button></div></div>`;
 }

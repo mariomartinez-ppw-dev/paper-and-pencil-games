@@ -22,25 +22,23 @@ An idea moves into implementation only after its questions and validation method
 
 ### 1. Internationalization
 
-**Current state:** User-facing strings are embedded directly in screen and game rendering code. Date
-formatting is explicitly fixed to English in the player history.
+**Status:** Implemented on December 3, 2026; visual acceptance completed by the product owner.
 
-**Hypothesis:** Spanish support will reduce friction for the likely first audience and a proper
-internationalization structure will make additional languages less costly later.
+**Implemented behavior:** The app supports English and Spanish through dependency-free translation
+catalogs. The initial language follows the browser, with English as the fallback. Settings provides
+automatic, English, and Spanish options; manual choices persist, and language changes apply without a
+page reload. Dates, numbers, plurals, colors, game messages, confirmations, and accessibility labels
+follow the active language.
 
-**Analyze before implementation:**
+Player-entered names and decorative notebook text are never translated. New automatic player names
+adapt between **Player 1/2** and **Jugador 1/2**, while legacy names remain unchanged because their
+origin cannot be identified safely. The **Dots & Boxes** brand and hash routes remain language
+independent.
 
-- Confirm the initial languages and the default-language rule.
-- Decide whether language follows the browser, a saved setting, or both.
-- Inventory every visible string, accessibility label, status message, confirmation, date, manifest
-  field, and service-worker/offline message.
-- Decide whether player-created content and exported history require locale metadata.
-- Check how longer translations affect mobile layout and both board orientations.
-- Define fallback behavior for missing keys and a policy for adding future copy.
-
-**Validation:** Build a complete string inventory and translate one representative screen before
-choosing the final structure. Review the translation with a fluent speaker and test language
-persistence, refresh, deep links, light/dark themes, and narrow mobile widths.
+**Validation completed:** Automated coverage verifies browser-language resolution, fallback behavior,
+localized messages, plural forms, dates, automatic player names, user-entered names, and legacy store
+compatibility. The complete Node test suite, ESLint, Prettier check, and production build pass. The
+product owner completed the visual inspection.
 
 ### 2. Improve “How to Play”
 

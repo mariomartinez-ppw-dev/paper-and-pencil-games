@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { setLocale } from '../src/i18n.js';
 import { renderBoardSetup, renderPlayerSetup } from '../src/screens/setup.js';
 
 const draft = [
@@ -36,4 +37,21 @@ test('leaves player two in control of board size selection', () => {
   assert.match(html, /data-size="5">Classic Game · 16 points<\/button>/);
   assert.doesNotMatch(html, /boxes/);
   assert.match(html, /class="setup-actions"><button data-action="backsize"/);
+});
+
+test('renders localized automatic player labels while preserving user input', () => {
+  setLocale('es');
+  const html = renderPlayerSetup(
+    [
+      { name: '', autoPlayer: 1, color: '#ff004d' },
+      { name: 'Player 2', color: '#29adff' },
+    ],
+    1,
+  );
+
+  assert.match(html, /Pasa el teléfono al Jugador 2/);
+  assert.match(html, /value="Player 2"/);
+  assert.match(html, /aria-label="Rojo"/);
+
+  setLocale('en');
 });

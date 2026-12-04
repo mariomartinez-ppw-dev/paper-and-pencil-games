@@ -1,14 +1,16 @@
+import { getLocale, t } from '../i18n.js';
+
 export function renderSettings(settings) {
   const themes = ['system', 'light', 'dark']
     .map(
       (theme) =>
-        `<option ${settings.theme === theme ? 'selected' : ''} value="${theme}">${theme}</option>`,
+        `<option ${settings.theme === theme ? 'selected' : ''} value="${theme}">${t(`settings.theme.${theme}`)}</option>`,
     )
     .join('');
   const toggles = [
-    ['sound', 'Pencil sounds'],
-    ['ambient', 'Classroom ambience'],
-    ['vibration', 'Vibration'],
+    ['sound', t('settings.sound')],
+    ['ambient', t('settings.ambient')],
+    ['vibration', t('settings.vibration')],
   ]
     .map(
       ([key, label]) =>
@@ -16,13 +18,25 @@ export function renderSettings(settings) {
     )
     .join('');
 
-  return `<h2>Settings</h2><div class="settings"><label>Theme <select data-setting="theme">${themes}</select></label>${toggles}<button data-action="export">Export history</button><button data-action="menu">Back</button></div>`;
+  const resolvedLanguage = t(`settings.languageName.${getLocale()}`);
+  const languages = [
+    ['auto', t('settings.languageAuto', { language: resolvedLanguage })],
+    ['es', t('settings.languageName.es')],
+    ['en', t('settings.languageName.en')],
+  ]
+    .map(
+      ([language, label]) =>
+        `<option ${settings.language === language ? 'selected' : ''} value="${language}">${label}</option>`,
+    )
+    .join('');
+
+  return `<h2>${t('settings.title')}</h2><div class="settings"><label>${t('settings.language')} <select data-setting="language">${languages}</select></label><label>${t('settings.theme')} <select data-setting="theme">${themes}</select></label>${toggles}<button data-action="export">${t('settings.export')}</button><button data-action="menu">${t('common.back')}</button></div>`;
 }
 
 export function renderRules() {
-  return '<section class="static-page"><h2>How to Play</h2><p>Take turns drawing one line between two adjacent dots. Complete a box to score one point and play again. Keep going as long as you complete boxes. The player with the most boxes wins.</p><button data-action="menu">Back</button></section>';
+  return `<section class="static-page"><h2>${t('rules.title')}</h2><p>${t('rules.body')}</p><button data-action="menu">${t('common.back')}</button></section>`;
 }
 
 export function renderCredits() {
-  return '<section class="static-page"><h2>Credits</h2><p>Dots &amp; Boxes · Prototype 0.4</p><p>Inspired by traditional pencil-and-paper games. Colors inspired by the PICO-8 palette. Pencil sounds recorded by Mario Martinez and played with Web Audio. Classroom ambience: Ambient Classroom Chatter by doom.blu (Freesound #636033).</p><button data-action="menu">Back</button></section>';
+  return `<section class="static-page"><h2>${t('credits.title')}</h2><p>${t('credits.prototype')}</p><p>${t('credits.body')}</p><button data-action="menu">${t('common.back')}</button></section>`;
 }

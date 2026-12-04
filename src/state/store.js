@@ -1,11 +1,18 @@
 import { palette } from '../constants.js';
+import { displayPlayerName } from '../i18n.js';
 
 const storageKey = 'dots-notebook-v1';
 
 const defaults = {
   players: [],
   history: [],
-  settings: { theme: 'system', sound: true, ambient: true, vibration: false },
+  settings: {
+    language: 'auto',
+    theme: 'system',
+    sound: true,
+    ambient: true,
+    vibration: false,
+  },
   last: [
     { name: '', color: palette[7] },
     { name: '', color: palette[11] },
@@ -58,7 +65,8 @@ export function playerStats(store, id) {
   return { rows, wins, losses, draws, boxes };
 }
 
-export function rankedPlayers(store) {
+export function rankedPlayers(store, locale = 'en') {
+  const collator = new Intl.Collator(locale);
   return store.players
     .map((player) => ({ player, stats: playerStats(store, player.id) }))
     .sort((first, second) => {
@@ -74,7 +82,7 @@ export function rankedPlayers(store) {
 
       return (
         second.stats.boxes - first.stats.boxes ||
-        first.player.name.localeCompare(second.player.name)
+        collator.compare(displayPlayerName(first.player), displayPlayerName(second.player))
       );
     });
 }

@@ -10,6 +10,7 @@ import {
   renderGameOver,
   renderRestartConfirmation,
 } from './game/view.js';
+import { resolveLocale, setLocale, t } from './i18n.js';
 import { navigate, playerPath, routeFromHash } from './router.js';
 import { renderMenu } from './screens/menu.js';
 import { renderPlayerDetails, renderPlayers } from './screens/players.js';
@@ -29,6 +30,15 @@ const restartApprovals = new Set();
 
 function save() {
   saveStore(store);
+}
+
+function applyLanguage() {
+  const locale = resolveLocale(
+    store.settings.language,
+    navigator.languages ?? [navigator.language],
+  );
+  setLocale(locale);
+  document.documentElement.lang = locale;
 }
 
 function applyTheme() {
@@ -119,19 +129,26 @@ function saveDraft() {
 }
 
 function registerPlayer(player, index) {
-  const name = player.name.trim() || `Player ${index + 1}`;
-  let registered = store.players.find(
-    (candidate) => candidate.name.toLowerCase() === name.toLowerCase(),
-  );
+  const name = player.name.trim();
+  const autoPlayer = name ? null : index + 1;
+  let registered = autoPlayer
+    ? store.players.find((candidate) => candidate.autoPlayer === autoPlayer)
+    : store.players.find((candidate) => candidate.name.toLowerCase() === name.toLowerCase());
   if (registered && index === 1 && registered.id === draft[0].id) registered = null;
   if (!registered) {
     registered = {
       id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
       name,
+      ...(autoPlayer ? { autoPlayer } : {}),
     };
     store.players.push(registered);
   }
-  return { id: registered.id, name, color: player.color };
+  return {
+    id: registered.id,
+    name: registered.name,
+    color: player.color,
+    ...(registered.autoPlayer ? { autoPlayer: registered.autoPlayer } : {}),
+  };
 }
 
 function persistGame() {
@@ -210,6 +227,8 @@ app.addEventListener('input', (event) => {
   const route = routeFromHash(location.hash);
   const index = route.name === 'setup-player-2' ? 1 : 0;
   draft[index].name = event.target.value;
+  if (event.target.value) delete draft[index].autoPlayer;
+  else draft[index].autoPlayer = index + 1;
   saveDraft();
 });
 
@@ -219,6 +238,11 @@ app.addEventListener('change', (event) => {
   store.settings[key] =
     event.target.type === 'checkbox' ? event.target.checked : event.target.value;
   save();
+  if (key === 'language') {
+    applyLanguage();
+    renderRoute();
+    return;
+  }
   applyTheme();
   audio.ambience();
 });
@@ -270,7 +294,7 @@ app.addEventListener('click', (event) => {
       renderRoute();
       break;
     case 'new':
-      if (store.active && !confirm('Replace the unfinished game?')) return;
+      if (store.active && !confirm(t('game.replaceUnfinished'))) return;
       draft = store.last.map((player) => ({ ...player }));
       saveDraft();
       navigate('/setup/player-1');
@@ -363,14 +387,18 @@ app.addEventListener('click', (event) => {
     case 'mute':
       store.settings.sound = !store.settings.sound;
       save();
-      element.textContent = `Pencil sound: ${store.settings.sound ? 'On' : 'Off'}`;
+      element.textContent = t('game.pencilSound', {
+        state: t(store.settings.sound ? 'common.on' : 'common.off'),
+      });
       element.setAttribute('aria-pressed', store.settings.sound);
       break;
     case 'amb':
       store.settings.ambient = !store.settings.ambient;
       save();
       audio.ambience();
-      element.textContent = `Classroom: ${store.settings.ambient ? 'On' : 'Off'}`;
+      element.textContent = t('game.classroom', {
+        state: t(store.settings.ambient ? 'common.on' : 'common.off'),
+      });
       element.setAttribute('aria-pressed', store.settings.ambient);
       break;
     case 'export':
@@ -380,7 +408,13 @@ app.addEventListener('click', (event) => {
 });
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+window.addEventListener('languagechange', () => {
+  if (store.settings.language !== 'auto') return;
+  applyLanguage();
+  renderRoute();
+});
 window.addEventListener('hashchange', renderRoute);
+applyLanguage();
 applyTheme();
 if (!location.hash) redirect('/welcome');
 else renderRoute();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { rankedPlayers } from '../src/state/store.js';
+import { loadStore, rankedPlayers } from '../src/state/store.js';
 
 function game(first, second, firstScore, secondScore) {
   return {
@@ -35,4 +35,23 @@ test('ranks players by wins before win rate and captured boxes', () => {
     rankedPlayers(store).map(({ player }) => player.name),
     ['Abigail', 'Player 1', 'Player 2', 'Amanda'],
   );
+});
+
+test('adds automatic language settings without reclassifying legacy player names', () => {
+  const legacyPlayer = { id: 'legacy', name: 'Player 1' };
+  const storage = {
+    getItem() {
+      return JSON.stringify({
+        players: [legacyPlayer],
+        settings: { theme: 'dark' },
+      });
+    },
+  };
+
+  const store = loadStore(storage);
+
+  assert.equal(store.settings.language, 'auto');
+  assert.equal(store.settings.theme, 'dark');
+  assert.deepEqual(store.players[0], legacyPlayer);
+  assert.equal(store.players[0].autoPlayer, undefined);
 });
