@@ -37,8 +37,17 @@ const catalogs = {
     'settings.vibration': 'Vibration',
     'settings.export': 'Export history',
     'rules.title': 'How to Play',
-    'rules.body':
-      'Take turns drawing one line between two adjacent dots. Complete a box to score one point and play again. Keep going as long as you complete boxes. The player with the most boxes wins.',
+    'rules.tagline': 'Join the dots, close the boxes, and take another turn!',
+    'rules.draw.title': 'Draw one line',
+    'rules.draw.body':
+      'Take turns. Tap between two adjacent dots to draw a horizontal or vertical line.',
+    'rules.close.title': 'Close a box',
+    'rules.close.body':
+      'Draw the fourth side to claim the box and score one point. Then play again.',
+    'rules.win.title': 'How you win',
+    'rules.win.body': 'When every box is claimed, the player with the most boxes wins.',
+    'rules.playerMark.1': 'P1',
+    'rules.playerMark.2': 'P2',
     'credits.title': 'Credits',
     'credits.prototype': 'Dots & Boxes · Prototype 0.4',
     'credits.body':
@@ -148,8 +157,17 @@ const catalogs = {
     'settings.vibration': 'Vibración',
     'settings.export': 'Exportar historial',
     'rules.title': 'Cómo jugar',
-    'rules.body':
-      'Por turnos, dibujen una línea entre dos puntos adyacentes. Completen una caja para obtener un punto y jugar de nuevo. Continúen mientras sigan completando cajas. Gana quien consiga más cajas.',
+    'rules.tagline': '¡Une los puntos, cierra las cajas y juega otra vez!',
+    'rules.draw.title': 'Traza una línea',
+    'rules.draw.body':
+      'Jueguen por turnos. Toca entre dos puntos vecinos para trazar una línea horizontal o vertical.',
+    'rules.close.title': 'Cierra una caja',
+    'rules.close.body':
+      'Traza el cuarto lado para ganar la caja y sumar un punto. Después, juega otra vez.',
+    'rules.win.title': 'Cómo ganar',
+    'rules.win.body': 'Cuando todas las cajas estén cerradas, gana quien tenga más cajas.',
+    'rules.playerMark.1': 'J1',
+    'rules.playerMark.2': 'J2',
     'credits.title': 'Créditos',
     'credits.prototype': 'Dots & Boxes · Prototipo 0.4',
     'credits.body':

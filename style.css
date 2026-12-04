@@ -567,6 +567,182 @@ small,
   margin-top: auto;
   flex-shrink: 0;
 }
+.rules-page {
+  gap: 18px;
+}
+.rules-page header {
+  text-align: center;
+}
+.rules-page h2 {
+  margin-bottom: 6px;
+}
+.rules-tagline {
+  margin: 0;
+  color: var(--note);
+  font-size: 20px;
+  font-weight: bold;
+}
+.rules-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.rules-step {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 9px 12px;
+  border: 1px dashed color-mix(in srgb, var(--ink) 28%, transparent);
+  border-radius: 48% 52% 46% 54% / 4% 5% 4% 6%;
+  background: var(--card);
+}
+.rules-illustration {
+  display: grid;
+  place-items: center;
+  min-height: 112px;
+}
+.rules-diagram {
+  display: block;
+  width: 100%;
+  max-width: 160px;
+  overflow: visible;
+}
+.rules-dot {
+  fill: var(--ink);
+}
+.rules-guide-line,
+.rules-finished-line,
+.rules-player-line,
+.rules-again-arrow {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rules-guide-line {
+  stroke: var(--edge);
+  stroke-width: 2;
+  stroke-dasharray: 2 7;
+}
+.rules-finished-line {
+  stroke: var(--ink);
+  stroke-width: 5;
+  opacity: 0.58;
+}
+.rules-player-line {
+  stroke: var(--rules-player-one, #1d2b53);
+  stroke-width: 7;
+}
+.rules-box-fill.player-one {
+  fill: var(--rules-player-one, #1d2b53);
+  opacity: 0.78;
+}
+.rules-box-fill.player-two {
+  fill: var(--rules-player-two, #ff004d);
+  opacity: 0.78;
+}
+.rules-pencil-mark,
+.rules-box-mark {
+  font-family: inherit;
+  font-size: 19px;
+  font-style: italic;
+  font-weight: bold;
+  text-anchor: middle;
+}
+.rules-pencil-mark {
+  fill: var(--rules-player-one, #1d2b53);
+}
+.rules-box-mark {
+  fill: var(--paper);
+}
+.rules-box-mark.small {
+  font-size: 14px;
+}
+.rules-again-arrow {
+  stroke: var(--note);
+  stroke-width: 3;
+}
+.rules-copy h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  line-height: 1.15;
+}
+.rules-copy h3 span {
+  color: var(--note);
+}
+.rules-copy p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.32;
+}
+:root[data-theme='dark'] {
+  --rules-player-one: #29adff;
+  --rules-player-two: #ff77a8;
+}
+@media (max-width: 420px) {
+  .rules-page {
+    gap: 14px;
+  }
+  .rules-steps {
+    grid-template-columns: 1fr;
+  }
+  .rules-step {
+    display: grid;
+    grid-template-columns: minmax(105px, 0.82fr) minmax(0, 1.18fr);
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+  }
+  .rules-illustration {
+    min-height: 92px;
+  }
+  .rules-copy p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 300px) {
+  .rules-step {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 421px) and (max-height: 450px) {
+  .rules-page {
+    gap: 8px;
+  }
+  .rules-page header h2 {
+    margin-bottom: 2px;
+    font-size: 27px;
+  }
+  .rules-tagline {
+    font-size: 17px;
+  }
+  .rules-steps {
+    gap: 8px;
+  }
+  .rules-step {
+    gap: 3px;
+    padding: 3px 7px 6px;
+  }
+  .rules-illustration {
+    min-height: 72px;
+  }
+  .rules-diagram {
+    max-width: 112px;
+    max-height: 74px;
+  }
+  .rules-copy h3 {
+    margin-bottom: 3px;
+    font-size: 16px;
+  }
+  .rules-copy p {
+    font-size: 13px;
+    line-height: 1.18;
+  }
+  .rules-page > button {
+    min-height: 36px;
+    padding-block: 2px;
+  }
+}
 .result {
   font-size: clamp(36px, 10vw, 52px);
   line-height: 1.05;

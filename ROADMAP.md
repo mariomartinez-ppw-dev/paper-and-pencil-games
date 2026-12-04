@@ -42,23 +42,63 @@ product owner completed the visual inspection.
 
 ### 2. Improve “How to Play”
 
-**Current state:** The guide is a single paragraph explaining turns, boxes, extra turns, and the win
-condition.
+**Status:** Implemented and visually validated on December 3, 2026; validation with first-time players
+remains pending.
 
-**Hypothesis:** A short visual walkthrough will teach the extra-turn rule and box capture more clearly
-than a longer text explanation.
+**Audience and problem:** This must work both for someone who has never played and for someone who
+remembers the game but has forgotten a rule. The previous paragraph stated the rules correctly, but
+asked the player to imagine a board, a completed fourth side, and an unchanged turn without showing
+any of them.
 
-**Analyze before implementation:**
+**Research:** Other implementations repeatedly emphasize the same small set of ideas. Peabody gives a
+short numbered explanation and then restates the complete rules beside the playable board. Limestone
+Games keeps a one-sentence rule beside the game and offers an optional tutorial mode that highlights
+a move and explains it. Playboard uses a five-step lesson on the real board, asking the learner to
+claim boxes and answer who won. The latter two continue into strategy, but their useful lesson for
+this app is to demonstrate a rule on a board instead of adding more prose. Reference rules also
+confirm that the essential sequence is: draw one orthogonal line between adjacent dots, claim a box
+with its fourth side, take another turn, and win by claiming the most boxes.
 
-- Identify the rules new players most often misunderstand.
-- Compare a static illustrated guide, a step-by-step interactive example, and a first-game tutorial.
-- Decide whether the guide should explain strategy or only rules.
-- Ensure examples work in every language without relying on color alone.
-- Keep an obvious skip/back path and full keyboard/screen-reader support.
+Sources reviewed:
 
-**Validation:** Ask several first-time players to explain the rules after using the current guide, then
-repeat with a low-fidelity proposed guide. Success means they can start a game, recognize a completed
-box, and understand why the scoring player moves again without outside explanation.
+- [Peabody: Dots and Boxes](https://games.peabody.kids/dots-and-boxes)
+- [Limestone Games: Dots & Boxes](https://limestonegames.com/connect-dots/)
+- [Playboard: interactive rules lesson](https://playboard.gg/en/dots-and-boxes/learn/rules)
+- [Dots and Boxes rules reference](https://en.wikipedia.org/wiki/Dots_and_boxes)
+
+**Scope decision:** Explain only the rules. Do not teach safe moves, third-side avoidance, chains,
+sacrifices, or other strategy. A player should understand how to play before being told how to play
+well.
+
+**Options compared:**
+
+| Option                           | Strengths                                                                                                           | Risks                                                                                                                           | Decision                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Static illustrated guide         | Fast to scan, easy to localize, works offline, and has the simplest keyboard and screen-reader behavior             | A still image makes the extra-turn sequence less obvious and can become cramped on a phone                                      | **Selected for its simplicity and fit with the paper game** |
+| Step-by-step interactive example | Teaches by doing, can make the box fill and retained turn immediately visible, and stays separate from a real match | Needs careful focus, instructions, reset behavior, and reduced-motion support                                                   | Rejected as unnecessary for rules this simple               |
+| First-game tutorial              | Teaches in context without a separate visit to the guide                                                            | Interrupts two people who may already know the game, complicates resume and persistence, and makes skipping or replaying harder | Do not use for the first version                            |
+
+**Implemented behavior:** **How to Play** now opens with the short reminder “Join the dots, close the
+boxes, and take another turn!” and presents three illustrated rules: draw one orthogonal line between
+adjacent dots, close a box and play again, and finish with more boxes than the other player. The
+Spanish version follows the same structure.
+
+The miniature SVG boards reuse the app's irregular dots, curved pencil lines, player colors, paper
+background, and theme variables. Player marks accompany color, and the complete rule remains in text,
+so the decorative diagrams do not carry information alone. The guide has no tutorial state, saved
+progress, strategy advice, animation, external image assets, or effect on a match.
+
+**Validation completed:** Automated coverage verifies all three rules, localized copy and player
+marks, the absence of playable board controls, and the back action. The full test suite, ESLint,
+Prettier check, and production build pass. Browser inspection covered English and Spanish, light and
+dark themes, 360 × 740 portrait, 740 × 360 landscape, and 1280 × 800 desktop layouts. The landscape
+layout was compacted so the complete guide and back action remain visible without scrolling. Keyboard
+focus and activation of the back action were also verified.
+
+**Validation remaining:** Test the guide with at least three people who do not remember the rules. Do
+not explain the rules aloud. Ask each person to draw a legal line, identify who owns a completed box,
+say whose turn comes next, and explain how the winner is chosen. The guide succeeds when every
+participant can complete those four tasks without outside help.
 
 ### 3. Improve the end-of-game experience
 
