@@ -851,33 +851,77 @@ small,
   width: min(100%, 190px);
 }
 .result-summary {
-  display: grid;
-  width: min(100%, 300px);
-  line-height: 1.2;
-}
-.result-summary small {
-  color: var(--note);
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 2px 9px;
+  font-size: 13px;
 }
 .game-result {
-  width: min(calc(100% - 44px), 390px);
-  max-height: calc(100dvh - 48px);
+  width: min(calc(100% - 32px), 440px);
+  max-height: calc(100dvh - 32px);
+  padding: 12px;
   overflow: auto;
   animation: result-in 0.22s ease-out;
 }
 .game-result::backdrop {
   background: color-mix(in srgb, var(--ink) 38%, transparent);
 }
-.game-result-card {
+.game-result-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.result-face {
+  display: grid;
+  gap: 6px;
+  padding: 14px 12px;
+  border: 1px dashed color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 4px;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, var(--margin) 1px, transparent 1px),
+    repeating-linear-gradient(0deg, transparent 0 23px, var(--grid) 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 23px, var(--grid) 23px 24px);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--ink) 14%, transparent);
   text-align: center;
 }
-.game-result-card .note {
-  margin-bottom: 8px;
+.result-face.top {
+  transform: rotate(180deg);
+}
+.result-player {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: bold;
+}
+.result-face .result {
+  margin: 0;
+  font-size: clamp(27px, 7vw, 38px);
+}
+.result-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+.result-scores div {
+  display: grid;
+}
+.result-scores dt {
+  color: var(--note);
+  font-size: 13px;
+}
+.result-scores dd {
+  margin: 0;
+  font-size: 27px;
+  font-weight: bold;
 }
 .game-result-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 24px;
+  gap: 8px;
+  margin-top: 8px;
 }
 .game-result-actions button:first-child {
   grid-column: 1 / -1;
@@ -1003,6 +1047,57 @@ small,
   }
   .restart-player {
     flex-direction: column;
+  }
+  .game-result {
+    width: min(calc(100% - 32px), 720px);
+    height: calc(100dvh - 24px);
+    max-height: none;
+    overflow: hidden;
+  }
+  .game-result-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    min-height: 100%;
+    gap: 4px;
+  }
+  .result-face {
+    width: min(42dvh, 230px);
+    justify-self: center;
+    padding: 6px 4px;
+  }
+  .result-face.top {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .result-face.bottom {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .result-face.top {
+    transform: rotate(90deg);
+  }
+  .result-face.bottom {
+    transform: rotate(-90deg);
+  }
+  .result-face .result {
+    font-size: clamp(27px, 7vh, 36px);
+  }
+  .result-scores dd {
+    font-size: 22px;
+  }
+  .game-result-actions {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    margin-top: 5px;
+  }
+  .game-result-actions button:first-child {
+    grid-column: 1;
+  }
+  .game-result-actions button {
+    min-height: 36px;
+    padding: 1px 6px;
+    font-size: 12px;
   }
   .tools {
     grid-column: 1/-1;

@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import Game from '../src/game/Game.js';
 import { renderGame, renderGameOver, renderRestartConfirmation } from '../src/game/view.js';
+import { setLocale } from '../src/i18n.js';
 
 test('renders conquered boxes without exposed rounded corners and hides controls in a dialog', () => {
   const players = [
@@ -97,7 +98,8 @@ test('renders a centered and escaped streak message for the scoring player', () 
   assert.doesNotMatch(html, /<Great streak!>/);
 });
 
-test('keeps the completed board behind a collapsible result dialog', () => {
+test('shows complementary, mirrored results and actions over the completed board', () => {
+  setLocale('en');
   const game = new Game(2, [
     { name: '<Ada>', color: '#ff004d' },
     { name: 'Linus', color: '#1d2b53' },
@@ -113,12 +115,39 @@ test('keeps the completed board behind a collapsible result dialog', () => {
 
   assert.match(html, /aria-label="Final game board"/);
   assert.match(html, /<dialog id="game-result"/);
-  assert.match(html, /data-action="view-final-board" autofocus/);
-  assert.match(html, /data-action="show-result"/);
-  assert.match(html, /data-action="rematch"/);
-  assert.match(html, /data-action="menu"/);
-  assert.match(html, /&lt;Ada&gt; wins!/);
+  assert.match(html, /class="result-face top" data-result-side="1"/);
+  assert.match(html, /class="result-face bottom" data-result-side="0"/);
+  assert.match(html, /You won!/);
+  assert.match(html, /You lost/);
+  assert.match(html, /Your score[\s\S]*1/);
+  assert.match(html, /Linus's score[\s\S]*0/);
+  assert.equal(html.match(/data-action="show-result"/g)?.length, 2);
+  assert.equal(html.match(/data-action="view-final-board"/g)?.length, 2);
+  assert.equal(html.match(/data-action="rematch"/g)?.length, 2);
+  assert.equal(html.match(/data-action="menu"/g)?.length, 2);
   assert.doesNotMatch(html, /<Ada>/);
   assert.doesNotMatch(html, /data-edge=/);
   assert.doesNotMatch(html, /data-action="open-game-options"/);
+});
+
+test('shows a draw from both player orientations in Spanish', () => {
+  setLocale('es');
+  const game = new Game(2, [
+    { name: 'Ada', color: '#ff004d' },
+    { name: 'Linus', color: '#1d2b53' },
+  ]);
+  game.scores = [1, 1];
+  game.done = true;
+
+  const html = renderGameOver(game);
+
+  assert.equal(html.match(/¡Empate!/g)?.length, 2);
+  assert.equal(html.match(/Tu puntuación/g)?.length, 2);
+  assert.match(html, /Puntuación de Ada/);
+  assert.match(html, /Puntuación de Linus/);
+  assert.equal(html.match(/Ver tablero final/g)?.length, 2);
+  assert.equal(html.match(/Revancha/g)?.length, 2);
+  assert.equal(html.match(/Menú principal/g)?.length, 2);
+
+  setLocale('en');
 });

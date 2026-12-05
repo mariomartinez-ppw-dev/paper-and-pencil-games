@@ -26,6 +26,9 @@ const audio = createAudioService(store.settings);
 let draft = (store.draft ?? store.last).map((player) => ({ ...player }));
 let game = hydrateGame(store.active);
 let finishTimer;
+let resultActionPending = false;
+let resultFocusSide = 0;
+let resultReturnFocus = null;
 const restartApprovals = new Set();
 const openColorSelectors = new Set();
 
@@ -58,15 +61,18 @@ function show(html) {
 
 function showGameOver(game) {
   openColorSelectors.clear();
+  resultActionPending = false;
+  resultFocusSide = 0;
+  resultReturnFocus = null;
   show(renderGameOver(game));
   const dialog = document.querySelector('#game-result');
   dialog.addEventListener('cancel', (event) => {
     event.preventDefault();
     dialog.close();
-    document.querySelector('[data-action="show-result"]')?.focus();
+    document.querySelector(`[data-action="show-result"][data-i="${resultFocusSide}"]`)?.focus();
   });
   dialog.showModal();
-  dialog.querySelector('[data-action="view-final-board"]')?.focus();
+  dialog.focus();
 }
 
 function redirect(path) {
@@ -285,6 +291,13 @@ app.addEventListener('click', (event) => {
   if (!element) return;
   const data = element.dataset;
 
+  if (element.hasAttribute('data-result-action')) {
+    if (resultActionPending) return;
+    resultActionPending = true;
+    resultFocusSide = +data.i;
+    document.querySelectorAll('[data-result-action]').forEach((button) => (button.disabled = true));
+  }
+
   if (data.edge) return move(data.edge);
   if (data.player) return navigate(playerPath(data.player));
   if (data.gameColor) return changePlayerColor(+data.i, data.gameColor);
@@ -373,12 +386,23 @@ app.addEventListener('click', (event) => {
       break;
     case 'view-final-board':
       document.querySelector('#game-result').close();
-      document.querySelector('[data-action="show-result"]')?.focus();
+      (resultReturnFocus?.isConnected
+        ? resultReturnFocus
+        : document.querySelector(`[data-action="show-result"][data-i="${resultFocusSide}"]`)
+      )?.focus();
       break;
     case 'show-result': {
       const dialog = document.querySelector('#game-result');
+      resultActionPending = false;
+      resultFocusSide = +data.i;
+      resultReturnFocus = element;
+      dialog.querySelectorAll('[data-result-action]').forEach((button) => {
+        button.disabled = false;
+      });
       dialog.showModal();
-      dialog.querySelector('[data-action="view-final-board"]')?.focus();
+      dialog
+        .querySelector(`[data-action="view-final-board"][data-i="${resultFocusSide}"]`)
+        ?.focus();
       break;
     }
     case 'menu':

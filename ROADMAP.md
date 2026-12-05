@@ -102,27 +102,34 @@ participant can complete those four tasks without outside help.
 
 ### 3. Improve the end-of-game experience
 
-**Status:** Implemented on December 3, 2026; visual acceptance remains pending.
+**Status:** Reflected shared-device results implemented and validated on December 4, 2026.
 
 **Implemented behavior:** After the final capture message, the completed board remains visible on the
-result route with both player panels and final scores in their shared-device orientations. A modal
-result card announces the winner or draw and provides **View final board**, **Rematch**, and **Main
-menu**. Viewing the board collapses the card into a compact result summary with **Show result** so the
-post-match actions remain available.
+result route with both player panels and final scores in their shared-device orientations. A single
+paper modal presents one result card toward each player. Each card says whether that player won, lost,
+or drew, shows their score and their rival's score, and provides **View final board**, **Rematch**, and
+**Main menu** from their own side. In portrait, the first action spans each card and the other two sit
+beside each other to keep the controls compact. In short landscape, the cards sit in opposite halves,
+turn toward their respective sides, and stack their actions to fit the available height. Viewing the
+board leaves a compact **Show result** control in each player panel so the post-match actions remain
+available from either side.
 
-The completed board is read-only, including when restored after refresh. The result dialog initially
-focuses **View final board**; pressing `Escape` also reveals the board and moves focus to the compact
-result control. Reopening the result restores focus to the primary action. The short result animation
-respects the existing reduced-motion rule.
+The duplicated controls share one result state, and the first activation wins if both players act at
+once. The completed board is read-only, including when restored after refresh. Pressing `Escape`
+reveals the board and moves focus to the compact control for the active side. Reopening the result
+focuses that side's **View final board** action. The short result animation respects the existing
+reduced-motion rule.
 
 **Validation completed:** Rendered output has regression coverage for the preserved final board,
-escaped player names, result actions, and the absence of active edge and game-option controls. The
-complete Node test suite, ESLint, Prettier check, and production build pass.
-
-**Validation remaining:** Inspect both board sizes in light and dark themes at narrow portrait and
-short landscape dimensions. Confirm that both players can identify the winner and score, inspect the
-board, reopen the result, and start a rematch without instruction. Automated browser coverage remains
-part of the **Add Playwright end-to-end testing** follow-up.
+escaped player names, complementary win/loss and draw messages, localized scores, duplicated result
+actions, and the absence of active edge and game-option controls. The complete Node test suite,
+ESLint, Prettier check, and production build pass. Playwright inspection covered both board sizes,
+English and Spanish, light and dark themes, 360 × 740 and 402 × 864 portrait, 740 × 360 short
+landscape with the final per-player action layout, and 1280 × 800 desktop layouts. Browser checks also
+covered `Escape`, focus restoration,
+keyboard rematch, menu navigation from the opposite face, first-action precedence, reduced motion,
+and browser console errors. Permanent automated browser coverage remains part of the **Add Playwright
+end-to-end testing** follow-up.
 
 ## Further product ideas
 
