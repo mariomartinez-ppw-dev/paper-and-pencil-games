@@ -178,6 +178,35 @@ ESLint, Prettier check, and production build pass. Browser inspection covered bo
 at 402 × 864 portrait and 740 × 360 landscape dimensions, including closing without changing color and
 keyboard activation.
 
+### Use player ink for the active-turn border
+
+**Status:** Implemented and technically validated on December 4, 2026; visual acceptance by the
+product owner remains pending.
+
+**Audience and problem:** Both players share one screen from opposite sides, so the current panel
+border helps them identify whose turn it is. Its neutral ink does not reinforce the color language
+already used by claimed lines and boxes.
+
+**Options compared:** Keeping the neutral border avoids a visual change but leaves the signals
+disconnected. Tinting the complete panel would make the turn prominent but compete with the board and
+could reduce contrast. The selected approach changes only the existing hand-drawn border to the active
+player's ink color.
+
+**Implemented behavior:** During an unfinished match, only the panel whose turn it is receives the
+hand-drawn border in that player's selected color. A move that passes the turn moves the colored border
+to the opponent, while capturing a box keeps it with the scoring player. Changing ink during a match
+updates the border immediately when that player is active and uses the new color on their next turn
+when they are waiting. Completed games have no active-turn border.
+
+The existing **Your turn/Waiting** text remains, so color is not the only status indicator. The change
+adds no animation, glow, persistence, translation, rule, or offline behavior.
+
+**Validation completed:** Rendered-output regression coverage verifies that only the active panel uses
+its player's exact ink color, the indicator follows the turn, the text status remains present, and
+completed games do not expose an active border. The complete Node test suite, ESLint, Prettier check,
+production build, and browser validation cover both board sizes, light and dark themes, portrait and
+short-landscape layouts, and light and dark player inks.
+
 ### Make the most recent move easy to find
 
 **Status:** Implemented and technically validated on December 4, 2026; validation with pairs of players

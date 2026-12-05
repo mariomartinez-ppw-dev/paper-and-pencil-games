@@ -394,7 +394,7 @@ small,
   background: var(--card);
 }
 .player.active {
-  border-image: var(--button-border) 10 10 10 10 stretch stretch;
+  border-image: var(--player-border) 10 10 10 10 stretch stretch;
   background: var(--card);
   background-clip: padding-box;
 }

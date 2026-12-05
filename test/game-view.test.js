@@ -56,6 +56,36 @@ test('only offers a match restart after the first move', () => {
   assert.match(renderGame(game, { sound: true, ambient: true }), /Restart match/);
 });
 
+test('colors only the active player border with that player ink', () => {
+  const game = new Game(3, [
+    { name: 'Ada', color: '#ff004d' },
+    { name: 'Linus', color: '#29adff' },
+  ]);
+  game.turn = 0;
+
+  const firstTurn = renderGame(game, { sound: true, ambient: true });
+
+  assert.match(
+    firstTurn,
+    /class="player bottom active [^"]*" style="--player-border:[^"]*%23ff004d/,
+  );
+  assert.doesNotMatch(firstTurn, /class="player top [^"]*" style="--player-border/);
+  assert.match(firstTurn, />Your turn<\/small>/);
+  assert.match(firstTurn, />Waiting<\/small>/);
+
+  game.turn = 1;
+  const secondTurn = renderGame(game, { sound: true, ambient: true });
+
+  assert.match(secondTurn, /class="player top active [^"]*" style="--player-border:[^"]*%2329adff/);
+  assert.doesNotMatch(secondTurn, /class="player bottom [^"]*" style="--player-border/);
+
+  game.done = true;
+  assert.doesNotMatch(
+    renderGameOver(game),
+    /class="player (?:top|bottom) active|style="--player-border/,
+  );
+});
+
 test('marks only the latest line after the sixth move', () => {
   const game = new Game(3, [
     { name: 'Ada', color: '#ff004d' },
