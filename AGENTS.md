@@ -23,6 +23,7 @@ Use Node.js 24+, 22.13+, or 20.19+:
 ```sh
 npm install
 npm run dev
+npm run dev:qa
 npm run build
 npm run preview
 npm test
@@ -31,7 +32,7 @@ npm run lint
 npm run format:check
 ```
 
-`npm run dev` starts Vite with hot reload. `npm run build` creates `dist/` and refreshes its offline cache manifest. `npm run preview` serves the production build locally. `npm test` runs the Node test suite; `npm run test:coverage` also reports coverage. `npm run lint` checks JavaScript, while `npm run format` applies Prettier and `npm run format:check` verifies formatting. Run lint, tests, formatting checks, and the production build before submitting changes.
+`npm run dev` starts Vite with hot reload. `npm run dev:qa` starts the same server on the fixed port 5173 and fails if that port is unavailable. `npm run build` creates `dist/` and refreshes its offline cache manifest. `npm run preview` serves the production build locally. `npm test` runs the Node test suite; `npm run test:coverage` also reports coverage. `npm run lint` checks JavaScript, while `npm run format` applies Prettier and `npm run format:check` verifies formatting. Run lint, tests, formatting checks, and the production build before submitting changes.
 
 ## Coding Style & Naming Conventions
 
@@ -42,6 +43,12 @@ ESLint enforces JavaScript correctness and environment-specific globals. Prettie
 ## Testing Guidelines
 
 Name tests `*.test.js`; keep rule coverage in `test/game.test.js` and route coverage in `test/router.test.js`. Add regression tests for game-state defects. Also manually verify both board sizes, refresh/deep-link behavior, resume/rematch behavior, settings persistence, keyboard activation, and mobile layout. For UI changes, test light and dark themes.
+
+## Browser QA
+
+For visual inspection, use Playwright with `npm run dev:qa`. Reuse the same browser session and take a new snapshot only after navigation or significant DOM changes. Store screenshots, traces, and other artifacts under `output/playwright/`.
+
+Before each independent flow, reset persisted game state so results are deterministic. Verify both board sizes, resume/rematch behavior, light and dark themes, keyboard interaction, and a mobile viewport.
 
 ## Commit & Pull Request Guidelines
 
