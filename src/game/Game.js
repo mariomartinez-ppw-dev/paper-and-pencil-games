@@ -5,6 +5,7 @@ export default class Game {
     this.turn = Math.random() < 0.5 ? 0 : 1;
     this.first = this.turn;
     this.edges = {};
+    this.lastMove = null;
     this.boxes = {};
     this.scores = [0, 0];
     this.streak = 0;
@@ -18,6 +19,7 @@ export default class Game {
   restart() {
     this.turn = this.first;
     this.edges = {};
+    this.lastMove = null;
     this.boxes = {};
     this.scores = [0, 0];
     this.streak = 0;
@@ -43,6 +45,7 @@ export default class Game {
 
     const player = this.turn;
     this.edges[edge] = player;
+    this.lastMove = edge;
     let count = 0;
     for (let y = 0; y < n - 1; y++) {
       for (let x = 0; x < n - 1; x++) {
@@ -75,5 +78,11 @@ export default class Game {
 
 export function hydrateGame(value) {
   if (!value) return null;
-  return Object.assign(new Game(value.n, value.players), value);
+  const game = Object.assign(new Game(value.n, value.players), value);
+  const storedLastMove = Object.hasOwn(value, 'lastMove')
+    ? value.lastMove
+    : Object.keys(game.edges ?? {}).at(-1);
+  game.lastMove =
+    typeof storedLastMove === 'string' && storedLastMove in game.edges ? storedLastMove : null;
+  return game;
 }

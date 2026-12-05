@@ -23,9 +23,14 @@ import { loadStore, saveStore } from './state/store.js';
 const app = document.querySelector('#app');
 const store = loadStore();
 const audio = createAudioService(store.settings);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const lastMoveDelay = 5000;
+const lastMoveInterval = 5000;
 let draft = (store.draft ?? store.last).map((player) => ({ ...player }));
 let game = hydrateGame(store.active);
 let finishTimer;
+let lastMoveTimer;
+let lastMoveFrameTimers = [];
 let resultActionPending = false;
 let resultFocusSide = 0;
 let resultReturnFocus = null;
@@ -55,8 +60,63 @@ function applyTheme() {
 }
 
 function show(html) {
+  clearLastMoveCue();
   app.innerHTML = html;
   audio.ambience();
+  scheduleLastMoveCue();
+}
+
+function clearLastMoveCue() {
+  clearTimeout(lastMoveTimer);
+  lastMoveTimer = undefined;
+  lastMoveFrameTimers.forEach(clearTimeout);
+  lastMoveFrameTimers = [];
+  const line = document.querySelector('[data-last-move]');
+  const originalPath = line?.dataset.wobblePaths?.split(';')[0];
+  if (originalPath) line.setAttribute('d', originalPath);
+  document.querySelector('[data-last-move-outline]')?.classList.remove('visible');
+}
+
+function canShowLastMoveCue() {
+  const options = document.querySelector('#game-options');
+  return (
+    routeFromHash(location.hash).name === 'game' &&
+    game &&
+    !game.done &&
+    Object.keys(game.edges).length >= 6 &&
+    !openColorSelectors.size &&
+    !options?.open &&
+    document.visibilityState === 'visible' &&
+    Boolean(document.querySelector('[data-last-move]'))
+  );
+}
+
+function showLastMoveCue() {
+  if (!canShowLastMoveCue()) {
+    clearLastMoveCue();
+    return;
+  }
+
+  if (reducedMotion.matches) {
+    document.querySelector('[data-last-move-outline]')?.classList.add('visible');
+    return;
+  }
+
+  const line = document.querySelector('[data-last-move]');
+  const paths = line?.dataset.wobblePaths?.split(';') ?? [];
+  lastMoveFrameTimers = paths.map((path, index) =>
+    setTimeout(() => {
+      if (line?.isConnected && canShowLastMoveCue()) line.setAttribute('d', path);
+    }, index * 100),
+  );
+  lastMoveTimer = setTimeout(showLastMoveCue, lastMoveInterval);
+}
+
+function scheduleLastMoveCue() {
+  clearTimeout(lastMoveTimer);
+  lastMoveTimer = undefined;
+  if (!canShowLastMoveCue()) return;
+  lastMoveTimer = setTimeout(showLastMoveCue, lastMoveDelay);
 }
 
 function showGameOver(game) {
@@ -282,6 +342,7 @@ app.addEventListener('click', (event) => {
     const dialog = event.target;
     dialog.close();
     resetGameOptions(dialog);
+    scheduleLastMoveCue();
     return;
   }
 
@@ -347,7 +408,11 @@ app.addEventListener('click', (event) => {
       navigate('/setup/player-2');
       break;
     case 'open-game-options':
+      clearLastMoveCue();
       resetGameOptions(document.querySelector('#game-options'));
+      document
+        .querySelector('#game-options')
+        .addEventListener('close', scheduleLastMoveCue, { once: true });
       document.querySelector('#game-options').showModal();
       break;
     case 'toggle-color': {
@@ -362,6 +427,7 @@ app.addEventListener('click', (event) => {
       const dialog = document.querySelector('#game-options');
       dialog.close();
       resetGameOptions(dialog);
+      scheduleLastMoveCue();
       break;
     }
     case 'request-restart':
@@ -458,6 +524,14 @@ app.addEventListener('click', (event) => {
 });
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+reducedMotion.addEventListener('change', () => {
+  clearLastMoveCue();
+  scheduleLastMoveCue();
+});
+document.addEventListener('visibilitychange', () => {
+  clearLastMoveCue();
+  if (document.visibilityState === 'visible') scheduleLastMoveCue();
+});
 window.addEventListener('languagechange', () => {
   if (store.settings.language !== 'auto') return;
   applyLanguage();

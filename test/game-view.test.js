@@ -56,6 +56,33 @@ test('only offers a match restart after the first move', () => {
   assert.match(renderGame(game, { sound: true, ambient: true }), /Restart match/);
 });
 
+test('marks only the latest line after the sixth move', () => {
+  const game = new Game(3, [
+    { name: 'Ada', color: '#ff004d' },
+    { name: 'Linus', color: '#1d2b53' },
+  ]);
+  const moves = [
+    ['h', 0, 0],
+    ['h', 0, 1],
+    ['h', 1, 0],
+    ['h', 1, 1],
+    ['v', 0, 0],
+    ['v', 0, 1],
+  ];
+
+  for (const move of moves.slice(0, 5)) game.play(...move);
+  assert.doesNotMatch(renderGame(game, { sound: true, ambient: true }), /data-last-move/);
+
+  game.play(...moves[5]);
+  const html = renderGame(game, { sound: true, ambient: true });
+  assert.equal(html.match(/data-last-move data-wobble-paths/g)?.length, 1);
+  assert.equal(html.match(/data-wobble-paths/g)?.length, 1);
+  assert.equal(html.match(/data-last-move-outline/g)?.length, 1);
+
+  game.done = true;
+  assert.doesNotMatch(renderGame(game, { sound: true, ambient: true }), /data-last-move/);
+});
+
 test('offers an in-game color selector without the opponent color', () => {
   const game = new Game(3, [
     { name: 'Ada', color: '#ffec27' },

@@ -10,6 +10,7 @@ function renderBoard(game) {
   const step = 84;
   const margin = 22;
   const end = margin + (game.n - 1) * step;
+  const showLastMove = !game.done && Object.keys(game.edges).length >= 6;
   let svg = '';
 
   for (let row = 0; row < game.n - 1; row++) {
@@ -35,8 +36,23 @@ function renderBoard(game) {
         const key = game.key(direction, row, column);
         const taken = key in game.edges;
         const color = taken ? game.players[game.edges[key]].color : 'var(--edge)';
-        const path = `M${x} ${y} Q${(x + x2) / 2 + (direction === 'v' ? 1.5 : 0)} ${(y + y2) / 2 + (direction === 'h' ? -1.5 : 0)} ${x2} ${y2}`;
-        svg += `<path d="${path}" stroke="${color}" stroke-width="${taken ? 6 : 1.5}" stroke-linecap="round" stroke-dasharray="${taken ? 'none' : '2 7'}" opacity="${taken ? 1 : 0.38}" fill="none"/>`;
+        const controlX = (x + x2) / 2 + (direction === 'v' ? 1.5 : 0);
+        const controlY = (y + y2) / 2 + (direction === 'h' ? -1.5 : 0);
+        const path = `M${x} ${y} Q${controlX} ${controlY} ${x2} ${y2}`;
+        const isLastMove = taken && showLastMove && key === game.lastMove;
+        if (isLastMove) {
+          const wobblePaths = [0, 2, -2, 1, 0]
+            .map((offset) =>
+              direction === 'h'
+                ? `M${x} ${y} Q${controlX} ${controlY + offset} ${x2} ${y2}`
+                : `M${x} ${y} Q${controlX + offset} ${controlY} ${x2} ${y2}`,
+            )
+            .join(';');
+          svg += `<path class="last-move-outline" d="${path}" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" stroke-dasharray="3 4" fill="none" pointer-events="none" data-last-move-outline/>`;
+          svg += `<path d="${path}" stroke="${color}" stroke-width="6" stroke-linecap="round" fill="none" data-last-move data-wobble-paths="${wobblePaths}"/>`;
+        } else {
+          svg += `<path d="${path}" stroke="${color}" stroke-width="${taken ? 6 : 1.5}" stroke-linecap="round" stroke-dasharray="${taken ? 'none' : '2 7'}" opacity="${taken ? 1 : 0.38}" fill="none"/>`;
+        }
         if (!taken && !game.done) {
           const hitArea =
             direction === 'h' ? `M${x + 16} ${y} H${x2 - 16}` : `M${x} ${y + 16} V${y2 - 16}`;

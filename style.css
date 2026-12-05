@@ -512,6 +512,12 @@ small,
   stroke: #29adff;
   stroke-opacity: 0.35;
 }
+.last-move-outline {
+  opacity: 0;
+}
+.last-move-outline.visible {
+  opacity: 0.5;
+}
 .mark {
   animation: ink 0.18s ease-out;
   transform-box: fill-box;

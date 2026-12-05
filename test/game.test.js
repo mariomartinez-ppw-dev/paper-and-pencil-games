@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import Game from '../src/game/Game.js';
+import Game, { hydrateGame } from '../src/game/Game.js';
 
 const players = [
   { id: 'one', name: 'One', color: '#ff0000' },
@@ -19,6 +19,7 @@ test('starts with an empty board and zero scores', () => {
   const game = newGame();
 
   assert.deepEqual(game.edges, {});
+  assert.equal(game.lastMove, null);
   assert.deepEqual(game.boxes, {});
   assert.deepEqual(game.scores, [0, 0]);
   assert.equal(game.turn, 0);
@@ -31,6 +32,7 @@ test('accepts a valid edge and passes the turn when no box is completed', () => 
 
   assert.deepEqual(result, { count: 0, ended: 0, p: 0, done: false });
   assert.equal(game.edges['h-0-0'], 0);
+  assert.equal(game.lastMove, 'h-0-0');
   assert.equal(game.turn, 1);
 });
 
@@ -45,6 +47,23 @@ test('rejects duplicate, malformed, and out-of-bounds moves', () => {
   assert.equal(game.play('v', 2, 0), null);
   assert.equal(game.play('h', 0.5, 0), null);
   assert.deepEqual(structuredClone(game), snapshot);
+});
+
+test('hydrates the latest move for current and legacy saved games', () => {
+  const current = hydrateGame({
+    ...newGame(),
+    edges: { 'h-0-0': 0, 'v-0-0': 1 },
+    lastMove: 'h-0-0',
+  });
+  const legacyValue = {
+    ...newGame(),
+    edges: { 'h-0-0': 0, 'v-0-0': 1 },
+  };
+  delete legacyValue.lastMove;
+  const legacy = hydrateGame(legacyValue);
+
+  assert.equal(current.lastMove, 'h-0-0');
+  assert.equal(legacy.lastMove, 'v-0-0');
 });
 
 test('awards a completed box and keeps the scoring player turn', () => {
@@ -120,6 +139,7 @@ test('restarts the board with the same setup and starting player', () => {
   assert.equal(game.first, 0);
   assert.equal(game.turn, 0);
   assert.deepEqual(game.edges, {});
+  assert.equal(game.lastMove, null);
   assert.deepEqual(game.boxes, {});
   assert.deepEqual(game.scores, [0, 0]);
   assert.equal(game.streak, 0);

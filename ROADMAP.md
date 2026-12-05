@@ -178,6 +178,37 @@ ESLint, Prettier check, and production build pass. Browser inspection covered bo
 at 402 × 864 portrait and 740 × 360 landscape dimensions, including closing without changing color and
 keyboard activation.
 
+### Make the most recent move easy to find
+
+**Status:** Implemented and technically validated on December 4, 2026; validation with pairs of players
+remains pending.
+
+**Implemented behavior:** During an unfinished match, the game remembers the most recently drawn line.
+The cue stays absent for the first five moves, when the previous move remains easy to identify. From
+the sixth move onward, five seconds without a move causes the latest line to make a subtle 400 ms
+pencil-like wobble. It repeats every five seconds until somebody plays. Only the curve's control point
+moves by at most two pixels; its endpoints, color, layout, and interactive area remain fixed.
+
+A new move replaces the remembered line and restarts the delay. Game Options, open color selectors,
+hidden pages, route changes, restarts, and completed games cancel the cue. Returning to the visible
+board starts a fresh five-second delay. Devices requesting reduced motion receive a static dashed
+outline after the same delay instead of deformation. The cue has no sound, text, new control, or effect
+on the rules.
+
+The latest line is stored with active games. Legacy saved games infer it from their ordered edge data;
+invalid or unavailable legacy data safely produces no cue.
+
+**Validation completed:** Automated coverage verifies latest-move tracking, invalid-move safety,
+restart cleanup, legacy hydration, the five-to-six-move threshold, a single marked line, and the
+absence of the marker on completed games. The complete Node test suite, ESLint, Prettier check, and
+production build pass. Browser validation in Firefox covered the five-second delay, 400 ms restoration,
+Game Options pause and `Escape` resume, reduced motion, the final board, both board sizes, light and
+dark themes, 360 × 740 portrait, 740 × 360 short landscape, and 1280 × 800 desktop layouts.
+
+**Validation remaining:** Ask pairs to look away from a board with at least six moves, return, and
+identify the latest move without explanation. Confirm that they find it more reliably, never mistake
+the cue for an available edge, and do not find the five-second repetition distracting.
+
 ### Play against the computer
 
 **Hypothesis:** A computer opponent would make the game usable when only one player is available.
