@@ -22,14 +22,13 @@ An idea moves into implementation only after its questions and validation method
 
 ### 1. Establish the Paper & Pencil Games catalog
 
-**Status:** Implemented and visually validated on December 5, 2026; Tic-Tac-Toe gameplay remains a
-separate follow-up.
+**Status:** Implemented and visually validated on December 5, 2026.
 
 **Implemented behavior:** The product now presents itself as **Paper & Pencil Games**. The welcome
 screen opens a localized game catalog where **Dots & Boxes — La Hormiguita** is available and
-**Tic-Tac-Toe — Three in a row / Tres en raya** is visibly marked as coming soon without exposing an
-inactive control. Global Settings and Credits live in the catalog, while Dots & Boxes keeps its own
-resume, setup, players and scores, and rules screens.
+**Tic-Tac-Toe — Three in a row / Tres en raya** is available beside Dots & Boxes. Global Settings and
+Credits live in the catalog, while each game has its own resume, setup, players and scores, and rules
+screens.
 
 Hash routes are namespaced below `#/games/dots-and-boxes`, with redirects from the previous routes so
 saved links continue to work. The application store is versioned and separates global settings and
@@ -37,25 +36,61 @@ player profiles from per-game state. Existing `dots-notebook-v1` data migrates a
 `paper-pencil-games-v1` without deleting the legacy key, preserving active and completed games,
 history, preferred colors, language, theme, sound, ambience, and vibration settings.
 
-A game registry now supplies catalog metadata and exposes Dots & Boxes through a game-specific
-module facade, leaving a dedicated state namespace and catalog entry ready for Tic-Tac-Toe. Exported
-data uses the complete versioned application schema rather than a Dots-only history file. The PWA
-manifest, cache name, package metadata, documentation, English and Spanish copy, and credits follow
-the new product identity.
+A game registry now supplies catalog metadata and exposes both games through game-specific modules.
+Exported data uses the complete versioned application schema rather than a Dots-only history file.
+The PWA manifest, cache name, package metadata, documentation, English and Spanish copy, and credits
+follow the new product identity.
 
 **Validation completed:** Automated coverage verifies the catalog, localization, canonical and
 legacy routes, player identifiers, clean defaults, migration, preference preservation, and current
-store precedence. The complete 50-test suite, ESLint, Prettier check, and production build pass.
+store precedence. The complete 63-test suite, ESLint, Prettier check, and production build pass.
 Browser validation covered desktop and mobile layouts, light and dark themes, keyboard navigation,
 legacy-route redirects, the migrated store, and the Dots & Boxes setup flow. The active-game and
-coming-soon status labels were also verified together in the two-column desktop layout so each stays
-inside its own card.
+in-progress status labels were also verified in the two-column desktop layout.
 
-**Next step:** Implement Tic-Tac-Toe as a game module with its own model, playable view, rules,
-history, and any settings justified by that game's first version. Reuse the global player profiles,
-colors, language, theme, sound, ambience, and vibration preferences.
+### 2. Add Tic-Tac-Toe
 
-### 2. Internationalization
+**Status:** Implemented and visually validated on December 5, 2026.
+
+**Implemented behavior:** Tic-Tac-Toe is a complete local two-player game with its own namespaced
+routes, menu, setup, pure game model, playable view, illustrated rules, history, rankings, and player
+details. It reuses the application's global player profiles, preferred ink colors, language, theme,
+sound, ambience, vibration, export, and offline behavior.
+
+X always moves first. The first round assigns X randomly, and each rematch swaps X and O so the other
+player starts. The model accepts only empty cells, detects all eight winning lines, identifies draws,
+blocks play after completion, and restores active or completed games after refresh. The fixed 3 × 3
+grid uses slightly irregular hand-drawn paths; centered SVG marks do not resize cells, and the winning
+line uses the winner's ink color.
+
+The shared-device layout keeps one player panel oriented toward each side of the phone. Panels show
+the current symbol, turn state, and labeled session wins, with session draws beside the board. A
+pair's score survives refreshes, leaving the game, new rounds with the same profiles, and rematches;
+changing either player starts a fresh pair score. Every completed round remains in game-specific
+history even when the current pair changes.
+
+During an active round, either player can open the same player-facing ink palette used by Dots &
+Boxes. Both palettes may remain open, the rival's color is unavailable, and changing ink immediately
+recolors existing marks and the active-turn border. The preference persists for refreshes, rematches,
+and future setup. Completed rounds remain read-only.
+
+The final board remains visible beneath a mirrored result dialog. Each side receives its own win,
+loss, or draw message plus actions to inspect the board, start a rematch, or return to the Tic-Tac-Toe
+menu. Setup Back actions remain inside the correct game. All controls expose localized accessible
+names, support keyboard activation, and preserve meaning without relying on color alone.
+
+**Validation completed:** Automated coverage verifies initial assignment, turn alternation, every
+winning line, draws, invalid moves, hydration, routes, setup navigation, session alignment by player
+ID, separated statistics, escaped names, localized rules, read-only results, hand-drawn board markup,
+and in-game color selection. The complete 63-test suite, ESLint, Prettier check, and production build
+pass. Browser inspection covered 402 × 864 portrait and 740 × 360 short landscape, light and dark
+themes, English and Spanish, keyboard play, refresh persistence, rematch symbol swapping, history,
+both color palettes open together, final-board inspection, and setup Back navigation. The browser
+console reported no errors or warnings.
+
+**Current scope:** No sets, computer opponent, undo, accounts, or cross-device synchronization.
+
+### 3. Internationalization
 
 **Status:** Implemented on December 3, 2026; visual acceptance completed by the product owner.
 
@@ -75,7 +110,7 @@ localized messages, plural forms, dates, automatic player names, user-entered na
 compatibility. The complete Node test suite, ESLint, Prettier check, and production build pass. The
 product owner completed the visual inspection.
 
-### 3. Improve “How to Play”
+### 4. Improve “How to Play”
 
 **Status:** Implemented and visually validated on December 3, 2026; validation with first-time players
 remains pending.
@@ -135,7 +170,7 @@ not explain the rules aloud. Ask each person to draw a legal line, identify who 
 say whose turn comes next, and explain how the winner is chosen. The guide succeeds when every
 participant can complete those four tasks without outside help.
 
-### 4. Improve the end-of-game experience
+### 5. Improve the end-of-game experience
 
 **Status:** Reflected shared-device results implemented and validated on December 4, 2026.
 
@@ -232,10 +267,11 @@ Both players may keep their palettes open at the same time, the opponent's activ
 the first processed selection wins if both players reach for the same available color. The application
 rechecks the choice before applying it so both players can never share a color.
 
-Changing ink recolors all lines and boxes already claimed by that player because board ownership remains
-attached to the player rather than to a stored color. The selection persists for the active game,
-rematches, and the next setup, while completed games remain read-only. Light inks use dark player marks
-and dark inks use light marks so captured boxes remain legible.
+Changing ink recolors all Dots & Boxes lines and boxes, or every Tic-Tac-Toe symbol, already claimed by
+that player because board ownership remains attached to the player rather than to a stored color. The
+selection persists for the active game, rematches, and the next setup, while completed games remain
+read-only. Light inks use dark player marks and dark inks use light marks so captured boxes remain
+legible.
 
 The palettes reuse the result card's paper surface in light and dark themes. They open toward their
 owner's panel to preserve more of the board, stay above board dots and lines, provide an explicit close
@@ -245,8 +281,8 @@ control, and retain their player-facing orientation in portrait and short landsc
 available, the opponent color is absent, the open player panel receives the correct stacking layer, the
 close action is accessible, and light ink receives a dark box label. The complete Node test suite,
 ESLint, Prettier check, and production build pass. Browser inspection covered both palettes open together
-at 402 × 864 portrait and 740 × 360 landscape dimensions, including closing without changing color and
-keyboard activation.
+in Dots & Boxes and Tic-Tac-Toe at 402 × 864 portrait, plus the Dots & Boxes 740 × 360 landscape layout,
+including persistence, closing without changing color, and keyboard activation.
 
 ### Use player ink for the active-turn border
 

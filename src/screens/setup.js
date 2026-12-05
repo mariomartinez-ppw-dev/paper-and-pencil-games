@@ -2,7 +2,7 @@ import { colorNames, palette } from '../constants.js';
 import { displayPlayerName, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
 
-export function renderPlayerSetup(draft, index) {
+export function renderPlayerSetup(draft, index, firstPlayerBackAction = 'menu') {
   const player = draft[index];
   const handoff = index ? `<p class="handoff-note">${t('setup.passPhone')}</p>` : '';
   const swatches = palette
@@ -13,7 +13,7 @@ export function renderPlayerSetup(draft, index) {
     .join('');
 
   const defaultPlayer = { name: '', autoPlayer: index + 1 };
-  return `<div class="setup"><div class="setup-content">${handoff}<span class="note">${t('setup.pencil', { number: index + 1 })}</span><h2>${t('common.player', { number: index + 1 })}</h2><label for="name">${t('setup.name')}</label><input id="name" maxlength="24" placeholder="${displayPlayerName(defaultPlayer)}" value="${escapeHtml(player.autoPlayer ? '' : player.name)}" autocomplete="off"><p>${t('setup.chooseInk')}</p><div class="palette">${swatches}</div></div><div class="setup-actions"><button data-action="continue" data-i="${index}">${t('setup.continue')}</button><button data-action="${index ? 'backsetup' : 'menu'}">${t('common.back')}</button></div></div>`;
+  return `<div class="setup"><div class="setup-content">${handoff}<span class="note">${t('setup.pencil', { number: index + 1 })}</span><h2>${t('common.player', { number: index + 1 })}</h2><label for="name">${t('setup.name')}</label><input id="name" maxlength="24" placeholder="${displayPlayerName(defaultPlayer)}" value="${escapeHtml(player.autoPlayer ? '' : player.name)}" autocomplete="off"><p>${t('setup.chooseInk')}</p><div class="palette">${swatches}</div></div><div class="setup-actions"><button data-action="continue" data-i="${index}">${t('setup.continue')}</button><button data-action="${index ? 'backsetup' : firstPlayerBackAction}">${t('common.back')}</button></div></div>`;
 }
 
 export function renderBoardSetup() {

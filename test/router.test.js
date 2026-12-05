@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { playerPath, routeFromHash } from '../src/router.js';
+import { playerPath, routeFromHash, ticTacToePlayerPath } from '../src/router.js';
 
 test('uses the welcome route when the hash is empty', () => {
   assert.deepEqual(routeFromHash(''), { name: 'welcome', path: '/welcome' });
@@ -19,6 +19,22 @@ test('recognizes static application routes', () => {
   assert.deepEqual(routeFromHash('#/games/dots-and-boxes/play'), {
     name: 'game',
     path: '/games/dots-and-boxes/play',
+  });
+  assert.deepEqual(routeFromHash('#/games/tic-tac-toe/play'), {
+    name: 'tic-tac-toe-game',
+    path: '/games/tic-tac-toe/play',
+  });
+});
+
+test('round-trips Tic-Tac-Toe player identifiers', () => {
+  const id = 'tic/player';
+  const path = ticTacToePlayerPath(id);
+
+  assert.equal(path, '/games/tic-tac-toe/players/tic%2Fplayer');
+  assert.deepEqual(routeFromHash(`#${path}`), {
+    name: 'tic-tac-toe-player-details',
+    path,
+    playerId: id,
   });
 });
 
@@ -42,7 +58,7 @@ test('marks unknown and malformed paths as not found', () => {
   });
 });
 
-test('redirects legacy and unavailable game routes', () => {
+test('redirects legacy game routes', () => {
   assert.deepEqual(routeFromHash('#/menu'), {
     name: 'redirect',
     path: '/menu',
@@ -54,8 +70,7 @@ test('redirects legacy and unavailable game routes', () => {
     to: '/games/dots-and-boxes/play',
   });
   assert.deepEqual(routeFromHash('#/games/tic-tac-toe'), {
-    name: 'redirect',
+    name: 'tic-tac-toe-menu',
     path: '/games/tic-tac-toe',
-    to: '/games',
   });
 });

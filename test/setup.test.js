@@ -19,6 +19,13 @@ test('keeps player one setup upright without a handoff message', () => {
   assert.doesNotMatch(html, /Pass the phone/);
 });
 
+test('allows a game-specific destination from the first player setup', () => {
+  const html = renderPlayerSetup(draft, 0, 'tic-tac-toe-menu');
+
+  assert.match(html, /data-action="tic-tac-toe-menu">Back/);
+  assert.doesNotMatch(html, /data-action="menu">Back/);
+});
+
 test('asks for the phone to be passed before player two setup', () => {
   const html = renderPlayerSetup(draft, 1);
 

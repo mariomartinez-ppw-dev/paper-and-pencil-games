@@ -14,6 +14,16 @@ function defaultDotsAndBoxes() {
   };
 }
 
+function defaultTicTacToe() {
+  return {
+    history: [],
+    last: [
+      { name: '', color: palette[7] },
+      { name: '', color: palette[11] },
+    ],
+  };
+}
+
 const defaultSettings = {
   language: 'auto',
   theme: 'system',
@@ -72,7 +82,7 @@ function legacyToCurrent(stored) {
     version: 1,
     settings: stored.settings,
     players: stored.players,
-    games: { dotsAndBoxes: dots, ticTacToe: {} },
+    games: { dotsAndBoxes: dots, ticTacToe: defaultTicTacToe() },
   };
 }
 
@@ -81,6 +91,9 @@ function normalizeStore(stored = {}) {
   const history = Array.isArray(dots.history) ? dots.history : [];
   const last = Array.isArray(dots.last) ? dots.last : defaultDotsAndBoxes().last;
   const savedPlayers = Array.isArray(stored.players) ? stored.players : [];
+  const ticTacToe = { ...defaultTicTacToe(), ...stored.games?.ticTacToe };
+  const ticTacToeHistory = Array.isArray(ticTacToe.history) ? ticTacToe.history : [];
+  const ticTacToeLast = Array.isArray(ticTacToe.last) ? ticTacToe.last : defaultTicTacToe().last;
   const players = savedPlayers.map((player) => {
     const profile = { ...player };
     delete profile.color;
@@ -94,7 +107,7 @@ function normalizeStore(stored = {}) {
     players,
     games: {
       dotsAndBoxes: { ...dots, history, last },
-      ticTacToe: { ...stored.games?.ticTacToe },
+      ticTacToe: { ...ticTacToe, history: ticTacToeHistory, last: ticTacToeLast },
     },
   };
 }
@@ -168,4 +181,52 @@ export function rankedPlayers(store, locale = 'en') {
         collator.compare(displayPlayerName(first.player), displayPlayerName(second.player))
       );
     });
+}
+
+export function ticTacToePlayerStats(store, id) {
+  const history = store.games?.ticTacToe?.history ?? [];
+  const rows = history.filter((entry) => entry.players.some((player) => player.id === id));
+  let wins = 0;
+  let losses = 0;
+  let draws = 0;
+
+  for (const entry of rows) {
+    if (!entry.winnerId) draws++;
+    else if (entry.winnerId === id) wins++;
+    else losses++;
+  }
+
+  return { rows, wins, losses, draws };
+}
+
+export function rankedTicTacToePlayers(store, locale = 'en') {
+  const collator = new Intl.Collator(locale);
+  return store.players
+    .map((player) => ({ player, stats: ticTacToePlayerStats(store, player.id) }))
+    .filter(({ stats }) => stats.rows.length)
+    .sort((first, second) => {
+      const wins = second.stats.wins - first.stats.wins;
+      if (wins) return wins;
+      const firstRate = first.stats.rows.length ? first.stats.wins / first.stats.rows.length : 0;
+      const secondRate = second.stats.rows.length
+        ? second.stats.wins / second.stats.rows.length
+        : 0;
+      return (
+        secondRate - firstRate ||
+        collator.compare(displayPlayerName(first.player), displayPlayerName(second.player))
+      );
+    });
+}
+
+export function ticTacToeSessionForPlayers(previous, players) {
+  const playerIds = players.map((player) => player.id);
+  const samePair =
+    previous?.playerIds?.length === 2 && playerIds.every((id) => previous.playerIds.includes(id));
+
+  if (!samePair) return { playerIds, wins: [0, 0], draws: 0 };
+  return {
+    playerIds,
+    wins: playerIds.map((id) => previous.wins[previous.playerIds.indexOf(id)] ?? 0),
+    draws: previous.draws ?? 0,
+  };
 }

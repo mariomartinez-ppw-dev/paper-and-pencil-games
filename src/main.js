@@ -10,9 +10,18 @@ import {
   renderGameOver,
   renderRestartConfirmation,
 } from './games/dots-and-boxes/index.js';
+import {
+  TicTacToeGame,
+  hydrateTicTacToeGame,
+  renderTicTacToeGame,
+  renderTicTacToeMenu,
+  renderTicTacToePlayerDetails,
+  renderTicTacToePlayers,
+  renderTicTacToeRules,
+} from './games/tic-tac-toe/index.js';
 import { gameIds } from './games/registry.js';
 import { resolveLocale, setLocale, t } from './i18n.js';
-import { navigate, playerPath, routeFromHash } from './router.js';
+import { navigate, playerPath, routeFromHash, ticTacToePlayerPath } from './router.js';
 import { renderCatalog } from './screens/catalog.js';
 import { renderMenu } from './screens/menu.js';
 import { renderPlayerDetails, renderPlayers } from './screens/players.js';
@@ -25,17 +34,22 @@ import {
   resolveDraftPlayer,
   resolveSecondPlayerColor,
 } from './state/player-colors.js';
-import { loadStore, saveStore } from './state/app-store.js';
+import { loadStore, saveStore, ticTacToeSessionForPlayers } from './state/app-store.js';
 
 const app = document.querySelector('#app');
 const store = loadStore();
 const dotsStore = store.games.dotsAndBoxes;
+const ticTacToeStore = store.games.ticTacToe;
 const audio = createAudioService(store.settings);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lastMoveDelay = 5000;
 const lastMoveInterval = 5000;
 let draft = (dotsStore.draft ?? dotsStore.last).map((player) => ({ ...player }));
 let game = hydrateGame(dotsStore.active);
+let ticTacToeDraft = (ticTacToeStore.draft ?? ticTacToeStore.last).map((player) => ({
+  ...player,
+}));
+let ticTacToeGame = hydrateTicTacToeGame(ticTacToeStore.active);
 let finishTimer;
 let lastMoveTimer;
 let lastMoveFrameTimers = [];
@@ -44,6 +58,7 @@ let resultFocusSide = 0;
 let resultReturnFocus = null;
 const restartApprovals = new Set();
 const openColorSelectors = new Set();
+const openTicTacToeColorSelectors = new Set();
 
 function save() {
   saveStore(store);
@@ -143,6 +158,22 @@ function showGameOver(game) {
   dialog.focus();
 }
 
+function showTicTacToeGameOver(currentGame) {
+  openTicTacToeColorSelectors.clear();
+  resultActionPending = false;
+  resultFocusSide = 0;
+  resultReturnFocus = null;
+  show(renderTicTacToeGame(currentGame, ticTacToeStore.session, true));
+  const dialog = document.querySelector('#game-result');
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    dialog.close();
+    document.querySelector(`[data-action="show-result"][data-i="${resultFocusSide}"]`)?.focus();
+  });
+  dialog.showModal();
+  dialog.focus();
+}
+
 function redirect(path) {
   navigate(path, { replace: true });
 }
@@ -158,7 +189,12 @@ function renderRoute() {
       show(renderWelcome(store.settings));
       break;
     case 'catalog':
-      show(renderCatalog(Boolean(dotsStore.active)));
+      show(
+        renderCatalog({
+          [gameIds.dotsAndBoxes]: Boolean(dotsStore.active),
+          [gameIds.ticTacToe]: Boolean(ticTacToeStore.active),
+        }),
+      );
       break;
     case 'menu':
       show(renderMenu(Boolean(dotsStore.active)));
@@ -193,6 +229,51 @@ function renderRoute() {
       else show(html);
       break;
     }
+    case 'tic-tac-toe-menu':
+      show(renderTicTacToeMenu(Boolean(ticTacToeStore.active)));
+      break;
+    case 'tic-tac-toe-setup-player-1':
+      show(renderPlayerSetup(ticTacToeDraft, 0, 'tic-tac-toe-menu'));
+      break;
+    case 'tic-tac-toe-setup-player-2':
+      show(renderPlayerSetup(ticTacToeDraft, 1));
+      break;
+    case 'tic-tac-toe-game':
+      ticTacToeGame = ticTacToeGame?.done
+        ? null
+        : (ticTacToeGame ?? hydrateTicTacToeGame(ticTacToeStore.active));
+      if (!ticTacToeGame) {
+        redirect(ticTacToeStore.completed ? '/games/tic-tac-toe/game-over' : '/games/tic-tac-toe');
+      } else {
+        show(
+          renderTicTacToeGame(
+            ticTacToeGame,
+            ticTacToeStore.session,
+            false,
+            openTicTacToeColorSelectors,
+          ),
+        );
+      }
+      break;
+    case 'tic-tac-toe-game-over':
+      ticTacToeGame = ticTacToeGame?.done
+        ? ticTacToeGame
+        : hydrateTicTacToeGame(ticTacToeStore.completed);
+      if (!ticTacToeGame) redirect('/games/tic-tac-toe');
+      else showTicTacToeGameOver(ticTacToeGame);
+      break;
+    case 'tic-tac-toe-players':
+      show(renderTicTacToePlayers(store));
+      break;
+    case 'tic-tac-toe-player-details': {
+      const html = renderTicTacToePlayerDetails(store, route.playerId);
+      if (!html) redirect('/games/tic-tac-toe/players');
+      else show(html);
+      break;
+    }
+    case 'tic-tac-toe-rules':
+      show(renderTicTacToeRules());
+      break;
     case 'settings':
       show(renderSettings(store.settings));
       break;
@@ -207,25 +288,39 @@ function renderRoute() {
   }
 }
 
-function saveDraft() {
-  dotsStore.draft = draft.map((player) => ({ ...player }));
+function isTicTacToeSetup(route = routeFromHash(location.hash)) {
+  return route.name.startsWith('tic-tac-toe-setup-player-');
+}
+
+function setupContext(route = routeFromHash(location.hash)) {
+  if (isTicTacToeSetup(route)) {
+    return {
+      draft: ticTacToeDraft,
+      gameStore: ticTacToeStore,
+      index: route.name === 'tic-tac-toe-setup-player-2' ? 1 : 0,
+    };
+  }
+  return { draft, gameStore: dotsStore, index: route.name === 'setup-player-2' ? 1 : 0 };
+}
+
+function saveDraft(currentDraft = draft, gameStore = dotsStore) {
+  gameStore.draft = currentDraft.map((player) => ({ ...player }));
   save();
 }
 
 function updateSetupColorSelection() {
+  const context = setupContext();
   document.querySelectorAll('[data-color]').forEach((swatch) => {
-    const selected =
-      swatch.dataset.color ===
-      draft[routeFromHash(location.hash).name === 'setup-player-2' ? 1 : 0].color;
+    const selected = swatch.dataset.color === context.draft[context.index].color;
     swatch.setAttribute('aria-pressed', selected);
     swatch.textContent = selected ? '✓' : '';
   });
 }
 
-function registerPlayer(player, index) {
+function registerPlayer(player, index, currentDraft = draft) {
   const name = player.name.trim();
   const autoPlayer = name ? null : index + 1;
-  let registered = matchingPlayer(store.players, draft, index);
+  let registered = matchingPlayer(store.players, currentDraft, index);
   if (!registered) {
     registered = {
       id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
@@ -243,6 +338,10 @@ function registerPlayer(player, index) {
     color: player.color,
     ...(registered.autoPlayer ? { autoPlayer: registered.autoPlayer } : {}),
   };
+}
+
+function alignTicTacToeSession(players) {
+  ticTacToeStore.session = ticTacToeSessionForPlayers(ticTacToeStore.session, players);
 }
 
 function persistGame() {
@@ -267,6 +366,34 @@ function changePlayerColor(index, color) {
   openColorSelectors.delete(index);
   persistGame();
   show(renderGame(game, store.settings, '', 0, openColorSelectors));
+}
+
+function changeTicTacToePlayerColor(index, color) {
+  if (
+    !ticTacToeGame ||
+    ticTacToeGame.done ||
+    ticTacToeGame.players[1 - index].color.toLowerCase() === color.toLowerCase()
+  ) {
+    return;
+  }
+
+  ticTacToeGame.players[index].color = color;
+  const registered = store.players.find((player) => player.id === ticTacToeGame.players[index].id);
+  if (registered) registered.color = color;
+  const savedPlayer =
+    ticTacToeStore.last.find((player) => player.id === ticTacToeGame.players[index].id) ??
+    ticTacToeStore.last[index];
+  if (savedPlayer) savedPlayer.color = color;
+  const draftPlayer =
+    ticTacToeDraft.find((player) => player.id === ticTacToeGame.players[index].id) ??
+    ticTacToeDraft[index];
+  if (draftPlayer) draftPlayer.color = color;
+  openTicTacToeColorSelectors.delete(index);
+  ticTacToeStore.active = ticTacToeGame;
+  save();
+  show(
+    renderTicTacToeGame(ticTacToeGame, ticTacToeStore.session, false, openTicTacToeColorSelectors),
+  );
 }
 
 function resetGameOptions(dialog) {
@@ -295,6 +422,20 @@ function startGame(size) {
   );
   persistGame();
   navigate('/games/dots-and-boxes/play');
+}
+
+function startTicTacToeGame() {
+  openTicTacToeColorSelectors.clear();
+  ticTacToeDraft[0] = registerPlayer(ticTacToeDraft[0], 0, ticTacToeDraft);
+  ticTacToeDraft[1] = registerPlayer(ticTacToeDraft[1], 1, ticTacToeDraft);
+  ticTacToeStore.last = ticTacToeDraft.map((player) => ({ ...player }));
+  alignTicTacToeSession(ticTacToeDraft);
+  delete ticTacToeStore.draft;
+  delete ticTacToeStore.completed;
+  ticTacToeGame = new TicTacToeGame(ticTacToeDraft.map((player) => ({ ...player })));
+  ticTacToeStore.active = ticTacToeGame;
+  save();
+  navigate('/games/tic-tac-toe/play');
 }
 
 function move(edge) {
@@ -327,6 +468,45 @@ function move(edge) {
   }
 }
 
+function moveTicTacToe(cell) {
+  if (routeFromHash(location.hash).name !== 'tic-tac-toe-game' || !ticTacToeGame) return;
+  const result = ticTacToeGame.play(cell);
+  if (!result) return;
+
+  audio.playMove(result.winner === null ? 0 : 1);
+  ticTacToeStore.active = ticTacToeGame;
+  if (!result.done) {
+    save();
+    show(
+      renderTicTacToeGame(
+        ticTacToeGame,
+        ticTacToeStore.session,
+        false,
+        openTicTacToeColorSelectors,
+      ),
+    );
+    return;
+  }
+  const session = ticTacToeStore.session;
+  if (result.winner === null) session.draws++;
+  else {
+    const winnerId = ticTacToeGame.players[result.winner].id;
+    session.wins[session.playerIds.indexOf(winnerId)]++;
+  }
+  ticTacToeStore.history.push({
+    players: ticTacToeGame.players.map((player) => ({ ...player })),
+    winnerId: result.winner === null ? null : ticTacToeGame.players[result.winner].id,
+    xPlayerId: ticTacToeGame.players[ticTacToeGame.xPlayer].id,
+    date: new Date().toISOString(),
+  });
+  ticTacToeStore.completed = ticTacToeGame;
+  ticTacToeStore.active = null;
+  save();
+  show(renderTicTacToeGame(ticTacToeGame, session, false, openTicTacToeColorSelectors));
+  clearTimeout(finishTimer);
+  finishTimer = setTimeout(() => navigate('/games/tic-tac-toe/game-over'), 500);
+}
+
 function exportData() {
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }),
@@ -340,20 +520,19 @@ function exportData() {
 
 app.addEventListener('input', (event) => {
   if (event.target.id !== 'name') return;
-  const route = routeFromHash(location.hash);
-  const index = route.name === 'setup-player-2' ? 1 : 0;
-  draft[index].name = event.target.value;
-  if (event.target.value) delete draft[index].autoPlayer;
-  else draft[index].autoPlayer = index + 1;
-  saveDraft();
+  const context = setupContext();
+  context.draft[context.index].name = event.target.value;
+  if (event.target.value) delete context.draft[context.index].autoPlayer;
+  else context.draft[context.index].autoPlayer = context.index + 1;
+  saveDraft(context.draft, context.gameStore);
 });
 
 app.addEventListener('change', (event) => {
   if (event.target.id === 'name') {
-    const index = routeFromHash(location.hash).name === 'setup-player-2' ? 1 : 0;
-    draft[index].name = event.target.value.trim();
-    resolveDraftPlayer(store.players, draft, index);
-    saveDraft();
+    const context = setupContext();
+    context.draft[context.index].name = event.target.value.trim();
+    resolveDraftPlayer(store.players, context.draft, context.index);
+    saveDraft(context.draft, context.gameStore);
     updateSetupColorSelection();
     return;
   }
@@ -388,7 +567,7 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-game-color],[data-size],[data-edge],[data-player]',
+    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-size],[data-edge],[data-cell],[data-player],[data-ttt-player]',
   );
   if (!element) return;
   const data = element.dataset;
@@ -401,15 +580,17 @@ app.addEventListener('click', (event) => {
   }
 
   if (data.edge) return move(data.edge);
+  if (data.cell) return moveTicTacToe(+data.cell);
   if (data.player) return navigate(playerPath(data.player));
+  if (data.tttPlayer) return navigate(ticTacToePlayerPath(data.tttPlayer));
   if (data.gameColor) return changePlayerColor(+data.i, data.gameColor);
+  if (data.tttGameColor) return changeTicTacToePlayerColor(+data.i, data.tttGameColor);
   if (data.color) {
-    const route = routeFromHash(location.hash);
-    const index = route.name === 'setup-player-2' ? 1 : 0;
-    draft[index].color = data.color;
-    const registered = matchingPlayer(store.players, draft, index);
+    const context = setupContext();
+    context.draft[context.index].color = data.color;
+    const registered = matchingPlayer(store.players, context.draft, context.index);
     if (registered) registered.color = data.color;
-    saveDraft();
+    saveDraft(context.draft, context.gameStore);
     renderRoute();
     return;
   }
@@ -435,18 +616,28 @@ app.addEventListener('click', (event) => {
       navigate('/games/dots-and-boxes/setup/player-1');
       break;
     case 'continue': {
+      const context = setupContext();
       const index = +data.i;
-      draft[index].name = document.querySelector('#name').value.trim();
-      resolveDraftPlayer(store.players, draft, index);
-      if (!index) resolveSecondPlayerColor(store.players, draft);
-      saveDraft();
-      navigate(
-        index ? '/games/dots-and-boxes/setup/board' : '/games/dots-and-boxes/setup/player-2',
-      );
+      context.draft[index].name = document.querySelector('#name').value.trim();
+      resolveDraftPlayer(store.players, context.draft, index);
+      if (!index) resolveSecondPlayerColor(store.players, context.draft);
+      saveDraft(context.draft, context.gameStore);
+      if (isTicTacToeSetup()) {
+        if (index) startTicTacToeGame();
+        else navigate('/games/tic-tac-toe/setup/player-2');
+      } else {
+        navigate(
+          index ? '/games/dots-and-boxes/setup/board' : '/games/dots-and-boxes/setup/player-2',
+        );
+      }
       break;
     }
     case 'backsetup':
-      navigate('/games/dots-and-boxes/setup/player-1');
+      navigate(
+        isTicTacToeSetup()
+          ? '/games/tic-tac-toe/setup/player-1'
+          : '/games/dots-and-boxes/setup/player-1',
+      );
       break;
     case 'backsize':
       navigate('/games/dots-and-boxes/setup/player-2');
@@ -465,6 +656,23 @@ app.addEventListener('click', (event) => {
       else openColorSelectors.add(index);
       show(renderGame(game, store.settings, '', 0, openColorSelectors));
       document.querySelector(`[data-action="toggle-color"][data-i="${index}"]`)?.focus();
+      break;
+    }
+    case 'toggle-tic-tac-toe-color': {
+      const index = +data.i;
+      if (openTicTacToeColorSelectors.has(index)) openTicTacToeColorSelectors.delete(index);
+      else openTicTacToeColorSelectors.add(index);
+      show(
+        renderTicTacToeGame(
+          ticTacToeGame,
+          ticTacToeStore.session,
+          false,
+          openTicTacToeColorSelectors,
+        ),
+      );
+      document
+        .querySelector(`[data-action="toggle-tic-tac-toe-color"][data-i="${index}"]`)
+        ?.focus();
       break;
     }
     case 'close-game-options': {
@@ -524,6 +732,7 @@ app.addEventListener('click', (event) => {
       break;
     case 'open-game':
       if (data.game === gameIds.dotsAndBoxes) navigate('/games/dots-and-boxes');
+      else if (data.game === gameIds.ticTacToe) navigate('/games/tic-tac-toe');
       break;
     case 'resume':
       game = hydrateGame(dotsStore.active);
@@ -538,6 +747,40 @@ app.addEventListener('click', (event) => {
       navigate('/games/dots-and-boxes/play');
       break;
     }
+    case 'tic-tac-toe-new':
+      if (ticTacToeStore.active && !confirm(t('game.replaceUnfinished'))) return;
+      ticTacToeDraft = ticTacToeStore.last.map((player) => ({ ...player }));
+      openTicTacToeColorSelectors.clear();
+      saveDraft(ticTacToeDraft, ticTacToeStore);
+      navigate('/games/tic-tac-toe/setup/player-1');
+      break;
+    case 'tic-tac-toe-resume':
+      openTicTacToeColorSelectors.clear();
+      ticTacToeGame = hydrateTicTacToeGame(ticTacToeStore.active);
+      navigate('/games/tic-tac-toe/play');
+      break;
+    case 'tic-tac-toe-rematch': {
+      const previous = ticTacToeGame ?? hydrateTicTacToeGame(ticTacToeStore.completed);
+      ticTacToeGame = new TicTacToeGame(previous.players);
+      ticTacToeGame.xPlayer = 1 - previous.xPlayer;
+      ticTacToeGame.turn = ticTacToeGame.xPlayer;
+      openTicTacToeColorSelectors.clear();
+      delete ticTacToeStore.completed;
+      ticTacToeStore.active = ticTacToeGame;
+      save();
+      navigate('/games/tic-tac-toe/play');
+      break;
+    }
+    case 'tic-tac-toe-menu':
+      openTicTacToeColorSelectors.clear();
+      navigate('/games/tic-tac-toe');
+      break;
+    case 'tic-tac-toe-players':
+      navigate('/games/tic-tac-toe/players');
+      break;
+    case 'tic-tac-toe-rules':
+      navigate('/games/tic-tac-toe/how-to-play');
+      break;
     case 'players':
       navigate('/games/dots-and-boxes/players');
       break;

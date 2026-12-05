@@ -15,7 +15,7 @@ export const games = [
     id: gameIds.ticTacToe,
     title: 'Tic-Tac-Toe',
     subtitleKey: 'catalog.ticTacToe.subtitle',
-    status: 'coming-soon',
+    status: 'available',
     entryPath: '/games/tic-tac-toe',
   },
 ];

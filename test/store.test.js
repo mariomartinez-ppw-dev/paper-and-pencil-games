@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { legacyStorageKey, loadStore, rankedPlayers, storageKey } from '../src/state/app-store.js';
+import {
+  legacyStorageKey,
+  loadStore,
+  rankedPlayers,
+  rankedTicTacToePlayers,
+  storageKey,
+  ticTacToePlayerStats,
+  ticTacToeSessionForPlayers,
+} from '../src/state/app-store.js';
 
 function legacyStorage(value) {
   return {
@@ -26,7 +34,55 @@ test('starts a clean store with red and blue setup colors', () => {
   assert.equal(store.version, 1);
   assert.equal(store.games.dotsAndBoxes.last[0].color, '#FF004D');
   assert.equal(store.games.dotsAndBoxes.last[1].color, '#29ADFF');
-  assert.deepEqual(store.games.ticTacToe, {});
+  assert.equal(store.games.ticTacToe.last[0].color, '#FF004D');
+  assert.equal(store.games.ticTacToe.last[1].color, '#29ADFF');
+  assert.deepEqual(store.games.ticTacToe.history, []);
+});
+
+test('keeps Tic-Tac-Toe statistics separate and ranks participating players', () => {
+  const players = [
+    { id: 'one', name: 'One' },
+    { id: 'two', name: 'Two' },
+    { id: 'three', name: 'Three' },
+  ];
+  const store = {
+    players,
+    games: {
+      ticTacToe: {
+        history: [
+          { players: players.slice(0, 2), winnerId: 'two' },
+          { players: players.slice(0, 2), winnerId: null },
+        ],
+      },
+    },
+  };
+
+  assert.deepEqual(ticTacToePlayerStats(store, 'one'), {
+    rows: store.games.ticTacToe.history,
+    wins: 0,
+    losses: 1,
+    draws: 1,
+  });
+  assert.deepEqual(
+    rankedTicTacToePlayers(store).map(({ player }) => player.id),
+    ['two', 'one'],
+  );
+});
+
+test('keeps a Tic-Tac-Toe pair score aligned by player id and resets for a new pair', () => {
+  const players = [{ id: 'one' }, { id: 'two' }];
+  const previous = { playerIds: ['one', 'two'], wins: [4, 2], draws: 3 };
+
+  assert.deepEqual(ticTacToeSessionForPlayers(previous, players.slice().reverse()), {
+    playerIds: ['two', 'one'],
+    wins: [2, 4],
+    draws: 3,
+  });
+  assert.deepEqual(ticTacToeSessionForPlayers(previous, [{ id: 'one' }, { id: 'three' }]), {
+    playerIds: ['one', 'three'],
+    wins: [0, 0],
+    draws: 0,
+  });
 });
 
 test('ranks players by wins before win rate and captured boxes', () => {

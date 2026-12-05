@@ -14,7 +14,7 @@ function renderGameCard(game, hasActiveGame) {
   return `<button class="game-card" data-action="open-game" data-game="${game.id}">${active}<span class="game-card-title">${game.title}</span><span class="game-card-subtitle">${subtitle}</span></button>`;
 }
 
-export function renderCatalog(hasActiveGame, random = Math.random) {
-  const cards = games.map((game) => renderGameCard(game, hasActiveGame)).join('');
+export function renderCatalog(activeGames = {}, random = Math.random) {
+  const cards = games.map((game) => renderGameCard(game, Boolean(activeGames[game.id]))).join('');
   return `<div class="center catalog-page">${renderPaperDetails(random)}<header><h1>Paper &amp; Pencil Games</h1><p class="note">${t('catalog.tagline')}</p></header><div class="game-catalog">${cards}</div><nav class="catalog-links" aria-label="${t('catalog.more')}"><button data-action="settings">${t('menu.settings')}</button><button data-action="credits">${t('menu.credits')}</button></nav></div>`;
 }
