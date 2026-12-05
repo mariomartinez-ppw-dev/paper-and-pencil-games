@@ -19,6 +19,30 @@ const defaults = {
   ],
 };
 
+function paletteColor(color) {
+  if (typeof color !== 'string') return null;
+  return palette.find((candidate) => candidate.toLowerCase() === color.toLowerCase()) ?? null;
+}
+
+function preferredColor(player, last, history) {
+  const saved = paletteColor(player.color);
+  if (saved) return saved;
+
+  const lastPlayer = last.find((candidate) => candidate.id === player.id);
+  const lastColor = paletteColor(lastPlayer?.color);
+  if (lastColor) return lastColor;
+
+  for (let index = history.length - 1; index >= 0; index--) {
+    const historicalPlayer = history[index].players?.find(
+      (candidate) => candidate.id === player.id,
+    );
+    const historicalColor = paletteColor(historicalPlayer?.color);
+    if (historicalColor) return historicalColor;
+  }
+
+  return null;
+}
+
 export function loadStore(storage = localStorage) {
   let stored = {};
   try {
@@ -27,13 +51,22 @@ export function loadStore(storage = localStorage) {
     console.warn('Storage unavailable');
   }
 
+  const history = stored.history ?? [];
+  const last = stored.last ?? defaults.last.map((player) => ({ ...player }));
+  const players = (stored.players ?? []).map((player) => {
+    const profile = { ...player };
+    delete profile.color;
+    const color = preferredColor(player, last, history);
+    return color ? { ...profile, color } : profile;
+  });
+
   return {
     ...defaults,
     ...stored,
-    players: stored.players ?? [],
-    history: stored.history ?? [],
+    players,
+    history,
     settings: { ...defaults.settings, ...stored.settings },
-    last: stored.last ?? defaults.last.map((player) => ({ ...player })),
+    last,
   };
 }
 

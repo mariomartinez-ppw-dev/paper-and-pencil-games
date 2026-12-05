@@ -1,7 +1,6 @@
 import '../style.css';
 import '@fontsource/caveat/latin-600.css';
 
-import { palette } from './constants.js';
 import Game, { hydrateGame } from './game/Game.js';
 import { captureMessage } from './game/messages.js';
 import {
@@ -18,6 +17,11 @@ import { renderBoardSetup, renderPlayerSetup } from './screens/setup.js';
 import { renderCredits, renderRules, renderSettings } from './screens/static.js';
 import { renderWelcome } from './screens/welcome.js';
 import { createAudioService } from './services/audio.js';
+import {
+  matchingPlayer,
+  resolveDraftPlayer,
+  resolveSecondPlayerColor,
+} from './state/player-colors.js';
 import { loadStore, saveStore } from './state/store.js';
 
 const app = document.querySelector('#app');
@@ -196,20 +200,30 @@ function saveDraft() {
   save();
 }
 
+function updateSetupColorSelection() {
+  document.querySelectorAll('[data-color]').forEach((swatch) => {
+    const selected =
+      swatch.dataset.color ===
+      draft[routeFromHash(location.hash).name === 'setup-player-2' ? 1 : 0].color;
+    swatch.setAttribute('aria-pressed', selected);
+    swatch.textContent = selected ? '✓' : '';
+  });
+}
+
 function registerPlayer(player, index) {
   const name = player.name.trim();
   const autoPlayer = name ? null : index + 1;
-  let registered = autoPlayer
-    ? store.players.find((candidate) => candidate.autoPlayer === autoPlayer)
-    : store.players.find((candidate) => candidate.name.toLowerCase() === name.toLowerCase());
-  if (registered && index === 1 && registered.id === draft[0].id) registered = null;
+  let registered = matchingPlayer(store.players, draft, index);
   if (!registered) {
     registered = {
       id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
       name,
+      color: player.color,
       ...(autoPlayer ? { autoPlayer } : {}),
     };
     store.players.push(registered);
+  } else if (!registered.color) {
+    registered.color = player.color;
   }
   return {
     id: registered.id,
@@ -229,11 +243,15 @@ function changePlayerColor(index, color) {
     return;
 
   game.players[index].color = color;
+  const registered = store.players.find((player) => player.id === game.players[index].id);
+  if (registered) registered.color = color;
   const savedPlayer =
     store.last.find((player) => player.id === game.players[index].id) ?? store.last[index];
   if (savedPlayer) savedPlayer.color = color;
   const draftPlayer = draft.find((player) => player.id === game.players[index].id) ?? draft[index];
-  if (draftPlayer) draftPlayer.color = color;
+  if (draftPlayer) {
+    draftPlayer.color = color;
+  }
   openColorSelectors.delete(index);
   persistGame();
   show(renderGame(game, store.settings, '', 0, openColorSelectors));
@@ -316,6 +334,14 @@ app.addEventListener('input', (event) => {
 });
 
 app.addEventListener('change', (event) => {
+  if (event.target.id === 'name') {
+    const index = routeFromHash(location.hash).name === 'setup-player-2' ? 1 : 0;
+    draft[index].name = event.target.value.trim();
+    resolveDraftPlayer(store.players, draft, index);
+    saveDraft();
+    updateSetupColorSelection();
+    return;
+  }
   const key = event.target.dataset.setting;
   if (!key) return;
   store.settings[key] =
@@ -366,6 +392,8 @@ app.addEventListener('click', (event) => {
     const route = routeFromHash(location.hash);
     const index = route.name === 'setup-player-2' ? 1 : 0;
     draft[index].color = data.color;
+    const registered = matchingPlayer(store.players, draft, index);
+    if (registered) registered.color = data.color;
     saveDraft();
     renderRoute();
     return;
@@ -394,9 +422,8 @@ app.addEventListener('click', (event) => {
     case 'continue': {
       const index = +data.i;
       draft[index].name = document.querySelector('#name').value.trim();
-      if (!index && draft[1].color === draft[0].color) {
-        draft[1].color = palette.find((color) => color !== draft[0].color);
-      }
+      resolveDraftPlayer(store.players, draft, index);
+      if (!index) resolveSecondPlayerColor(store.players, draft);
       saveDraft();
       navigate(index ? '/setup/board' : '/setup/player-2');
       break;

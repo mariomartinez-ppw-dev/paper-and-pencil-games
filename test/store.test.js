@@ -12,6 +12,13 @@ function game(first, second, firstScore, secondScore) {
   };
 }
 
+test('starts a clean store with red and blue setup colors', () => {
+  const store = loadStore({ getItem: () => null });
+
+  assert.equal(store.last[0].color, '#FF004D');
+  assert.equal(store.last[1].color, '#29ADFF');
+});
+
 test('ranks players by wins before win rate and captured boxes', () => {
   const players = [
     { id: 'one', name: 'Player 1' },
@@ -54,4 +61,53 @@ test('adds automatic language settings without reclassifying legacy player names
   assert.equal(store.settings.theme, 'dark');
   assert.deepEqual(store.players[0], legacyPlayer);
   assert.equal(store.players[0].autoPlayer, undefined);
+});
+
+test('infers legacy player colors from the last setup before history', () => {
+  const storage = {
+    getItem() {
+      return JSON.stringify({
+        players: [
+          { id: 'last-player', name: 'Last' },
+          { id: 'history-player', name: 'History' },
+        ],
+        last: [
+          { id: 'last-player', name: 'Last', color: '#ff004d' },
+          { id: 'other', name: 'Other', color: '#29adff' },
+        ],
+        history: [
+          {
+            players: [
+              { id: 'last-player', name: 'Last', color: '#00e436' },
+              { id: 'history-player', name: 'History', color: '#7e2553' },
+            ],
+            scores: [4, 5],
+          },
+        ],
+      });
+    },
+  };
+
+  const store = loadStore(storage);
+
+  assert.equal(store.players[0].color, '#FF004D');
+  assert.equal(store.players[1].color, '#7E2553');
+});
+
+test('keeps valid saved preferences and ignores invalid legacy colors', () => {
+  const storage = {
+    getItem() {
+      return JSON.stringify({
+        players: [
+          { id: 'saved', name: 'Saved', color: '#29adff' },
+          { id: 'invalid', name: 'Invalid', color: 'transparent' },
+        ],
+      });
+    },
+  };
+
+  const store = loadStore(storage);
+
+  assert.equal(store.players[0].color, '#29ADFF');
+  assert.equal(store.players[1].color, undefined);
 });

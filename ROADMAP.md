@@ -133,6 +133,41 @@ end-to-end testing** follow-up.
 
 ## Further product ideas
 
+### Remember each player's preferred ink color
+
+**Status:** Implemented and technically validated on December 5, 2026; validation with returning pairs
+remains pending.
+
+**Audience and problem:** Returning players reasonably expect their usual ink to follow their profile.
+Currently, a new setup restores colors by Player 1/Player 2 position, so entering a different saved
+player's name does not restore that person's last color.
+
+**Options compared:** Keeping colors attached to positions is simple but makes saved profiles feel
+incomplete. Asking both players to choose every time is explicit but adds repeated setup work. The
+selected approach stores a preferred color on each local player profile and preselects it when that
+player is recognized.
+
+**Intended behavior:** A clean installation continues to start with red and blue. Explicitly choosing
+a color during setup or an active match updates that player's preference. If both players prefer the
+same color, Player 2 receives an available alternative for that match without changing either saved
+preference; a later explicit choice does update the preference. Restarts and rematches retain the
+effective match colors.
+
+Legacy profiles infer their preference first from the last setup and then from their most recent
+history entry. Historical, active, and completed matches keep their recorded colors unchanged. The
+feature remains local, offline, and independent of language, and adds no new controls or profile
+details.
+
+**Validation completed:** Automated coverage verifies clean defaults, legacy inference, profile
+recognition, temporary conflict resolution, and duplicate-profile protection. The complete Node test
+suite, ESLint, Prettier check, and production build pass. Browser validation in Firefox confirmed that
+colors follow saved profiles between positions, an explicit setup change updates the recognized
+profile immediately, and the selected state survives reload in mobile and dark-theme conditions.
+
+**Validation remaining:** Ask returning pairs whether their expected color appears and whether a
+same-color conflict is understandable without explanation. The feature succeeds when both players
+recognize their usual ink and understand that an alternative applies only to the current match.
+
 ### Reset a game from inside the match
 
 **Status:** Implemented on December 3, 2026.
