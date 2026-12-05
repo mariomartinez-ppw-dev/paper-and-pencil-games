@@ -1,20 +1,45 @@
 const staticRoutes = new Map([
   ['/welcome', 'welcome'],
-  ['/menu', 'menu'],
-  ['/setup/player-1', 'setup-player-1'],
-  ['/setup/player-2', 'setup-player-2'],
-  ['/setup/board', 'setup-board'],
-  ['/game', 'game'],
-  ['/game-over', 'game-over'],
-  ['/players', 'players'],
+  ['/games', 'catalog'],
+  ['/games/dots-and-boxes', 'menu'],
+  ['/games/dots-and-boxes/setup/player-1', 'setup-player-1'],
+  ['/games/dots-and-boxes/setup/player-2', 'setup-player-2'],
+  ['/games/dots-and-boxes/setup/board', 'setup-board'],
+  ['/games/dots-and-boxes/play', 'game'],
+  ['/games/dots-and-boxes/game-over', 'game-over'],
+  ['/games/dots-and-boxes/players', 'players'],
   ['/settings', 'settings'],
-  ['/rules', 'rules'],
+  ['/games/dots-and-boxes/how-to-play', 'rules'],
   ['/credits', 'credits'],
+]);
+
+const legacyRoutes = new Map([
+  ['/menu', '/games/dots-and-boxes'],
+  ['/setup/player-1', '/games/dots-and-boxes/setup/player-1'],
+  ['/setup/player-2', '/games/dots-and-boxes/setup/player-2'],
+  ['/setup/board', '/games/dots-and-boxes/setup/board'],
+  ['/game', '/games/dots-and-boxes/play'],
+  ['/game-over', '/games/dots-and-boxes/game-over'],
+  ['/players', '/games/dots-and-boxes/players'],
+  ['/rules', '/games/dots-and-boxes/how-to-play'],
+  ['/games/tic-tac-toe', '/games'],
 ]);
 
 export function routeFromHash(hash) {
   const path = hash.replace(/^#/, '').split('?')[0] || '/welcome';
-  const playerMatch = path.match(/^\/players\/([^/]+)$/);
+  const redirect = legacyRoutes.get(path);
+  if (redirect) return { name: 'redirect', path, to: redirect };
+
+  const legacyPlayerMatch = path.match(/^\/players\/([^/]+)$/);
+  if (legacyPlayerMatch) {
+    return {
+      name: 'redirect',
+      path,
+      to: `/games/dots-and-boxes/players/${legacyPlayerMatch[1]}`,
+    };
+  }
+
+  const playerMatch = path.match(/^\/games\/dots-and-boxes\/players\/([^/]+)$/);
 
   if (playerMatch) {
     try {
@@ -28,7 +53,7 @@ export function routeFromHash(hash) {
 }
 
 export function playerPath(id) {
-  return `/players/${encodeURIComponent(id)}`;
+  return `/games/dots-and-boxes/players/${encodeURIComponent(id)}`;
 }
 
 export function navigate(path, { replace = false } = {}) {

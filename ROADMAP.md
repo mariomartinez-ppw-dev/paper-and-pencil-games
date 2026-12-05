@@ -20,7 +20,42 @@ An idea moves into implementation only after its questions and validation method
 
 ## Suggested next-session priorities
 
-### 1. Internationalization
+### 1. Establish the Paper & Pencil Games catalog
+
+**Status:** Implemented and visually validated on December 5, 2026; Tic-Tac-Toe gameplay remains a
+separate follow-up.
+
+**Implemented behavior:** The product now presents itself as **Paper & Pencil Games**. The welcome
+screen opens a localized game catalog where **Dots & Boxes — La Hormiguita** is available and
+**Tic-Tac-Toe — Three in a row / Tres en raya** is visibly marked as coming soon without exposing an
+inactive control. Global Settings and Credits live in the catalog, while Dots & Boxes keeps its own
+resume, setup, players and scores, and rules screens.
+
+Hash routes are namespaced below `#/games/dots-and-boxes`, with redirects from the previous routes so
+saved links continue to work. The application store is versioned and separates global settings and
+player profiles from per-game state. Existing `dots-notebook-v1` data migrates automatically to
+`paper-pencil-games-v1` without deleting the legacy key, preserving active and completed games,
+history, preferred colors, language, theme, sound, ambience, and vibration settings.
+
+A game registry now supplies catalog metadata and exposes Dots & Boxes through a game-specific
+module facade, leaving a dedicated state namespace and catalog entry ready for Tic-Tac-Toe. Exported
+data uses the complete versioned application schema rather than a Dots-only history file. The PWA
+manifest, cache name, package metadata, documentation, English and Spanish copy, and credits follow
+the new product identity.
+
+**Validation completed:** Automated coverage verifies the catalog, localization, canonical and
+legacy routes, player identifiers, clean defaults, migration, preference preservation, and current
+store precedence. The complete 50-test suite, ESLint, Prettier check, and production build pass.
+Browser validation covered desktop and mobile layouts, light and dark themes, keyboard navigation,
+legacy-route redirects, the migrated store, and the Dots & Boxes setup flow. The active-game and
+coming-soon status labels were also verified together in the two-column desktop layout so each stays
+inside its own card.
+
+**Next step:** Implement Tic-Tac-Toe as a game module with its own model, playable view, rules,
+history, and any settings justified by that game's first version. Reuse the global player profiles,
+colors, language, theme, sound, ambience, and vibration preferences.
+
+### 2. Internationalization
 
 **Status:** Implemented on December 3, 2026; visual acceptance completed by the product owner.
 
@@ -40,7 +75,7 @@ localized messages, plural forms, dates, automatic player names, user-entered na
 compatibility. The complete Node test suite, ESLint, Prettier check, and production build pass. The
 product owner completed the visual inspection.
 
-### 2. Improve “How to Play”
+### 3. Improve “How to Play”
 
 **Status:** Implemented and visually validated on December 3, 2026; validation with first-time players
 remains pending.
@@ -100,7 +135,7 @@ not explain the rules aloud. Ask each person to draw a legal line, identify who 
 say whose turn comes next, and explain how the winner is chosen. The guide succeeds when every
 participant can complete those four tasks without outside help.
 
-### 3. Improve the end-of-game experience
+### 4. Improve the end-of-game experience
 
 **Status:** Reflected shared-device results implemented and validated on December 4, 2026.
 

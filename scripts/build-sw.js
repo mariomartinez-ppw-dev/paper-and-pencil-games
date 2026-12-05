@@ -24,6 +24,6 @@ const sw = join(root, 'sw.js');
 await writeFile(
   sw,
   (await readFile(sw, 'utf8'))
-    .replace('__BUILD_CACHE__', 'dots-paper-' + hash.digest('hex').slice(0, 12))
+    .replace('__BUILD_CACHE__', 'paper-pencil-games-' + hash.digest('hex').slice(0, 12))
     .replace('__BUILD_FILES__', JSON.stringify(files)),
 );

@@ -31,5 +31,8 @@ test('menu keeps its actions above the decorative paper', () => {
   assert.match(html, /class="center menu-page"/);
   assert.match(html, /data-action="resume"/);
   assert.match(html, /data-action="new"/);
+  assert.match(html, /data-action="catalog"/);
+  assert.doesNotMatch(html, /data-action="settings"/);
+  assert.doesNotMatch(html, /data-action="credits"/);
   assert.ok(html.indexOf('paper-details') < html.indexOf('Dots &amp; Boxes'));
 });

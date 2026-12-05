@@ -1,6 +1,6 @@
 {
-  "name": "Dots and Boxes",
-  "short_name": "Dots & Boxes",
+  "name": "Paper & Pencil Games",
+  "short_name": "Paper Games",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

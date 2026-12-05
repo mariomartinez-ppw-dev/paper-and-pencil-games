@@ -1,4 +1,4 @@
-import { playerStats, rankedPlayers } from '../state/store.js';
+import { playerStats, rankedPlayers } from '../state/app-store.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../i18n.js';
 import { escapeHtml } from '../utils.js';
 

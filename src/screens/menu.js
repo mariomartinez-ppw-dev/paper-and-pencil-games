@@ -97,5 +97,5 @@ export function renderPaperDetails(random = Math.random) {
 }
 
 export function renderMenu(hasActiveGame, random = Math.random) {
-  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Dots &amp; Boxes</h1><p class="note">${t('menu.tagline')}</p><div class="menu">${hasActiveGame ? `<button data-action="resume">${t('menu.resume')}</button>` : ''}<button data-action="new">${t('menu.new')}</button><button data-action="players">${t('menu.players')}</button><button data-action="rules">${t('menu.rules')}</button><button data-action="settings">${t('menu.settings')}</button><button data-action="credits">${t('menu.credits')}</button></div></div>`;
+  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Dots &amp; Boxes</h1><p class="game-alias">${t('catalog.dots.subtitle')}</p><p class="note">${t('menu.tagline')}</p><div class="menu">${hasActiveGame ? `<button data-action="resume">${t('menu.resume')}</button>` : ''}<button data-action="new">${t('menu.new')}</button><button data-action="players">${t('menu.players')}</button><button data-action="rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
 }

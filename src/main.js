@@ -1,16 +1,19 @@
 import '../style.css';
 import '@fontsource/caveat/latin-600.css';
 
-import Game, { hydrateGame } from './game/Game.js';
-import { captureMessage } from './game/messages.js';
 import {
+  Game,
+  captureMessage,
+  hydrateGame,
   renderGame,
   renderGameOptions,
   renderGameOver,
   renderRestartConfirmation,
-} from './game/view.js';
+} from './games/dots-and-boxes/index.js';
+import { gameIds } from './games/registry.js';
 import { resolveLocale, setLocale, t } from './i18n.js';
 import { navigate, playerPath, routeFromHash } from './router.js';
+import { renderCatalog } from './screens/catalog.js';
 import { renderMenu } from './screens/menu.js';
 import { renderPlayerDetails, renderPlayers } from './screens/players.js';
 import { renderBoardSetup, renderPlayerSetup } from './screens/setup.js';
@@ -22,16 +25,17 @@ import {
   resolveDraftPlayer,
   resolveSecondPlayerColor,
 } from './state/player-colors.js';
-import { loadStore, saveStore } from './state/store.js';
+import { loadStore, saveStore } from './state/app-store.js';
 
 const app = document.querySelector('#app');
 const store = loadStore();
+const dotsStore = store.games.dotsAndBoxes;
 const audio = createAudioService(store.settings);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lastMoveDelay = 5000;
 const lastMoveInterval = 5000;
-let draft = (store.draft ?? store.last).map((player) => ({ ...player }));
-let game = hydrateGame(store.active);
+let draft = (dotsStore.draft ?? dotsStore.last).map((player) => ({ ...player }));
+let game = hydrateGame(dotsStore.active);
 let finishTimer;
 let lastMoveTimer;
 let lastMoveFrameTimers = [];
@@ -145,12 +149,19 @@ function redirect(path) {
 
 function renderRoute() {
   const route = routeFromHash(location.hash);
+  if (route.name === 'redirect') {
+    redirect(route.to);
+    return;
+  }
   switch (route.name) {
     case 'welcome':
       show(renderWelcome(store.settings));
       break;
+    case 'catalog':
+      show(renderCatalog(Boolean(dotsStore.active)));
+      break;
     case 'menu':
-      show(renderMenu(Boolean(store.active)));
+      show(renderMenu(Boolean(dotsStore.active)));
       break;
     case 'setup-player-1':
       show(renderPlayerSetup(draft, 0));
@@ -162,14 +173,15 @@ function renderRoute() {
       show(renderBoardSetup());
       break;
     case 'game': {
-      game = game?.done ? null : (game ?? hydrateGame(store.active));
-      if (!game) redirect(store.completed ? '/game-over' : '/menu');
-      else show(renderGame(game, store.settings, '', 0, openColorSelectors));
+      game = game?.done ? null : (game ?? hydrateGame(dotsStore.active));
+      if (!game) {
+        redirect(dotsStore.completed ? '/games/dots-and-boxes/game-over' : '/games/dots-and-boxes');
+      } else show(renderGame(game, store.settings, '', 0, openColorSelectors));
       break;
     }
     case 'game-over':
-      game = game?.done ? game : hydrateGame(store.completed);
-      if (!game) redirect('/menu');
+      game = game?.done ? game : hydrateGame(dotsStore.completed);
+      if (!game) redirect('/games/dots-and-boxes');
       else showGameOver(game);
       break;
     case 'players':
@@ -177,7 +189,7 @@ function renderRoute() {
       break;
     case 'player-details': {
       const html = renderPlayerDetails(store, route.playerId);
-      if (!html) redirect('/players');
+      if (!html) redirect('/games/dots-and-boxes/players');
       else show(html);
       break;
     }
@@ -191,12 +203,12 @@ function renderRoute() {
       show(renderCredits());
       break;
     default:
-      redirect('/welcome');
+      redirect('/games');
   }
 }
 
 function saveDraft() {
-  store.draft = draft.map((player) => ({ ...player }));
+  dotsStore.draft = draft.map((player) => ({ ...player }));
   save();
 }
 
@@ -234,7 +246,7 @@ function registerPlayer(player, index) {
 }
 
 function persistGame() {
-  store.active = game;
+  dotsStore.active = game;
   save();
 }
 
@@ -246,7 +258,7 @@ function changePlayerColor(index, color) {
   const registered = store.players.find((player) => player.id === game.players[index].id);
   if (registered) registered.color = color;
   const savedPlayer =
-    store.last.find((player) => player.id === game.players[index].id) ?? store.last[index];
+    dotsStore.last.find((player) => player.id === game.players[index].id) ?? dotsStore.last[index];
   if (savedPlayer) savedPlayer.color = color;
   const draftPlayer = draft.find((player) => player.id === game.players[index].id) ?? draft[index];
   if (draftPlayer) {
@@ -274,15 +286,15 @@ function showRestartConfirmation(dialog) {
 function startGame(size) {
   draft[0] = registerPlayer(draft[0], 0);
   draft[1] = registerPlayer(draft[1], 1);
-  store.last = draft.map((player) => ({ ...player }));
-  delete store.draft;
-  delete store.completed;
+  dotsStore.last = draft.map((player) => ({ ...player }));
+  delete dotsStore.draft;
+  delete dotsStore.completed;
   game = new Game(
     size,
     draft.map((player) => ({ ...player })),
   );
   persistGame();
-  navigate('/game');
+  navigate('/games/dots-and-boxes/play');
 }
 
 function move(edge) {
@@ -298,27 +310,30 @@ function move(edge) {
   show(renderGame(game, store.settings, message, result.p, openColorSelectors));
 
   if (game.done) {
-    store.history.push({
+    dotsStore.history.push({
       players: game.players,
       scores: game.scores,
       n: game.n,
       date: new Date().toISOString(),
     });
-    store.completed = game;
-    store.active = null;
+    dotsStore.completed = game;
+    dotsStore.active = null;
     save();
     clearTimeout(finishTimer);
-    finishTimer = setTimeout(() => navigate('/game-over'), message ? 1250 : 450);
+    finishTimer = setTimeout(
+      () => navigate('/games/dots-and-boxes/game-over'),
+      message ? 1250 : 450,
+    );
   }
 }
 
-function exportHistory() {
+function exportData() {
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }),
   );
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'dots-history.json';
+  link.download = 'paper-pencil-games-data.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -404,7 +419,7 @@ app.addEventListener('click', (event) => {
     case 'splash-start':
       audio.unlock();
       element.disabled = true;
-      setTimeout(() => navigate('/menu'), 1400);
+      setTimeout(() => navigate('/games'), 1400);
       break;
     case 'splash-audio':
       store.settings.ambient = !store.settings.ambient;
@@ -414,10 +429,10 @@ app.addEventListener('click', (event) => {
       renderRoute();
       break;
     case 'new':
-      if (store.active && !confirm(t('game.replaceUnfinished'))) return;
-      draft = store.last.map((player) => ({ ...player }));
+      if (dotsStore.active && !confirm(t('game.replaceUnfinished'))) return;
+      draft = dotsStore.last.map((player) => ({ ...player }));
       saveDraft();
-      navigate('/setup/player-1');
+      navigate('/games/dots-and-boxes/setup/player-1');
       break;
     case 'continue': {
       const index = +data.i;
@@ -425,14 +440,16 @@ app.addEventListener('click', (event) => {
       resolveDraftPlayer(store.players, draft, index);
       if (!index) resolveSecondPlayerColor(store.players, draft);
       saveDraft();
-      navigate(index ? '/setup/board' : '/setup/player-2');
+      navigate(
+        index ? '/games/dots-and-boxes/setup/board' : '/games/dots-and-boxes/setup/player-2',
+      );
       break;
     }
     case 'backsetup':
-      navigate('/setup/player-1');
+      navigate('/games/dots-and-boxes/setup/player-1');
       break;
     case 'backsize':
-      navigate('/setup/player-2');
+      navigate('/games/dots-and-boxes/setup/player-2');
       break;
     case 'open-game-options':
       clearLastMoveCue();
@@ -500,29 +517,35 @@ app.addEventListener('click', (event) => {
     }
     case 'menu':
     case 'pause':
-      navigate('/menu');
+      navigate('/games/dots-and-boxes');
+      break;
+    case 'catalog':
+      navigate('/games');
+      break;
+    case 'open-game':
+      if (data.game === gameIds.dotsAndBoxes) navigate('/games/dots-and-boxes');
       break;
     case 'resume':
-      game = hydrateGame(store.active);
-      navigate('/game');
+      game = hydrateGame(dotsStore.active);
+      navigate('/games/dots-and-boxes/play');
       break;
     case 'rematch': {
-      const previous = game ?? hydrateGame(store.completed);
+      const previous = game ?? hydrateGame(dotsStore.completed);
       game = new Game(previous.n, previous.players);
       game.turn = game.first = 1 - previous.first;
-      delete store.completed;
+      delete dotsStore.completed;
       persistGame();
-      navigate('/game');
+      navigate('/games/dots-and-boxes/play');
       break;
     }
     case 'players':
-      navigate('/players');
+      navigate('/games/dots-and-boxes/players');
       break;
     case 'settings':
       navigate('/settings');
       break;
     case 'rules':
-      navigate('/rules');
+      navigate('/games/dots-and-boxes/how-to-play');
       break;
     case 'credits':
       navigate('/credits');
@@ -545,7 +568,7 @@ app.addEventListener('click', (event) => {
       element.setAttribute('aria-pressed', store.settings.ambient);
       break;
     case 'export':
-      exportHistory();
+      exportData();
       break;
   }
 });

@@ -148,6 +148,99 @@ small,
   position: relative;
   z-index: 1;
 }
+.game-alias {
+  margin-top: -8px;
+  color: var(--note);
+  font-size: 18px;
+  transform: rotate(-2deg);
+}
+.catalog-page {
+  justify-content: flex-start;
+  padding-block: clamp(54px, 12dvh, 110px) 38px;
+}
+.catalog-page > header,
+.catalog-page > .game-catalog,
+.catalog-page > .catalog-links {
+  position: relative;
+  z-index: 1;
+}
+.catalog-page h1 {
+  max-width: 430px;
+  font-family: 'Caveat', cursive;
+  font-size: clamp(42px, 12vw, 62px);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 0.92;
+}
+.game-catalog {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: min(100%, 460px);
+  margin-top: 12px;
+}
+.game-card {
+  position: relative;
+  min-height: 180px;
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  overflow: hidden;
+}
+.game-card-title,
+.game-card h2 {
+  margin: 0;
+  font-family: 'Caveat', cursive;
+  font-size: clamp(28px, 7vw, 38px);
+  font-weight: 600;
+  line-height: 1;
+}
+.game-card-subtitle,
+.game-card p {
+  margin: 0;
+  color: var(--note);
+  font-size: 15px;
+}
+.game-card.coming-soon {
+  position: relative;
+  border: 2px dashed var(--edge);
+  border-radius: 6px 11px 7px 12px;
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+  opacity: 0.72;
+}
+.game-status {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  padding: 2px 7px;
+  color: var(--note);
+  font-size: 11px;
+  line-height: 1.2;
+  transform: rotate(3deg);
+}
+.game-status.active {
+  color: var(--ink);
+}
+.catalog-links {
+  display: flex;
+  gap: 10px;
+  width: min(100%, 460px);
+  margin-top: 10px;
+}
+.catalog-links button {
+  flex: 1;
+  border: none;
+  border-image: none;
+  background: none;
+  color: var(--note);
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 5px;
+}
 .paper-details {
   position: absolute;
   z-index: 0;
@@ -1153,9 +1246,21 @@ small,
 }
 .splash-title-name {
   padding-block: 0.08em 0.12em;
-  font-size: clamp(54px, 16vw, 76px);
-  white-space: nowrap;
+  font-size: clamp(44px, 12vw, 64px);
+  line-height: 0.88;
   animation-delay: 0.22s;
+}
+@media (max-width: 420px) {
+  .game-catalog {
+    grid-template-columns: 1fr;
+    width: min(100%, 320px);
+  }
+  .game-card {
+    min-height: 130px;
+  }
+  .catalog-page {
+    padding-block: 38px 24px;
+  }
 }
 @keyframes reveal-title {
   to {

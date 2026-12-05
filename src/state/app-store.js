@@ -1,0 +1,171 @@
+import { palette } from '../constants.js';
+import { displayPlayerName } from '../i18n.js';
+
+export const storageKey = 'paper-pencil-games-v1';
+export const legacyStorageKey = 'dots-notebook-v1';
+
+function defaultDotsAndBoxes() {
+  return {
+    history: [],
+    last: [
+      { name: '', color: palette[7] },
+      { name: '', color: palette[11] },
+    ],
+  };
+}
+
+const defaultSettings = {
+  language: 'auto',
+  theme: 'system',
+  sound: true,
+  ambient: true,
+  vibration: false,
+};
+
+function paletteColor(color) {
+  if (typeof color !== 'string') return null;
+  return palette.find((candidate) => candidate.toLowerCase() === color.toLowerCase()) ?? null;
+}
+
+function preferredColor(player, last, history) {
+  const saved = paletteColor(player.color);
+  if (saved) return saved;
+
+  const lastPlayer = last.find((candidate) => candidate.id === player.id);
+  const lastColor = paletteColor(lastPlayer?.color);
+  if (lastColor) return lastColor;
+
+  for (let index = history.length - 1; index >= 0; index--) {
+    const historicalPlayer = history[index].players?.find(
+      (candidate) => candidate.id === player.id,
+    );
+    const historicalColor = paletteColor(historicalPlayer?.color);
+    if (historicalColor) return historicalColor;
+  }
+
+  return null;
+}
+
+function readJson(storage, key) {
+  let value;
+  try {
+    value = storage.getItem(key);
+  } catch {
+    console.warn('Storage unavailable');
+    return { found: true, value: null };
+  }
+  if (!value) return { found: false, value: null };
+  try {
+    return { found: true, value: JSON.parse(value) };
+  } catch {
+    console.warn('Storage unavailable');
+    return { found: true, value: null };
+  }
+}
+
+function legacyToCurrent(stored) {
+  const dots = defaultDotsAndBoxes();
+  for (const key of ['active', 'completed', 'draft', 'history', 'last']) {
+    if (stored[key] !== undefined) dots[key] = stored[key];
+  }
+  return {
+    version: 1,
+    settings: stored.settings,
+    players: stored.players,
+    games: { dotsAndBoxes: dots, ticTacToe: {} },
+  };
+}
+
+function normalizeStore(stored = {}) {
+  const dots = { ...defaultDotsAndBoxes(), ...stored.games?.dotsAndBoxes };
+  const history = Array.isArray(dots.history) ? dots.history : [];
+  const last = Array.isArray(dots.last) ? dots.last : defaultDotsAndBoxes().last;
+  const savedPlayers = Array.isArray(stored.players) ? stored.players : [];
+  const players = savedPlayers.map((player) => {
+    const profile = { ...player };
+    delete profile.color;
+    const color = preferredColor(player, last, history);
+    return color ? { ...profile, color } : profile;
+  });
+
+  return {
+    version: 1,
+    settings: { ...defaultSettings, ...stored.settings },
+    players,
+    games: {
+      dotsAndBoxes: { ...dots, history, last },
+      ticTacToe: { ...stored.games?.ticTacToe },
+    },
+  };
+}
+
+export function loadStore(storage = localStorage) {
+  const current = readJson(storage, storageKey);
+  if (current.found) {
+    if (!current.value) return normalizeStore();
+    const value = current.value.games ? current.value : legacyToCurrent(current.value);
+    return normalizeStore(value);
+  }
+
+  const legacy = readJson(storage, legacyStorageKey);
+  if (!legacy.value) return normalizeStore();
+
+  const migrated = normalizeStore(legacyToCurrent(legacy.value));
+  try {
+    storage.setItem?.(storageKey, JSON.stringify(migrated));
+  } catch {
+    console.warn('Storage unavailable');
+  }
+  return migrated;
+}
+
+export function saveStore(store, storage = localStorage) {
+  try {
+    storage.setItem(storageKey, JSON.stringify(store));
+  } catch {
+    console.warn('Storage unavailable');
+  }
+}
+
+export function playerStats(store, id) {
+  const history = store.games?.dotsAndBoxes?.history ?? [];
+  const rows = history.filter((entry) => entry.players.some((player) => player.id === id));
+  let wins = 0;
+  let losses = 0;
+  let draws = 0;
+  let boxes = 0;
+
+  for (const entry of rows) {
+    const index = entry.players.findIndex((player) => player.id === id);
+    const score = entry.scores[index];
+    const opponentScore = entry.scores[1 - index];
+    boxes += score;
+    if (score > opponentScore) wins++;
+    else if (score < opponentScore) losses++;
+    else draws++;
+  }
+
+  return { rows, wins, losses, draws, boxes };
+}
+
+export function rankedPlayers(store, locale = 'en') {
+  const collator = new Intl.Collator(locale);
+  return store.players
+    .map((player) => ({ player, stats: playerStats(store, player.id) }))
+    .sort((first, second) => {
+      const wins = second.stats.wins - first.stats.wins;
+      if (wins) return wins;
+
+      const firstRate = first.stats.rows.length ? first.stats.wins / first.stats.rows.length : 0;
+      const secondRate = second.stats.rows.length
+        ? second.stats.wins / second.stats.rows.length
+        : 0;
+      const winRate = secondRate - firstRate;
+      if (winRate) return winRate;
+
+      return (
+        second.stats.boxes - first.stats.boxes ||
+        collator.compare(displayPlayerName(first.player), displayPlayerName(second.player))
+      );
+    });
+}

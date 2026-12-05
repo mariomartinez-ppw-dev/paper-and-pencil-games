@@ -30,7 +30,7 @@ export function renderSettings(settings) {
     )
     .join('');
 
-  return `<h2>${t('settings.title')}</h2><div class="settings"><label>${t('settings.language')} <select data-setting="language">${languages}</select></label><label>${t('settings.theme')} <select data-setting="theme">${themes}</select></label>${toggles}<button data-action="export">${t('settings.export')}</button><button data-action="menu">${t('common.back')}</button></div>`;
+  return `<h2>${t('settings.title')}</h2><div class="settings"><label>${t('settings.language')} <select data-setting="language">${languages}</select></label><label>${t('settings.theme')} <select data-setting="theme">${themes}</select></label>${toggles}<button data-action="export">${t('settings.export')}</button><button data-action="catalog">${t('common.back')}</button></div>`;
 }
 
 export function renderRules() {
@@ -60,5 +60,5 @@ export function renderRules() {
 }
 
 export function renderCredits() {
-  return `<section class="static-page"><h2>${t('credits.title')}</h2><p>${t('credits.prototype')}</p><p>${t('credits.body')}</p><button data-action="menu">${t('common.back')}</button></section>`;
+  return `<section class="static-page"><h2>${t('credits.title')}</h2><p>${t('credits.prototype')}</p><p>${t('credits.body')}</p><button data-action="catalog">${t('common.back')}</button></section>`;
 }

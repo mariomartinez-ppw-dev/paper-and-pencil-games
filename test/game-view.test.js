@@ -24,7 +24,7 @@ test('renders conquered boxes without exposed rounded corners and hides controls
   assert.match(html, /data-action="open-game-options"/);
   assert.match(html, /Pencil sound: On/);
   assert.match(html, /Classroom: Off/);
-  assert.ok(html.indexOf('Return to main menu') < html.indexOf('Restart match'));
+  assert.ok(html.indexOf('Return to Dots & Boxes menu') < html.indexOf('Restart match'));
 });
 
 test('asks both named players to confirm a restart from their side', () => {
@@ -204,7 +204,7 @@ test('shows a draw from both player orientations in Spanish', () => {
   assert.match(html, /Puntuación de Linus/);
   assert.equal(html.match(/Ver tablero final/g)?.length, 2);
   assert.equal(html.match(/Revancha/g)?.length, 2);
-  assert.equal(html.match(/Menú principal/g)?.length, 2);
+  assert.equal(html.match(/Menú de Dots & Boxes/g)?.length, 2);
 
   setLocale('en');
 });
