@@ -26,3 +26,22 @@ Preview at http://localhost:4173. Publish only `dist/` to static HTTPS hosting (
 Pencil sounds were recorded by Mario Martinez for this project. Classroom audio: Ambient Classroom Chatter by doom.blu (Freesound #636033), supplied MP3 retained unchanged. No frameworks or runtime dependencies.
 
 The irregular button frame is adapted from DoodleCSS's MIT-licensed `button.svg` by Chris McCormick.
+
+## Hex browser QA
+
+Run the complete deterministic Hex browser matrix with one command:
+
+```sh
+npm run qa:hex
+```
+
+The command verifies or installs Chromium Headless Shell, starts the fixed-port Vite QA server (or
+reuses a compatible server already on port 5173), reuses one headless browser session, and shuts down
+processes it started. It covers 7×7 and 9×9 games, light desktop and dark mobile layouts, a short
+viewport, keyboard play, swap persistence, resume, restart confirmation, a winning path, rematch,
+reloads, and English/Spanish settings.
+
+The terminal prints only a per-flow assertion summary. Screenshots, the Playwright trace, browser and
+Vite logs, and `summary.json` are written to `output/playwright/hex-qa/`. On failure, `failure.png` is
+added. No headed browser is needed for the automated matrix; use a headed CLI session only for a
+focused visual investigation.

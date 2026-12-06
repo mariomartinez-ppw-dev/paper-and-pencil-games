@@ -43,6 +43,18 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Run Hex browser QA
+        run: npm run qa:hex
+
+      - name: Upload browser QA artifacts
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: hex-browser-qa
+          path: output/playwright/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Build
         run: npm run build
 

@@ -22,9 +22,15 @@ export default [
     },
   },
   {
-    files: ['scripts/**/*.js', 'test/**/*.js', 'vite.config.js'],
+    files: ['scripts/**/*.{js,mjs}', 'test/**/*.js', 'vite.config.js'],
     languageOptions: {
       globals: globals.node,
+    },
+  },
+  {
+    files: ['scripts/playwright/hex-qa-flow.mjs'],
+    languageOptions: {
+      globals: globals.browser,
     },
   },
 ];

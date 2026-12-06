@@ -1,0 +1,129 @@
+const players = [
+  { id: 'qa-alice', name: 'Alice', color: '#FF004D' },
+  { id: 'qa-bob', name: 'Bob', color: '#29ADFF' },
+];
+
+function emptyGameStore() {
+  return { history: [], last: players.map((player) => ({ ...player })) };
+}
+
+function hexGame({
+  size,
+  entries,
+  first = 0,
+  turn = first,
+  sides = ['horizontal', 'vertical'],
+  swap = { available: false, decided: true, decision: 'keep' },
+  firstMove = entries[0]?.[0] ?? null,
+  lastMove = entries.at(-1)?.[0] ?? null,
+  winner = null,
+  winningPath = [],
+  done = false,
+}) {
+  const board = Array(size * size).fill(null);
+  for (const [cell, owner] of entries) board[cell] = owner;
+  return {
+    size,
+    players: players.map((player) => ({ ...player })),
+    date: '2026-12-06T12:00:00.000Z',
+    first,
+    turn,
+    board,
+    sides,
+    swap,
+    firstMove,
+    lastMove,
+    winner,
+    winningPath,
+    done,
+  };
+}
+
+function store({ language, theme, active, completed, history = [] }) {
+  const hex = emptyGameStore();
+  if (active) hex.active = active;
+  if (completed) hex.completed = completed;
+  hex.history = history;
+  return {
+    version: 1,
+    settings: {
+      language,
+      theme,
+      sound: false,
+      ambient: false,
+      vibration: false,
+    },
+    players: players.map((player) => ({ ...player })),
+    games: {
+      dotsAndBoxes: emptyGameStore(),
+      ticTacToe: emptyGameStore(),
+      hex,
+    },
+  };
+}
+
+const active7 = hexGame({
+  size: 7,
+  entries: [
+    [0, 0],
+    [7, 1],
+    [1, 0],
+    [8, 1],
+    [2, 0],
+    [9, 1],
+  ],
+  turn: 0,
+});
+
+const active9 = hexGame({
+  size: 9,
+  entries: [
+    [40, 1],
+    [31, 0],
+    [41, 1],
+    [32, 0],
+    [42, 1],
+    [33, 0],
+  ],
+  first: 1,
+  turn: 1,
+});
+
+const swapPending = hexGame({
+  size: 7,
+  entries: [[24, 0]],
+  turn: 1,
+  swap: { available: true, decided: false, decision: null },
+});
+
+const winningPath = [21, 22, 23, 24, 25, 26, 27];
+const completed = hexGame({
+  size: 7,
+  entries: [...winningPath.map((cell) => [cell, 0]), [0, 1], [8, 1], [16, 1], [32, 1], [40, 1]],
+  turn: 0,
+  lastMove: 27,
+  winner: 0,
+  winningPath,
+  done: true,
+});
+
+export const hexFixtures = {
+  desktop7: store({ language: 'en', theme: 'light', active: active7 }),
+  mobile9: store({ language: 'es', theme: 'dark', active: active9 }),
+  swapPending: store({ language: 'en', theme: 'light', active: swapPending }),
+  completed: store({
+    language: 'en',
+    theme: 'light',
+    completed,
+    history: [
+      {
+        players: completed.players.map((player) => ({ ...player })),
+        winnerId: players[0].id,
+        size: 7,
+        sides: completed.sides.slice(),
+        swapDecision: 'keep',
+        date: completed.date,
+      },
+    ],
+  }),
+};

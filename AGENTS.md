@@ -46,7 +46,11 @@ Name tests `*.test.js`; keep rule coverage in `test/game.test.js` and route cove
 
 ## Browser QA
 
-For visual inspection, use Playwright with `npm run dev:qa`. Reuse the same browser session and take a new snapshot only after navigation or significant DOM changes. Store screenshots, traces, and other artifacts under `output/playwright/`.
+Run `npm run qa:hex` for the deterministic Hex browser matrix. The command manages `npm run dev:qa`,
+uses one headless Chromium session, prints only assertion counts, and stores screenshots, traces, and
+logs under `output/playwright/`. Use a headed Playwright CLI session only for focused visual diagnosis.
+
+For ad hoc visual inspection, use Playwright with `npm run dev:qa`. Reuse the same browser session and take a new snapshot only after navigation or significant DOM changes. Store screenshots, traces, and other artifacts under `output/playwright/`.
 
 Before each independent flow, reset persisted game state so results are deterministic. Verify both board sizes, resume/rematch behavior, light and dark themes, keyboard interaction, and a mobile viewport.
 

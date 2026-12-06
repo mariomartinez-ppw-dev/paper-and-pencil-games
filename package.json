@@ -13,6 +13,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage",
+    "qa:hex": "node scripts/run-hex-qa.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@fontsource/caveat": "^5.3.0",
+    "@playwright/cli": "0.1.25",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.1",
