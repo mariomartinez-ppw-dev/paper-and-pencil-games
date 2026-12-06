@@ -458,6 +458,39 @@ lot silently become a committed backlog.
 
 ## Engineering follow-up
 
+### Technical risk review
+
+Reviewed on 2026-12-05. Use this summary when planning future engineering work so resolved
+repository-hygiene concerns are not reopened unnecessarily.
+
+#### Priority 1: Add focused end-to-end coverage
+
+The main remaining quality risk is the absence of automated browser tests. Manual Playwright CLI
+runs and their local snapshots are useful during development, but they are not reproducible CI
+coverage. Follow the dedicated **Add Playwright end-to-end testing** plan below. Start with Chromium
+and a small set of critical journeys rather than duplicating game-model unit tests. Capture
+screenshots and traces on failure, and keep generated artifacts outside version control.
+
+#### Priority 2: Make the Dots & Boxes starting player deterministic in tests
+
+`src/game/Game.js` selects the initial player with `Math.random()` inside the constructor. Existing
+tests compensate by overwriting `turn` and `first` after construction. Inject a random function with
+`Math.random` as the production default, matching the pattern already used by Tic-Tac-Toe, and add
+tests for both possible starting players.
+
+#### Priority 3: Complete the Dots & Boxes module migration
+
+`src/games/dots-and-boxes/index.js` is currently a compatibility facade over the implementation in
+`src/game/`; there are not two competing implementations. Move the implementation into the game
+namespace, temporarily make the old `src/game/` modules re-export from the new location, update
+internal and test imports, and remove the compatibility path after it has no consumers.
+
+#### Confirmed resolved: generated files and QA artifacts
+
+- `dist/` is ignored and is not tracked. CI builds it and uploads it as the GitHub Pages artifact.
+- `.playwright-cli/` and `output/playwright/` are ignored and are not tracked. They may be cleaned
+  locally when no longer useful, but they are not a repository synchronization risk.
+
 ### Add Playwright end-to-end testing
 
 **Current state:** The project has Node-based unit tests, but it does not include Playwright or an
