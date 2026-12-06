@@ -15,6 +15,14 @@ const staticRoutes = new Map([
   ['/games/tic-tac-toe/game-over', 'tic-tac-toe-game-over'],
   ['/games/tic-tac-toe/players', 'tic-tac-toe-players'],
   ['/games/tic-tac-toe/how-to-play', 'tic-tac-toe-rules'],
+  ['/games/hex', 'hex-menu'],
+  ['/games/hex/setup/player-1', 'hex-setup-player-1'],
+  ['/games/hex/setup/player-2', 'hex-setup-player-2'],
+  ['/games/hex/setup/board', 'hex-setup-board'],
+  ['/games/hex/play', 'hex-game'],
+  ['/games/hex/game-over', 'hex-game-over'],
+  ['/games/hex/players', 'hex-players'],
+  ['/games/hex/how-to-play', 'hex-rules'],
   ['/settings', 'settings'],
   ['/games/dots-and-boxes/how-to-play', 'rules'],
   ['/credits', 'credits'],
@@ -47,6 +55,15 @@ export function routeFromHash(hash) {
 
   const playerMatch = path.match(/^\/games\/dots-and-boxes\/players\/([^/]+)$/);
   const ticTacToePlayerMatch = path.match(/^\/games\/tic-tac-toe\/players\/([^/]+)$/);
+  const hexPlayerMatch = path.match(/^\/games\/hex\/players\/([^/]+)$/);
+
+  if (hexPlayerMatch) {
+    try {
+      return { name: 'hex-player-details', path, playerId: decodeURIComponent(hexPlayerMatch[1]) };
+    } catch {
+      return { name: 'not-found', path };
+    }
+  }
 
   if (ticTacToePlayerMatch) {
     try {
@@ -77,6 +94,10 @@ export function playerPath(id) {
 
 export function ticTacToePlayerPath(id) {
   return `/games/tic-tac-toe/players/${encodeURIComponent(id)}`;
+}
+
+export function hexPlayerPath(id) {
+  return `/games/hex/players/${encodeURIComponent(id)}`;
 }
 
 export function navigate(path, { replace = false } = {}) {

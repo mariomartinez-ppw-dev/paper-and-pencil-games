@@ -597,6 +597,137 @@ small,
   overflow: visible;
   touch-action: manipulation;
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.hex-player.active {
+  border-color: color-mix(in srgb, var(--hex-player-color) 65%, transparent);
+  border-image: none;
+  background: var(--card);
+}
+.hex-side-label {
+  max-width: 42%;
+  color: var(--note);
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: right;
+}
+.hex-boardwrap {
+  overflow: hidden;
+}
+.hex-board {
+  display: block;
+  width: min(100%, 560px);
+  max-height: min(54dvh, 530px);
+  overflow: visible;
+  touch-action: manipulation;
+}
+.hex-border {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 13;
+  opacity: 0.78;
+}
+.hex-cell {
+  fill: var(--paper);
+  stroke: color-mix(in srgb, var(--ink) 62%, transparent);
+  stroke-width: 2;
+  cursor: default;
+  transition: filter 0.12s ease-out;
+}
+.hex-cell.occupied {
+  cursor: default;
+  stroke: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.hex-cell.last {
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-dasharray: 4 3;
+}
+.hex-cell.winning {
+  stroke: var(--paper);
+  stroke-width: 5;
+  filter: drop-shadow(0 0 5px var(--ink));
+}
+.hex-cell[role='button']:hover {
+  fill: var(--card);
+}
+.hex-cell[role='button'] {
+  cursor: pointer;
+}
+.hex-cell[role='button']:focus-visible {
+  outline: none;
+  stroke: #29adff;
+  stroke-width: 6;
+}
+.hex-swap {
+  position: absolute;
+  z-index: 2;
+  width: min(calc(100% - 24px), 390px);
+  padding: 14px 16px;
+  border: 1px dashed var(--ink);
+  border-radius: 5px;
+  background: var(--paper);
+  box-shadow: 0 10px 35px color-mix(in srgb, var(--ink) 28%, transparent);
+  text-align: center;
+}
+.hex-swap h2,
+.hex-swap p {
+  margin: 0 0 8px;
+}
+.hex-swap h2 {
+  font-size: 22px;
+}
+.hex-swap div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.hex-swap button {
+  min-height: 44px;
+  padding: 5px 8px;
+}
+.hex-rule-diagram {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 120px;
+  min-height: 88px;
+  transform: skewX(-20deg);
+}
+.hex-rule-diagram i {
+  display: block;
+  width: 38px;
+  height: 34px;
+  margin-inline: -1px;
+  background: var(--rules-player-one, #1d2b53);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+.hex-rule-diagram i:nth-child(even) {
+  transform: translateY(32px);
+}
+.hex-rule-diagram b {
+  margin-left: 8px;
+  color: var(--note);
+  font-size: 34px;
+  transform: skewX(20deg);
+}
+.hex-rule-diagram.swap i {
+  background: var(--rules-player-two, #ff004d);
+}
+.hex-game .result-scores:empty {
+  display: none;
+}
 .ttt-boardwrap {
   align-content: center;
 }
@@ -1370,8 +1501,29 @@ small,
   .ttt-board {
     width: min(58dvh, 390px);
   }
+  .hex-board {
+    width: min(64dvh, 540px);
+    max-height: 70dvh;
+  }
+  .hex-side-label {
+    display: none;
+  }
   .ttt-draws {
     margin-top: 2px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hex-board {
+    width: 100%;
+    max-height: 49dvh;
+  }
+  .hex-player {
+    min-height: 68px;
+    padding-block: 5px;
+  }
+  .hex-side-label {
+    font-size: 11px;
   }
 }
 

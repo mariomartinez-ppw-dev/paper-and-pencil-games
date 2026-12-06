@@ -67,7 +67,7 @@ test('colors only the active player border with that player ink', () => {
 
   assert.match(
     firstTurn,
-    /class="player bottom active [^"]*" style="--player-border:[^"]*%23ff004d/,
+    /class="player bottom active[^"]*" style="--player-border:[^"]*%23ff004d/,
   );
   assert.doesNotMatch(firstTurn, /class="player top [^"]*" style="--player-border/);
   assert.match(firstTurn, />Your turn<\/small>/);
@@ -76,7 +76,7 @@ test('colors only the active player border with that player ink', () => {
   game.turn = 1;
   const secondTurn = renderGame(game, { sound: true, ambient: true });
 
-  assert.match(secondTurn, /class="player top active [^"]*" style="--player-border:[^"]*%2329adff/);
+  assert.match(secondTurn, /class="player top active[^"]*" style="--player-border:[^"]*%2329adff/);
   assert.doesNotMatch(secondTurn, /class="player bottom [^"]*" style="--player-border/);
 
   game.done = true;

@@ -19,9 +19,25 @@ import {
   renderTicTacToePlayers,
   renderTicTacToeRules,
 } from './games/tic-tac-toe/index.js';
+import {
+  HexGame,
+  hydrateHexGame,
+  renderHexGame,
+  renderHexMenu,
+  renderHexPlayerDetails,
+  renderHexPlayers,
+  renderHexRules,
+} from './games/hex/index.js';
 import { gameIds } from './games/registry.js';
+import { completeGameStore, syncPlayerColor } from './game/controller.js';
 import { resolveLocale, setLocale, t } from './i18n.js';
-import { navigate, playerPath, routeFromHash, ticTacToePlayerPath } from './router.js';
+import {
+  hexPlayerPath,
+  navigate,
+  playerPath,
+  routeFromHash,
+  ticTacToePlayerPath,
+} from './router.js';
 import { renderCatalog } from './screens/catalog.js';
 import { renderMenu } from './screens/menu.js';
 import { renderPlayerDetails, renderPlayers } from './screens/players.js';
@@ -40,6 +56,7 @@ const app = document.querySelector('#app');
 const store = loadStore();
 const dotsStore = store.games.dotsAndBoxes;
 const ticTacToeStore = store.games.ticTacToe;
+const hexStore = store.games.hex;
 const audio = createAudioService(store.settings);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lastMoveDelay = 5000;
@@ -51,6 +68,8 @@ let ticTacToeDraft = (ticTacToeStore.draft ?? ticTacToeStore.last).map((player) 
   ...player,
 }));
 let ticTacToeGame = hydrateTicTacToeGame(ticTacToeStore.active);
+let hexDraft = (hexStore.draft ?? hexStore.last).map((player) => ({ ...player }));
+let hexGame = hydrateHexGame(hexStore.active);
 let finishTimer;
 let lastMoveTimer;
 let lastMoveFrameTimers = [];
@@ -60,6 +79,7 @@ let resultReturnFocus = null;
 const restartApprovals = new Set();
 const openColorSelectors = new Set();
 const openTicTacToeColorSelectors = new Set();
+const openHexColorSelectors = new Set();
 
 function save() {
   saveStore(store);
@@ -199,6 +219,7 @@ function renderRoute() {
         renderCatalog({
           [gameIds.dotsAndBoxes]: Boolean(dotsStore.active),
           [gameIds.ticTacToe]: Boolean(ticTacToeStore.active),
+          [gameIds.hex]: Boolean(hexStore.active),
         }),
       );
       break;
@@ -280,6 +301,41 @@ function renderRoute() {
     case 'tic-tac-toe-rules':
       show(renderTicTacToeRules());
       break;
+    case 'hex-menu':
+      show(renderHexMenu(Boolean(hexStore.active)));
+      break;
+    case 'hex-setup-player-1':
+      show(renderPlayerSetup(hexDraft, 0, 'hex-menu'));
+      break;
+    case 'hex-setup-player-2':
+      show(renderPlayerSetup(hexDraft, 1));
+      break;
+    case 'hex-setup-board':
+      show(renderBoardSetup({ game: 'hex' }));
+      break;
+    case 'hex-game':
+      hexGame = hexGame?.done ? null : (hexGame ?? hydrateHexGame(hexStore.active));
+      if (!hexGame) {
+        redirect(hexStore.completed ? '/games/hex/game-over' : '/games/hex');
+      } else show(renderHexGame(hexGame, store.settings, false, openHexColorSelectors));
+      break;
+    case 'hex-game-over':
+      hexGame = hexGame?.done ? hexGame : hydrateHexGame(hexStore.completed);
+      if (!hexGame) redirect('/games/hex');
+      else showHexGameOver(hexGame);
+      break;
+    case 'hex-players':
+      show(renderHexPlayers(store));
+      break;
+    case 'hex-player-details': {
+      const html = renderHexPlayerDetails(store, route.playerId);
+      if (!html) redirect('/games/hex/players');
+      else show(html);
+      break;
+    }
+    case 'hex-rules':
+      show(renderHexRules());
+      break;
     case 'settings':
       show(renderSettings(store.settings));
       break;
@@ -298,12 +354,23 @@ function isTicTacToeSetup(route = routeFromHash(location.hash)) {
   return route.name.startsWith('tic-tac-toe-setup-player-');
 }
 
+function isHexSetup(route = routeFromHash(location.hash)) {
+  return route.name.startsWith('hex-setup-player-');
+}
+
 function setupContext(route = routeFromHash(location.hash)) {
   if (isTicTacToeSetup(route)) {
     return {
       draft: ticTacToeDraft,
       gameStore: ticTacToeStore,
       index: route.name === 'tic-tac-toe-setup-player-2' ? 1 : 0,
+    };
+  }
+  if (isHexSetup(route)) {
+    return {
+      draft: hexDraft,
+      gameStore: hexStore,
+      index: route.name === 'hex-setup-player-2' ? 1 : 0,
     };
   }
   return { draft, gameStore: dotsStore, index: route.name === 'setup-player-2' ? 1 : 0 };
@@ -356,19 +423,7 @@ function persistGame() {
 }
 
 function changePlayerColor(index, color) {
-  if (!game || game.done || game.players[1 - index].color.toLowerCase() === color.toLowerCase())
-    return;
-
-  game.players[index].color = color;
-  const registered = store.players.find((player) => player.id === game.players[index].id);
-  if (registered) registered.color = color;
-  const savedPlayer =
-    dotsStore.last.find((player) => player.id === game.players[index].id) ?? dotsStore.last[index];
-  if (savedPlayer) savedPlayer.color = color;
-  const draftPlayer = draft.find((player) => player.id === game.players[index].id) ?? draft[index];
-  if (draftPlayer) {
-    draftPlayer.color = color;
-  }
+  if (!syncPlayerColor({ store, gameStore: dotsStore, draft, game, index, color })) return;
   openColorSelectors.delete(index);
   persistGame();
   show(renderGame(game, store.settings, '', 0, openColorSelectors));
@@ -376,24 +431,17 @@ function changePlayerColor(index, color) {
 
 function changeTicTacToePlayerColor(index, color) {
   if (
-    !ticTacToeGame ||
-    ticTacToeGame.done ||
-    ticTacToeGame.players[1 - index].color.toLowerCase() === color.toLowerCase()
+    !syncPlayerColor({
+      store,
+      gameStore: ticTacToeStore,
+      draft: ticTacToeDraft,
+      game: ticTacToeGame,
+      index,
+      color,
+    })
   ) {
     return;
   }
-
-  ticTacToeGame.players[index].color = color;
-  const registered = store.players.find((player) => player.id === ticTacToeGame.players[index].id);
-  if (registered) registered.color = color;
-  const savedPlayer =
-    ticTacToeStore.last.find((player) => player.id === ticTacToeGame.players[index].id) ??
-    ticTacToeStore.last[index];
-  if (savedPlayer) savedPlayer.color = color;
-  const draftPlayer =
-    ticTacToeDraft.find((player) => player.id === ticTacToeGame.players[index].id) ??
-    ticTacToeDraft[index];
-  if (draftPlayer) draftPlayer.color = color;
   openTicTacToeColorSelectors.delete(index);
   ticTacToeStore.active = ticTacToeGame;
   save();
@@ -402,13 +450,57 @@ function changeTicTacToePlayerColor(index, color) {
   );
 }
 
+function changeHexPlayerColor(index, color) {
+  if (
+    !syncPlayerColor({
+      store,
+      gameStore: hexStore,
+      draft: hexDraft,
+      game: hexGame,
+      index,
+      color,
+    })
+  )
+    return;
+  openHexColorSelectors.delete(index);
+  hexStore.active = hexGame;
+  save();
+  show(renderHexGame(hexGame, store.settings, false, openHexColorSelectors));
+}
+
+function showHexGameOver(currentGame) {
+  openHexColorSelectors.clear();
+  resultActionPending = false;
+  resultFocusSide = 0;
+  resultReturnFocus = null;
+  show(renderHexGame(currentGame, store.settings, true));
+  const dialog = document.querySelector('#game-result');
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    dialog.close();
+    document.querySelector(`[data-action="show-result"][data-i="${resultFocusSide}"]`)?.focus();
+  });
+  dialog.showModal();
+  dialog.focus();
+}
+
 function resetGameOptions(dialog) {
   restartApprovals.clear();
-  dialog.innerHTML = renderGameOptions(store.settings, Object.keys(game.edges).length > 0);
+  const hex = routeFromHash(location.hash).name === 'hex-game';
+  dialog.innerHTML = renderGameOptions(
+    store.settings,
+    hex ? hexGame.firstMove !== null : Object.keys(game.edges).length > 0,
+    hex ? 'hex.menu' : 'game.mainMenu',
+  );
 }
 
 function showRestartConfirmation(dialog) {
-  dialog.innerHTML = renderRestartConfirmation(game, restartApprovals);
+  const hex = routeFromHash(location.hash).name === 'hex-game';
+  dialog.innerHTML = renderRestartConfirmation(
+    hex ? hexGame : game,
+    restartApprovals,
+    hex ? 'hex.restartWarning' : 'game.restartWarning',
+  );
   const nextPlayer = [0, 1].find((index) => !restartApprovals.has(index));
   const target = restartApprovals.size
     ? dialog.querySelector(`[data-action="confirm-restart"][data-i="${nextPlayer}"]`)
@@ -446,6 +538,23 @@ function startTicTacToeGame() {
   navigate('/games/tic-tac-toe/play');
 }
 
+function startHexGame(size) {
+  clearFinishTimer();
+  openHexColorSelectors.clear();
+  hexDraft[0] = registerPlayer(hexDraft[0], 0, hexDraft);
+  hexDraft[1] = registerPlayer(hexDraft[1], 1, hexDraft);
+  hexStore.last = hexDraft.map((player) => ({ ...player }));
+  delete hexStore.draft;
+  delete hexStore.completed;
+  hexGame = new HexGame(
+    size,
+    hexDraft.map((player) => ({ ...player })),
+  );
+  hexStore.active = hexGame;
+  save();
+  navigate('/games/hex/play');
+}
+
 function move(edge) {
   if (routeFromHash(location.hash).name !== 'game' || !game) return;
   const [direction, row, column] = edge.split('-');
@@ -459,14 +568,12 @@ function move(edge) {
   show(renderGame(game, store.settings, message, result.p, openColorSelectors));
 
   if (game.done) {
-    dotsStore.history.push({
+    completeGameStore(dotsStore, game, {
       players: game.players,
       scores: game.scores,
       n: game.n,
       date: new Date().toISOString(),
     });
-    dotsStore.completed = game;
-    dotsStore.active = null;
     save();
     clearFinishTimer();
     const completedGame = game;
@@ -503,14 +610,12 @@ function moveTicTacToe(cell) {
     const winnerId = ticTacToeGame.players[result.winner].id;
     session.wins[session.playerIds.indexOf(winnerId)]++;
   }
-  ticTacToeStore.history.push({
+  completeGameStore(ticTacToeStore, ticTacToeGame, {
     players: ticTacToeGame.players.map((player) => ({ ...player })),
     winnerId: result.winner === null ? null : ticTacToeGame.players[result.winner].id,
     xPlayerId: ticTacToeGame.players[ticTacToeGame.xPlayer].id,
     date: new Date().toISOString(),
   });
-  ticTacToeStore.completed = ticTacToeGame;
-  ticTacToeStore.active = null;
   save();
   show(renderTicTacToeGame(ticTacToeGame, session, false, openTicTacToeColorSelectors));
   clearFinishTimer();
@@ -521,6 +626,33 @@ function moveTicTacToe(cell) {
       ticTacToeStore.completed === completedGame
     ) {
       navigate('/games/tic-tac-toe/game-over');
+    }
+  }, resultRevealDelay);
+}
+
+function moveHex(cell) {
+  if (routeFromHash(location.hash).name !== 'hex-game' || !hexGame) return;
+  const result = hexGame.play(cell);
+  if (!result) return;
+  audio.playMove(result.done ? 1 : 0);
+  hexStore.active = hexGame;
+  save();
+  show(renderHexGame(hexGame, store.settings, false, openHexColorSelectors));
+  if (!result.done) return;
+  completeGameStore(hexStore, hexGame, {
+    players: hexGame.players.map((player) => ({ ...player })),
+    winnerId: hexGame.players[hexGame.winner].id,
+    size: hexGame.size,
+    sides: hexGame.sides.slice(),
+    swapDecision: hexGame.swap.decision,
+    date: new Date().toISOString(),
+  });
+  save();
+  clearFinishTimer();
+  const completedGame = hexGame;
+  finishTimer = setTimeout(() => {
+    if (routeFromHash(location.hash).name === 'hex-game' && hexStore.completed === completedGame) {
+      navigate('/games/hex/game-over');
     }
   }, resultRevealDelay);
 }
@@ -573,6 +705,10 @@ app.addEventListener('keydown', (event) => {
     event.preventDefault();
     move(event.target.dataset.edge);
   }
+  if (event.target.dataset.hexCell && ['Enter', ' '].includes(event.key)) {
+    event.preventDefault();
+    moveHex(+event.target.dataset.hexCell);
+  }
 });
 
 app.addEventListener('click', (event) => {
@@ -585,7 +721,7 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-size],[data-edge],[data-cell],[data-player],[data-ttt-player]',
+    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-size],[data-hex-size],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player]',
   );
   if (!element) return;
   const data = element.dataset;
@@ -599,10 +735,13 @@ app.addEventListener('click', (event) => {
 
   if (data.edge) return move(data.edge);
   if (data.cell) return moveTicTacToe(+data.cell);
+  if (data.hexCell) return moveHex(+data.hexCell);
   if (data.player) return navigate(playerPath(data.player));
   if (data.tttPlayer) return navigate(ticTacToePlayerPath(data.tttPlayer));
+  if (data.hexPlayer) return navigate(hexPlayerPath(data.hexPlayer));
   if (data.gameColor) return changePlayerColor(+data.i, data.gameColor);
   if (data.tttGameColor) return changeTicTacToePlayerColor(+data.i, data.tttGameColor);
+  if (data.hexGameColor) return changeHexPlayerColor(+data.i, data.hexGameColor);
   if (data.color) {
     const context = setupContext();
     context.draft[context.index].color = data.color;
@@ -613,6 +752,7 @@ app.addEventListener('click', (event) => {
     return;
   }
   if (data.size) return startGame(+data.size);
+  if (data.hexSize) return startHexGame(+data.hexSize);
 
   switch (data.action) {
     case 'splash-start':
@@ -643,6 +783,8 @@ app.addEventListener('click', (event) => {
       if (isTicTacToeSetup()) {
         if (index) startTicTacToeGame();
         else navigate('/games/tic-tac-toe/setup/player-2');
+      } else if (isHexSetup()) {
+        navigate(index ? '/games/hex/setup/board' : '/games/hex/setup/player-2');
       } else {
         navigate(
           index ? '/games/dots-and-boxes/setup/board' : '/games/dots-and-boxes/setup/player-2',
@@ -654,11 +796,16 @@ app.addEventListener('click', (event) => {
       navigate(
         isTicTacToeSetup()
           ? '/games/tic-tac-toe/setup/player-1'
-          : '/games/dots-and-boxes/setup/player-1',
+          : isHexSetup()
+            ? '/games/hex/setup/player-1'
+            : '/games/dots-and-boxes/setup/player-1',
       );
       break;
     case 'backsize':
       navigate('/games/dots-and-boxes/setup/player-2');
+      break;
+    case 'hex-backsize':
+      navigate('/games/hex/setup/player-2');
       break;
     case 'open-game-options':
       clearLastMoveCue();
@@ -693,6 +840,18 @@ app.addEventListener('click', (event) => {
         ?.focus();
       break;
     }
+    case 'toggle-hex-color': {
+      const index = +data.i;
+      if (openHexColorSelectors.has(index)) openHexColorSelectors.delete(index);
+      else openHexColorSelectors.add(index);
+      show(renderHexGame(hexGame, store.settings, false, openHexColorSelectors));
+      document.querySelector(`[data-action="toggle-hex-color"][data-i="${index}"]`)?.focus();
+      break;
+    }
+    case 'open-hex-options':
+      resetGameOptions(document.querySelector('#game-options'));
+      document.querySelector('#game-options').showModal();
+      break;
     case 'close-game-options': {
       const dialog = document.querySelector('#game-options');
       dialog.close();
@@ -701,7 +860,9 @@ app.addEventListener('click', (event) => {
       break;
     }
     case 'request-restart':
-      if (!Object.keys(game.edges).length) break;
+      if (routeFromHash(location.hash).name === 'hex-game') {
+        if (hexGame.firstMove === null) break;
+      } else if (!Object.keys(game.edges).length) break;
       restartApprovals.clear();
       showRestartConfirmation(document.querySelector('#game-options'));
       break;
@@ -715,10 +876,20 @@ app.addEventListener('click', (event) => {
         showRestartConfirmation(document.querySelector('#game-options'));
         break;
       }
-      game.restart();
+      if (routeFromHash(location.hash).name === 'hex-game') {
+        hexGame.restart();
+        hexStore.active = hexGame;
+      } else {
+        game.restart();
+      }
       restartApprovals.clear();
-      persistGame();
-      show(renderGame(game, store.settings, '', 0, openColorSelectors));
+      if (routeFromHash(location.hash).name === 'hex-game') {
+        save();
+        show(renderHexGame(hexGame, store.settings, false, openHexColorSelectors));
+      } else {
+        persistGame();
+        show(renderGame(game, store.settings, '', 0, openColorSelectors));
+      }
       break;
     case 'view-final-board':
       document.querySelector('#game-result').close();
@@ -743,7 +914,9 @@ app.addEventListener('click', (event) => {
     }
     case 'menu':
     case 'pause':
-      navigate('/games/dots-and-boxes');
+      navigate(
+        routeFromHash(location.hash).name === 'hex-game' ? '/games/hex' : '/games/dots-and-boxes',
+      );
       break;
     case 'catalog':
       navigate('/games');
@@ -751,6 +924,7 @@ app.addEventListener('click', (event) => {
     case 'open-game':
       if (data.game === gameIds.dotsAndBoxes) navigate('/games/dots-and-boxes');
       else if (data.game === gameIds.ticTacToe) navigate('/games/tic-tac-toe');
+      else if (data.game === gameIds.hex) navigate('/games/hex');
       break;
     case 'resume':
       game = hydrateGame(dotsStore.active);
@@ -800,6 +974,47 @@ app.addEventListener('click', (event) => {
       break;
     case 'tic-tac-toe-rules':
       navigate('/games/tic-tac-toe/how-to-play');
+      break;
+    case 'hex-new':
+      if (hexStore.active && !confirm(t('game.replaceUnfinished'))) return;
+      hexDraft = hexStore.last.map((player) => ({ ...player }));
+      openHexColorSelectors.clear();
+      saveDraft(hexDraft, hexStore);
+      navigate('/games/hex/setup/player-1');
+      break;
+    case 'hex-resume':
+      openHexColorSelectors.clear();
+      hexGame = hydrateHexGame(hexStore.active);
+      navigate('/games/hex/play');
+      break;
+    case 'hex-swap':
+    case 'hex-keep':
+      if (!hexGame?.decideSwap(data.action === 'hex-swap' ? 'swap' : 'keep')) break;
+      hexStore.active = hexGame;
+      save();
+      show(renderHexGame(hexGame, store.settings, false, openHexColorSelectors));
+      break;
+    case 'hex-rematch': {
+      clearFinishTimer();
+      const previous = hexGame ?? hydrateHexGame(hexStore.completed);
+      hexGame = new HexGame(previous.size, previous.players);
+      hexGame.first = 1 - previous.first;
+      hexGame.turn = hexGame.first;
+      delete hexStore.completed;
+      hexStore.active = hexGame;
+      save();
+      navigate('/games/hex/play');
+      break;
+    }
+    case 'hex-menu':
+      openHexColorSelectors.clear();
+      navigate('/games/hex');
+      break;
+    case 'hex-players':
+      navigate('/games/hex/players');
+      break;
+    case 'hex-rules':
+      navigate('/games/hex/how-to-play');
       break;
     case 'players':
       navigate('/games/dots-and-boxes/players');

@@ -46,6 +46,14 @@ test('leaves player two in control of board size selection', () => {
   assert.match(html, /class="setup-actions"><button data-action="backsize"/);
 });
 
+test('renders Hex board sizes and returns to player two without losing the draft', () => {
+  const html = renderBoardSetup({ game: 'hex' });
+  assert.match(html, /Choose a board/);
+  assert.match(html, /data-hex-size="7">Quick Game · 7×7/);
+  assert.match(html, /data-hex-size="9">Classic Game · 9×9/);
+  assert.match(html, /data-action="hex-backsize"/);
+});
+
 test('renders localized automatic player labels while preserving user input', () => {
   setLocale('es');
   const html = renderPlayerSetup(

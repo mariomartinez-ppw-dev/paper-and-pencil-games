@@ -1,6 +1,6 @@
 import { displayPlayerInitials, displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
-import { renderColorSelector, renderResultDialog } from './shared-view.js';
+import { renderPlayerPanel, renderResultDialog } from './shared-view.js';
 
 const playerBorderPath =
   'M15.5 2h16.7c5 .2 12.7 1 19.1.7 4.3.5 8.6-.3 13 .3 6.1 0 12.3-1 18.4-.7 5.9.4 10.1.5 17.6.4 7.4-.5 10.7 0 10.2 7.3q-.3 9-.1 16c0 8.7 1.3 25-.6 27.6-3 3.8-10 1-14.3 1.2-4-.2-9.6 1-13.5 0-5-.7-8.3.7-13.2.3-5 0-9.7-.8-14.5.3a64 64 0 0 1-19.2-.5c-5.9-.9-10 0-15.9-.1-4.7 0-15 1.8-16.6 0S2.2 43 2.2 39.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4 0-10.2C4.7.5 11.6 2.5 15.5 2';
@@ -88,36 +88,30 @@ function renderBoard(game) {
 
 function renderPanel(game, index, openColorSelectors, showResultControl = false) {
   const player = game.players[index];
-  const playerName = escapeHtml(displayPlayerName(player));
   const status = t(
     game.done ? 'game.finalScore' : game.turn === index ? 'game.yourTurn' : 'game.waiting',
   );
-  const active = !game.done && game.turn === index ? 'active' : '';
-  const activeStyle = active ? ` style="${activeBorderStyle(player.color)}"` : '';
-  const selectorOpen = !game.done && openColorSelectors.has(index);
-  const colorControl = game.done
-    ? `<span class="chip" style="background:${player.color}" aria-hidden="true"></span>`
-    : `<button class="color-trigger" data-action="toggle-color" data-i="${index}" aria-label="${t('game.changeColor', { player: playerName })}" aria-expanded="${selectorOpen}" aria-controls="color-selector-${index}"><span class="chip" style="background:${player.color}" aria-hidden="true"></span></button>`;
   const resultControl = showResultControl
     ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
     : `<small>${status}</small>`;
-  const selector = selectorOpen
-    ? renderColorSelector({
-        game,
-        index,
-        id: `color-selector-${index}`,
-        toggleAction: 'toggle-color',
-        colorDataAttribute: 'data-game-color',
-      })
-    : '';
-  return `<div class="player ${index ? 'top' : 'bottom'} ${active} ${selectorOpen ? 'color-open' : ''}"${activeStyle}><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span></div>${resultControl}</div><span class="score">${formatNumber(game.scores[index])}</span>${selector}</div>`;
+  return renderPlayerPanel({
+    game,
+    index,
+    openColorSelectors,
+    toggleAction: 'toggle-color',
+    colorDataAttribute: 'data-game-color',
+    selectorId: `color-selector-${index}`,
+    statusHtml: resultControl,
+    trailingHtml: `<span class="score">${formatNumber(game.scores[index])}</span>`,
+    activeStyle: activeBorderStyle(player.color),
+  });
 }
 
-export function renderGameOptions(settings, hasMoves = false) {
+export function renderGameOptions(settings, hasMoves = false, mainMenuKey = 'game.mainMenu') {
   const restart = hasMoves
     ? `<button class="danger-action" data-action="request-restart">${t('game.restart')}</button>`
     : '';
-  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2><p class="note">${t('game.paused')}</p><div class="game-options-actions"><button data-action="close-game-options" autofocus>${t('game.resume')}</button><button data-action="mute" aria-pressed="${settings.sound}">${t('game.pencilSound', { state: t(settings.sound ? 'common.on' : 'common.off') })}</button><button data-action="amb" aria-pressed="${settings.ambient}">${t('game.classroom', { state: t(settings.ambient ? 'common.on' : 'common.off') })}</button><button data-action="pause">${t('game.mainMenu')}</button>${restart}</div></div>`;
+  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2><p class="note">${t('game.paused')}</p><div class="game-options-actions"><button data-action="close-game-options" autofocus>${t('game.resume')}</button><button data-action="mute" aria-pressed="${settings.sound}">${t('game.pencilSound', { state: t(settings.sound ? 'common.on' : 'common.off') })}</button><button data-action="amb" aria-pressed="${settings.ambient}">${t('game.classroom', { state: t(settings.ambient ? 'common.on' : 'common.off') })}</button><button data-action="pause">${t(mainMenuKey)}</button>${restart}</div></div>`;
 }
 
 function renderRestartPlayer(player, index, approvals) {
@@ -125,10 +119,14 @@ function renderRestartPlayer(player, index, approvals) {
   return `<button class="restart-player ${index ? 'top' : 'bottom'}" data-action="confirm-restart" data-i="${index}" ${approved ? 'disabled' : ''}><span><span class="chip" style="background:${player.color}"></span>${escapeHtml(displayPlayerName(player))}</span><small>${t(approved ? 'game.restartConfirmed' : 'game.confirmRestart')}</small></button>`;
 }
 
-export function renderRestartConfirmation(game, approvals = new Set()) {
+export function renderRestartConfirmation(
+  game,
+  approvals = new Set(),
+  warningKey = 'game.restartWarning',
+) {
   const remaining = 2 - approvals.size;
   const status = t(remaining === 2 ? 'game.bothConfirm' : 'game.waitingOther');
-  return `<div class="game-options-card restart-confirmation">${renderRestartPlayer(game.players[1], 1, approvals)}<div class="restart-confirmation-copy"><h2 id="game-options-title">${t('game.restartTitle')}</h2><p>${t('game.restartWarning')}</p><p class="note" role="status" aria-live="polite">${status}</p><button data-action="cancel-restart" autofocus>${t('game.keepPlaying')}</button></div>${renderRestartPlayer(game.players[0], 0, approvals)}</div>`;
+  return `<div class="game-options-card restart-confirmation">${renderRestartPlayer(game.players[1], 1, approvals)}<div class="restart-confirmation-copy"><h2 id="game-options-title">${t('game.restartTitle')}</h2><p>${t(warningKey)}</p><p class="note" role="status" aria-live="polite">${status}</p><button data-action="cancel-restart" autofocus>${t('game.keepPlaying')}</button></div>${renderRestartPlayer(game.players[0], 0, approvals)}</div>`;
 }
 
 export function renderGame(

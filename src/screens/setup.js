@@ -16,6 +16,20 @@ export function renderPlayerSetup(draft, index, firstPlayerBackAction = 'menu') 
   return `<div class="setup"><div class="setup-content">${handoff}<span class="note">${t('setup.pencil', { number: index + 1 })}</span><h2>${t('common.player', { number: index + 1 })}</h2><label for="name">${t('setup.name')}</label><input id="name" maxlength="24" placeholder="${displayPlayerName(defaultPlayer)}" value="${escapeHtml(player.autoPlayer ? '' : player.name)}" autocomplete="off"><p>${t('setup.chooseInk')}</p><div class="palette">${swatches}</div></div><div class="setup-actions"><button data-action="continue" data-i="${index}">${t('setup.continue')}</button><button data-action="${index ? 'backsetup' : firstPlayerBackAction}">${t('common.back')}</button></div></div>`;
 }
 
-export function renderBoardSetup() {
-  return `<div class="setup board-setup"><div class="setup-content"><span class="note">${t('common.player', { number: 2 })}</span><h2>${t('setup.choosePage')}</h2><div class="board-choices"><button data-size="4">${t('setup.quickGame')}</button><button data-size="5">${t('setup.classicGame')}</button></div></div><div class="setup-actions"><button data-action="backsize">${t('common.back')}</button></div></div>`;
+export function renderBoardSetup({ game = 'dots-and-boxes' } = {}) {
+  const hex = game === 'hex';
+  const title = t(hex ? 'hex.setup.chooseBoard' : 'setup.choosePage');
+  const sizes = hex
+    ? [
+        [7, 'hex.setup.quickGame'],
+        [9, 'hex.setup.classicGame'],
+      ]
+    : [
+        [4, 'setup.quickGame'],
+        [5, 'setup.classicGame'],
+      ];
+  const choices = sizes
+    .map(([size, key]) => `<button data-${hex ? 'hex-' : ''}size="${size}">${t(key)}</button>`)
+    .join('');
+  return `<div class="setup board-setup"><div class="setup-content"><span class="note">${t('common.player', { number: 2 })}</span><h2>${title}</h2><div class="board-choices">${choices}</div></div><div class="setup-actions"><button data-action="${hex ? 'hex-backsize' : 'backsize'}">${t('common.back')}</button></div></div>`;
 }

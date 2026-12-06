@@ -1,6 +1,6 @@
 import { colorNames, palette } from '../constants.js';
-import { t } from '../i18n.js';
-import { contrast } from '../utils.js';
+import { displayPlayerName, t } from '../i18n.js';
+import { contrast, escapeHtml } from '../utils.js';
 
 export function renderColorSelector({ game, index, id, toggleAction, colorDataAttribute }) {
   const player = game.players[index];
@@ -15,6 +15,42 @@ export function renderColorSelector({ game, index, id, toggleAction, colorDataAt
     .join('');
 
   return `<div id="${id}" class="floating-window color-selector" role="dialog" aria-label="${t('game.chooseColor')}"><div class="color-selector-header"><p>${t('game.chooseColor')}</p><button class="color-selector-close" data-action="${toggleAction}" data-i="${index}" aria-label="${t('game.closeColor')}">×</button></div><div class="color-options">${swatches}</div></div>`;
+}
+
+export function renderPlayerPanel({
+  game,
+  index,
+  openColorSelectors,
+  toggleAction,
+  colorDataAttribute,
+  selectorId,
+  statusHtml,
+  trailingHtml = '',
+  nameExtraHtml = '',
+  className = '',
+  activeStyle = '',
+}) {
+  const player = game.players[index];
+  const playerName = escapeHtml(displayPlayerName(player));
+  const active = !game.done && game.turn === index;
+  const selectorOpen = !game.done && openColorSelectors.has(index);
+  const colorControl = game.done
+    ? `<span class="chip" style="background:${player.color}" aria-hidden="true"></span>`
+    : `<button class="color-trigger" data-action="${toggleAction}" data-i="${index}" aria-label="${t('game.changeColor', { player: playerName })}" aria-expanded="${selectorOpen}" aria-controls="${selectorId}"><span class="chip" style="background:${player.color}" aria-hidden="true"></span></button>`;
+  const selector = selectorOpen
+    ? renderColorSelector({ game, index, id: selectorId, toggleAction, colorDataAttribute })
+    : '';
+  const style = active && activeStyle ? ` style="${activeStyle}"` : '';
+  const classes = [
+    'player',
+    className,
+    index ? 'top' : 'bottom',
+    active ? 'active' : '',
+    selectorOpen ? 'color-open' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return `<div class="${classes}"${style}><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span>${nameExtraHtml}</div>${statusHtml}</div>${trailingHtml}${selector}</div>`;
 }
 
 export function renderResultDialog(faces) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { playerPath, routeFromHash, ticTacToePlayerPath } from '../src/router.js';
+import { hexPlayerPath, playerPath, routeFromHash, ticTacToePlayerPath } from '../src/router.js';
 
 test('uses the welcome route when the hash is empty', () => {
   assert.deepEqual(routeFromHash(''), { name: 'welcome', path: '/welcome' });
@@ -23,6 +23,25 @@ test('recognizes static application routes', () => {
   assert.deepEqual(routeFromHash('#/games/tic-tac-toe/play'), {
     name: 'tic-tac-toe-game',
     path: '/games/tic-tac-toe/play',
+  });
+  assert.deepEqual(routeFromHash('#/games/hex/setup/board'), {
+    name: 'hex-setup-board',
+    path: '/games/hex/setup/board',
+  });
+  assert.deepEqual(routeFromHash('#/games/hex/play'), {
+    name: 'hex-game',
+    path: '/games/hex/play',
+  });
+});
+
+test('round-trips Hex player identifiers', () => {
+  const id = 'hex/player';
+  const path = hexPlayerPath(id);
+  assert.equal(path, '/games/hex/players/hex%2Fplayer');
+  assert.deepEqual(routeFromHash(`#${path}`), {
+    name: 'hex-player-details',
+    path,
+    playerId: id,
   });
 });
 

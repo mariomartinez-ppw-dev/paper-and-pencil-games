@@ -1,6 +1,7 @@
 export const gameIds = {
   dotsAndBoxes: 'dots-and-boxes',
   ticTacToe: 'tic-tac-toe',
+  hex: 'hex',
 };
 
 export const games = [
@@ -17,6 +18,13 @@ export const games = [
     subtitleKey: 'catalog.ticTacToe.subtitle',
     status: 'available',
     entryPath: '/games/tic-tac-toe',
+  },
+  {
+    id: gameIds.hex,
+    title: 'Hex',
+    subtitleKey: 'catalog.hex.subtitle',
+    status: 'available',
+    entryPath: '/games/hex',
   },
 ];
 

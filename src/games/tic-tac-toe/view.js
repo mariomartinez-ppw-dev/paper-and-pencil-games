@@ -1,7 +1,7 @@
 import { rankedTicTacToePlayers, ticTacToePlayerStats } from '../../state/app-store.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
-import { renderColorSelector, renderResultDialog } from '../../game/shared-view.js';
+import { renderPlayerPanel, renderResultDialog } from '../../game/shared-view.js';
 import { renderPaperDetails } from '../../screens/menu.js';
 
 const playerBorderPath =
@@ -35,27 +35,24 @@ function renderGrid() {
 
 function renderPanel(game, session, index, openColorSelectors, showResultControl = false) {
   const player = game.players[index];
-  const playerName = escapeHtml(displayPlayerName(player));
   const active = !game.done && game.turn === index;
   const status = t(game.done ? 'ticTacToe.finalScore' : active ? 'game.yourTurn' : 'game.waiting');
   const resultControl = showResultControl
     ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
     : `<small>${status}</small>`;
-  const style = active ? ` style="${activeBorderStyle(player.color)}"` : '';
-  const selectorOpen = !game.done && openColorSelectors.has(index);
-  const colorControl = game.done
-    ? `<span class="chip" style="background:${player.color}" aria-hidden="true"></span>`
-    : `<button class="color-trigger" data-action="toggle-tic-tac-toe-color" data-i="${index}" aria-label="${t('game.changeColor', { player: playerName })}" aria-expanded="${selectorOpen}" aria-controls="ttt-color-selector-${index}"><span class="chip" style="background:${player.color}" aria-hidden="true"></span></button>`;
-  const selector = selectorOpen
-    ? renderColorSelector({
-        game,
-        index,
-        id: `ttt-color-selector-${index}`,
-        toggleAction: 'toggle-tic-tac-toe-color',
-        colorDataAttribute: 'data-ttt-game-color',
-      })
-    : '';
-  return `<div class="player ttt-player ${index ? 'top' : 'bottom'} ${active ? 'active' : ''} ${selectorOpen ? 'color-open' : ''}"${style}><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span><strong class="ttt-player-mark" aria-label="${t('ticTacToe.symbol', { symbol: markFor(game, index) })}">${markFor(game, index)}</strong></div>${resultControl}</div><span class="ttt-score" aria-label="${plural('players.wins', sessionWins(session, player))}"><strong>${formatNumber(sessionWins(session, player))}</strong><small>${t('ticTacToe.winsLabel')}</small></span>${selector}</div>`;
+  return renderPlayerPanel({
+    game,
+    index,
+    openColorSelectors,
+    toggleAction: 'toggle-tic-tac-toe-color',
+    colorDataAttribute: 'data-ttt-game-color',
+    selectorId: `ttt-color-selector-${index}`,
+    statusHtml: resultControl,
+    nameExtraHtml: `<strong class="ttt-player-mark" aria-label="${t('ticTacToe.symbol', { symbol: markFor(game, index) })}">${markFor(game, index)}</strong>`,
+    trailingHtml: `<span class="ttt-score" aria-label="${plural('players.wins', sessionWins(session, player))}"><strong>${formatNumber(sessionWins(session, player))}</strong><small>${t('ticTacToe.winsLabel')}</small></span>`,
+    className: 'ttt-player',
+    activeStyle: active ? activeBorderStyle(player.color) : '',
+  });
 }
 
 function winningLine(game) {
