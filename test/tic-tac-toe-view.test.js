@@ -52,6 +52,10 @@ test('renders the winning line and mirrored result actions after a win', () => {
   const html = renderTicTacToeGame(game, session, true);
 
   assert.match(html, /ttt-winning-line/);
+  assert.doesNotMatch(html, /class="result-player"/);
+  assert.match(html, /Session wins[\s\S]*3/);
+  assert.match(html, /Session draws[\s\S]*1/);
+  assert.equal((html.match(/>Menu</g) ?? []).length, 2);
   assert.equal((html.match(/data-action="tic-tac-toe-rematch"/g) ?? []).length, 2);
   assert.equal((html.match(/data-action="view-final-board"/g) ?? []).length, 2);
   assert.equal((html.match(/class="ttt-cell"[^>]* disabled/g) ?? []).length, 9);

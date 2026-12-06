@@ -1,6 +1,6 @@
-import { colorNames, palette } from '../constants.js';
 import { displayPlayerInitials, displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
+import { renderColorSelector, renderResultDialog } from './shared-view.js';
 
 const playerBorderPath =
   'M15.5 2h16.7c5 .2 12.7 1 19.1.7 4.3.5 8.6-.3 13 .3 6.1 0 12.3-1 18.4-.7 5.9.4 10.1.5 17.6.4 7.4-.5 10.7 0 10.2 7.3q-.3 9-.1 16c0 8.7 1.3 25-.6 27.6-3 3.8-10 1-14.3 1.2-4-.2-9.6 1-13.5 0-5-.7-8.3.7-13.2.3-5 0-9.7-.8-14.5.3a64 64 0 0 1-19.2-.5c-5.9-.9-10 0-15.9-.1-4.7 0-15 1.8-16.6 0S2.2 43 2.2 39.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4 0-10.2C4.7.5 11.6 2.5 15.5 2';
@@ -86,21 +86,6 @@ function renderBoard(game) {
   return `<svg class="board" viewBox="0 0 ${end + margin} ${end + margin}" aria-label="${t(game.done ? 'game.finalBoard' : 'game.board')}">${svg}</svg>`;
 }
 
-function renderColorSelector(game, index) {
-  const player = game.players[index];
-  const opponentColor = game.players[1 - index].color.toLowerCase();
-  const swatches = palette
-    .filter((color) => color.toLowerCase() !== opponentColor)
-    .map((color) => {
-      const colorIndex = palette.indexOf(color);
-      const selected = player.color.toLowerCase() === color.toLowerCase();
-      return `<button class="color-option" style="background:${color};color:${contrast(color)}" aria-label="${t(`color.${colorNames[colorIndex]}`)}" aria-pressed="${selected}" data-game-color="${color}" data-i="${index}">${selected ? '✓' : ''}</button>`;
-    })
-    .join('');
-
-  return `<div id="color-selector-${index}" class="floating-window color-selector" role="dialog" aria-label="${t('game.chooseColor')}"><div class="color-selector-header"><p>${t('game.chooseColor')}</p><button class="color-selector-close" data-action="toggle-color" data-i="${index}" aria-label="${t('game.closeColor')}">×</button></div><div class="color-options">${swatches}</div></div>`;
-}
-
 function renderPanel(game, index, openColorSelectors, showResultControl = false) {
   const player = game.players[index];
   const playerName = escapeHtml(displayPlayerName(player));
@@ -116,7 +101,16 @@ function renderPanel(game, index, openColorSelectors, showResultControl = false)
   const resultControl = showResultControl
     ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
     : `<small>${status}</small>`;
-  return `<div class="player ${index ? 'top' : 'bottom'} ${active} ${selectorOpen ? 'color-open' : ''}"${activeStyle}><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span></div>${resultControl}</div><span class="score">${formatNumber(game.scores[index])}</span>${selectorOpen ? renderColorSelector(game, index) : ''}</div>`;
+  const selector = selectorOpen
+    ? renderColorSelector({
+        game,
+        index,
+        id: `color-selector-${index}`,
+        toggleAction: 'toggle-color',
+        colorDataAttribute: 'data-game-color',
+      })
+    : '';
+  return `<div class="player ${index ? 'top' : 'bottom'} ${active} ${selectorOpen ? 'color-open' : ''}"${activeStyle}><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span></div>${resultControl}</div><span class="score">${formatNumber(game.scores[index])}</span>${selector}</div>`;
 }
 
 export function renderGameOptions(settings, hasMoves = false) {
@@ -154,15 +148,28 @@ export function renderGame(
 }
 
 export function renderGameOver(game) {
-  const faces = [1, 0]
-    .map((index) => {
-      const playerName = escapeHtml(displayPlayerName(game.players[index]));
-      const opponentName = escapeHtml(displayPlayerName(game.players[1 - index]));
-      const score = game.scores[index];
-      const opponentScore = game.scores[1 - index];
-      const resultKey = score === opponentScore ? 'draw' : score > opponentScore ? 'win' : 'loss';
-      return `<section class="result-face ${index ? 'top' : 'bottom'}" data-result-side="${index}" aria-labelledby="game-result-title-${index}"><p class="result-player"><span class="chip" style="background:${game.players[index].color}" aria-hidden="true"></span>${playerName}</p><h2 id="game-result-title-${index}" class="result">${t(`game.result.${resultKey}`)}</h2><dl class="result-scores"><div><dt>${t('game.yourScore')}</dt><dd>${formatNumber(score)}</dd></div><div><dt>${t('game.rivalScore', { player: opponentName })}</dt><dd>${formatNumber(opponentScore)}</dd></div></dl><div class="game-result-actions"><button data-action="view-final-board" data-result-action data-i="${index}">${t('game.viewFinalBoard')}</button><button data-action="rematch" data-result-action data-i="${index}">${t('game.rematch')}</button><button data-action="menu" data-result-action data-i="${index}">${t('game.menu')}</button></div></section>`;
-    })
-    .join('');
-  return `<div class="game game-over">${renderPanel(game, 1, new Set(), true)}<div class="boardwrap">${renderBoard(game)}</div>${renderPanel(game, 0, new Set(), true)}<dialog id="game-result" class="floating-window game-result" aria-label="${t('game.over')}" tabindex="-1"><div class="game-result-layout">${faces}</div></dialog></div>`;
+  const faces = [1, 0].map((index) => {
+    const opponentName = escapeHtml(displayPlayerName(game.players[1 - index]));
+    const score = game.scores[index];
+    const opponentScore = game.scores[1 - index];
+    const resultKey = score === opponentScore ? 'draw' : score > opponentScore ? 'win' : 'loss';
+    return {
+      index,
+      resultKey,
+      dataAttribute: ` data-result-side="${index}"`,
+      scores: [
+        { label: t('game.yourScore'), value: formatNumber(score) },
+        {
+          label: t('game.rivalScore', { player: opponentName }),
+          value: formatNumber(opponentScore),
+        },
+      ],
+      actions: [
+        { action: 'view-final-board', label: t('game.viewFinalBoard') },
+        { action: 'rematch', label: t('game.rematch') },
+        { action: 'menu', label: t('common.menu') },
+      ],
+    };
+  });
+  return `<div class="game game-over">${renderPanel(game, 1, new Set(), true)}<div class="boardwrap">${renderBoard(game)}</div>${renderPanel(game, 0, new Set(), true)}${renderResultDialog(faces)}</div>`;
 }

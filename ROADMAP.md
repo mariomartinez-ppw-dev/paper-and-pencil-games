@@ -172,34 +172,41 @@ participant can complete those four tasks without outside help.
 
 ### 5. Improve the end-of-game experience
 
-**Status:** Reflected shared-device results implemented and validated on December 4, 2026.
+**Status:** Shared results refined and visually validated on December 5, 2026.
 
-**Implemented behavior:** After the final capture message, the completed board remains visible on the
-result route with both player panels and final scores in their shared-device orientations. A single
-paper modal presents one result card toward each player. Each card says whether that player won, lost,
-or drew, shows their score and their rival's score, and provides **View final board**, **Rematch**, and
-**Main menu** from their own side. In portrait, the first action spans each card and the other two sit
-beside each other to keep the controls compact. In short landscape, the cards sit in opposite halves,
-turn toward their respective sides, and stack their actions to fit the available height. Viewing the
-board leaves a compact **Show result** control in each player panel so the post-match actions remain
-available from either side.
+**Implemented behavior:** Dots & Boxes and Tic-Tac-Toe now use the same result-dialog renderer and
+the same in-game color-selector renderer, while supplying game-specific scores and actions. The
+completed board remains visible with both player panels and compact **Show result** controls. Each
+player receives a separate paper result card oriented toward their side, with a win, loss, or draw
+message and **View final board**, **Rematch**, and **Menu** actions. Repeated player identity, ink, and
+symbol details were removed from the cards because that context remains visible in the player panels.
+
+Dots & Boxes presents the final scores. Tic-Tac-Toe presents session wins and session draws without
+repeating counts inside the labels. The cards are smaller than the previous modal and sit close to
+their respective player sections while leaving a central strip of the final board visible. Portrait
+and short-landscape layouts preserve clear space between the two cards and avoid covering player
+names or scores.
+
+After the final move, the unobscured board remains visible for one second. Both cards are then dealt
+simultaneously from below each player's perspective: the lower card moves up from the bottom edge and
+the upper card moves down from the top edge. They settle with independent random inclinations between
+0.8° and 2°, always in opposite directions. Reduced-motion preferences still remove the animation.
+The reveal timer is cancelled when a new game or rematch starts and verifies the identity of the game
+that scheduled it, preventing a stale callback from redirecting a later match.
 
 The duplicated controls share one result state, and the first activation wins if both players act at
-once. The completed board is read-only, including when restored after refresh. Pressing `Escape`
-reveals the board and moves focus to the compact control for the active side. Reopening the result
-focuses that side's **View final board** action. The short result animation respects the existing
-reduced-motion rule.
+once. The completed board is read-only, including after refresh. Pressing `Escape` reveals the board
+and restores focus to the compact control for the active side. Reopening the result focuses that
+side's **View final board** action.
 
-**Validation completed:** Rendered output has regression coverage for the preserved final board,
-escaped player names, complementary win/loss and draw messages, localized scores, duplicated result
-actions, and the absence of active edge and game-option controls. The complete Node test suite,
-ESLint, Prettier check, and production build pass. Playwright inspection covered both board sizes,
-English and Spanish, light and dark themes, 360 × 740 and 402 × 864 portrait, 740 × 360 short
-landscape with the final per-player action layout, and 1280 × 800 desktop layouts. Browser checks also
-covered `Escape`, focus restoration,
-keyboard rematch, menu navigation from the opposite face, first-action precedence, reduced motion,
-and browser console errors. Permanent automated browser coverage remains part of the **Add Playwright
-end-to-end testing** follow-up.
+**Validation completed:** Rendered-output regression coverage verifies the preserved final board,
+escaped player names, complementary win/loss and draw messages, localized game-specific scores,
+duplicated actions, opposite card inclinations, and the absence of active board and game-option
+controls. The complete 63-test suite, ESLint, Prettier check, and production build pass. Playwright
+inspection covered portrait and short-landscape positioning, simultaneous opposite-edge entry,
+random tilt bounds, spacing from both player panels, keyboard-accessible actions, and final-board
+inspection. Permanent automated browser coverage remains part of the **Add Playwright end-to-end
+testing** follow-up.
 
 ## Further product ideas
 

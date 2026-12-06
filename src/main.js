@@ -44,6 +44,7 @@ const audio = createAudioService(store.settings);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lastMoveDelay = 5000;
 const lastMoveInterval = 5000;
+const resultRevealDelay = 1000;
 let draft = (dotsStore.draft ?? dotsStore.last).map((player) => ({ ...player }));
 let game = hydrateGame(dotsStore.active);
 let ticTacToeDraft = (ticTacToeStore.draft ?? ticTacToeStore.last).map((player) => ({
@@ -62,6 +63,11 @@ const openTicTacToeColorSelectors = new Set();
 
 function save() {
   saveStore(store);
+}
+
+function clearFinishTimer() {
+  clearTimeout(finishTimer);
+  finishTimer = undefined;
 }
 
 function applyLanguage() {
@@ -411,6 +417,7 @@ function showRestartConfirmation(dialog) {
 }
 
 function startGame(size) {
+  clearFinishTimer();
   draft[0] = registerPlayer(draft[0], 0);
   draft[1] = registerPlayer(draft[1], 1);
   dotsStore.last = draft.map((player) => ({ ...player }));
@@ -425,6 +432,7 @@ function startGame(size) {
 }
 
 function startTicTacToeGame() {
+  clearFinishTimer();
   openTicTacToeColorSelectors.clear();
   ticTacToeDraft[0] = registerPlayer(ticTacToeDraft[0], 0, ticTacToeDraft);
   ticTacToeDraft[1] = registerPlayer(ticTacToeDraft[1], 1, ticTacToeDraft);
@@ -460,11 +468,13 @@ function move(edge) {
     dotsStore.completed = game;
     dotsStore.active = null;
     save();
-    clearTimeout(finishTimer);
-    finishTimer = setTimeout(
-      () => navigate('/games/dots-and-boxes/game-over'),
-      message ? 1250 : 450,
-    );
+    clearFinishTimer();
+    const completedGame = game;
+    finishTimer = setTimeout(() => {
+      if (routeFromHash(location.hash).name === 'game' && dotsStore.completed === completedGame) {
+        navigate('/games/dots-and-boxes/game-over');
+      }
+    }, resultRevealDelay);
   }
 }
 
@@ -503,8 +513,16 @@ function moveTicTacToe(cell) {
   ticTacToeStore.active = null;
   save();
   show(renderTicTacToeGame(ticTacToeGame, session, false, openTicTacToeColorSelectors));
-  clearTimeout(finishTimer);
-  finishTimer = setTimeout(() => navigate('/games/tic-tac-toe/game-over'), 500);
+  clearFinishTimer();
+  const completedGame = ticTacToeGame;
+  finishTimer = setTimeout(() => {
+    if (
+      routeFromHash(location.hash).name === 'tic-tac-toe-game' &&
+      ticTacToeStore.completed === completedGame
+    ) {
+      navigate('/games/tic-tac-toe/game-over');
+    }
+  }, resultRevealDelay);
 }
 
 function exportData() {
@@ -739,6 +757,7 @@ app.addEventListener('click', (event) => {
       navigate('/games/dots-and-boxes/play');
       break;
     case 'rematch': {
+      clearFinishTimer();
       const previous = game ?? hydrateGame(dotsStore.completed);
       game = new Game(previous.n, previous.players);
       game.turn = game.first = 1 - previous.first;
@@ -760,6 +779,7 @@ app.addEventListener('click', (event) => {
       navigate('/games/tic-tac-toe/play');
       break;
     case 'tic-tac-toe-rematch': {
+      clearFinishTimer();
       const previous = ticTacToeGame ?? hydrateTicTacToeGame(ticTacToeStore.completed);
       ticTacToeGame = new TicTacToeGame(previous.players);
       ticTacToeGame.xPlayer = 1 - previous.xPlayer;

@@ -411,7 +411,7 @@ small,
 }
 .setup input {
   width: 100%;
-  background: transparent;
+  background-color: color-mix(in srgb, var(--paper) 1%, transparent);
   border: 0;
   border-bottom: 2px solid var(--ink);
   padding: 12px;
@@ -1086,8 +1086,13 @@ small,
 }
 .game-result {
   width: min(calc(100% - 32px), 440px);
+  height: calc(100dvh - 32px);
   max-height: calc(100dvh - 32px);
-  padding: 12px;
+  padding: clamp(105px, 16dvh, 140px) 12px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
   overflow: auto;
   animation: result-in 0.22s ease-out;
 }
@@ -1097,12 +1102,19 @@ small,
 .game-result-layout {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  justify-content: space-between;
+  min-height: 100%;
+  gap: 18px;
 }
 .result-face {
+  --result-rotation: 0deg;
+  --result-entry-y: 45dvh;
+  --result-settle-y: -7px;
   display: grid;
-  gap: 6px;
-  padding: 14px 12px;
+  align-self: center;
+  width: 92%;
+  gap: 4px;
+  padding: 10px;
   border: 1px dashed color-mix(in srgb, var(--ink) 35%, transparent);
   border-radius: 4px;
   background-color: var(--paper);
@@ -1110,19 +1122,18 @@ small,
     linear-gradient(90deg, var(--margin) 1px, transparent 1px),
     repeating-linear-gradient(0deg, transparent 0 23px, var(--grid) 23px 24px),
     repeating-linear-gradient(90deg, transparent 0 23px, var(--grid) 23px 24px);
-  box-shadow: 0 3px 8px color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow:
+    0 8px 16px color-mix(in srgb, var(--ink) 18%, transparent),
+    1px 2px 2px color-mix(in srgb, var(--paper-shadow) 22%, transparent);
   text-align: center;
+  transform: rotate(calc(var(--result-rotation) + var(--result-tilt)));
+  animation: result-card-deal 0.58s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+  animation-delay: 0.08s;
 }
 .result-face.top {
-  transform: rotate(180deg);
-}
-.result-player {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 0;
-  font-weight: bold;
+  --result-rotation: 180deg;
+  --result-entry-y: -45dvh;
+  --result-settle-y: 7px;
 }
 .result-face .result {
   margin: 0;
@@ -1149,19 +1160,39 @@ small,
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 5px;
 }
 .game-result-actions button:first-child {
   grid-column: 1 / -1;
 }
+.game-result-actions button {
+  min-height: 40px;
+  padding-block: 2px;
+}
 @keyframes result-in {
   from {
     opacity: 0;
-    transform: translateY(18px) rotate(-1deg);
+    transform: translateY(18px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) rotate(0);
+    transform: translateY(0);
+  }
+}
+@keyframes result-card-deal {
+  from {
+    opacity: 0;
+    transform: translateY(var(--result-entry-y))
+      rotate(calc(var(--result-rotation) + var(--result-tilt)));
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(var(--result-settle-y))
+      rotate(calc(var(--result-rotation) + var(--result-tilt)));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(calc(var(--result-rotation) + var(--result-tilt)));
   }
 }
 .game-options {
@@ -1277,9 +1308,10 @@ small,
     flex-direction: column;
   }
   .game-result {
-    width: min(calc(100% - 32px), 720px);
+    width: min(calc(100% - 24px), 1100px);
     height: calc(100dvh - 24px);
     max-height: none;
+    padding: 12px clamp(72px, 9vw, 140px);
     overflow: hidden;
   }
   .game-result-layout {
@@ -1287,12 +1319,12 @@ small,
     grid-template-columns: 1fr 1fr;
     align-items: center;
     min-height: 100%;
-    gap: 4px;
+    gap: 52px;
   }
   .result-face {
-    width: min(42dvh, 230px);
+    width: min(38dvh, 210px);
     justify-self: center;
-    padding: 6px 4px;
+    padding: 5px 4px;
   }
   .result-face.top {
     grid-column: 1;
@@ -1303,10 +1335,12 @@ small,
     grid-row: 1;
   }
   .result-face.top {
-    transform: rotate(90deg);
+    justify-self: end;
+    --result-rotation: 90deg;
   }
   .result-face.bottom {
-    transform: rotate(-90deg);
+    justify-self: start;
+    --result-rotation: -90deg;
   }
   .result-face .result {
     font-size: clamp(27px, 7vh, 36px);
@@ -1315,12 +1349,12 @@ small,
     font-size: 22px;
   }
   .game-result-actions {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 5px;
     margin-top: 5px;
   }
   .game-result-actions button:first-child {
-    grid-column: 1;
+    grid-column: 1 / -1;
   }
   .game-result-actions button {
     min-height: 36px;

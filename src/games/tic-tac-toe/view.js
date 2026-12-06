@@ -1,7 +1,7 @@
 import { rankedTicTacToePlayers, ticTacToePlayerStats } from '../../state/app-store.js';
-import { colorNames, palette } from '../../constants.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
-import { contrast, escapeHtml } from '../../utils.js';
+import { escapeHtml } from '../../utils.js';
+import { renderColorSelector, renderResultDialog } from '../../game/shared-view.js';
 import { renderPaperDetails } from '../../screens/menu.js';
 
 const playerBorderPath =
@@ -33,21 +33,6 @@ function renderGrid() {
   return '<svg class="ttt-grid" viewBox="0 0 300 300" aria-hidden="true"><path d="M100 7C102 69 98 129 100 191C102 230 98 267 100 293"/><path d="M200 7C198 65 202 130 200 190C198 231 202 268 200 293"/><path d="M7 100C68 98 130 102 191 100C232 98 267 102 293 100"/><path d="M7 200C66 202 130 198 190 200C231 202 267 198 293 200"/></svg>';
 }
 
-function renderColorSelector(game, index) {
-  const player = game.players[index];
-  const opponentColor = game.players[1 - index].color.toLowerCase();
-  const swatches = palette
-    .filter((color) => color.toLowerCase() !== opponentColor)
-    .map((color) => {
-      const colorIndex = palette.indexOf(color);
-      const selected = player.color.toLowerCase() === color.toLowerCase();
-      return `<button class="color-option" style="background:${color};color:${contrast(color)}" aria-label="${t(`color.${colorNames[colorIndex]}`)}" aria-pressed="${selected}" data-ttt-game-color="${color}" data-i="${index}">${selected ? '✓' : ''}</button>`;
-    })
-    .join('');
-
-  return `<div id="ttt-color-selector-${index}" class="floating-window color-selector" role="dialog" aria-label="${t('game.chooseColor')}"><div class="color-selector-header"><p>${t('game.chooseColor')}</p><button class="color-selector-close" data-action="toggle-tic-tac-toe-color" data-i="${index}" aria-label="${t('game.closeColor')}">×</button></div><div class="color-options">${swatches}</div></div>`;
-}
-
 function renderPanel(game, session, index, openColorSelectors, showResultControl = false) {
   const player = game.players[index];
   const playerName = escapeHtml(displayPlayerName(player));
@@ -61,7 +46,16 @@ function renderPanel(game, session, index, openColorSelectors, showResultControl
   const colorControl = game.done
     ? `<span class="chip" style="background:${player.color}" aria-hidden="true"></span>`
     : `<button class="color-trigger" data-action="toggle-tic-tac-toe-color" data-i="${index}" aria-label="${t('game.changeColor', { player: playerName })}" aria-expanded="${selectorOpen}" aria-controls="ttt-color-selector-${index}"><span class="chip" style="background:${player.color}" aria-hidden="true"></span></button>`;
-  return `<div class="player ttt-player ${index ? 'top' : 'bottom'} ${active ? 'active' : ''} ${selectorOpen ? 'color-open' : ''}"${style}><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span><strong class="ttt-player-mark" aria-label="${t('ticTacToe.symbol', { symbol: markFor(game, index) })}">${markFor(game, index)}</strong></div>${resultControl}</div><span class="ttt-score" aria-label="${plural('players.wins', sessionWins(session, player))}"><strong>${formatNumber(sessionWins(session, player))}</strong><small>${t('ticTacToe.winsLabel')}</small></span>${selectorOpen ? renderColorSelector(game, index) : ''}</div>`;
+  const selector = selectorOpen
+    ? renderColorSelector({
+        game,
+        index,
+        id: `ttt-color-selector-${index}`,
+        toggleAction: 'toggle-tic-tac-toe-color',
+        colorDataAttribute: 'data-ttt-game-color',
+      })
+    : '';
+  return `<div class="player ttt-player ${index ? 'top' : 'bottom'} ${active ? 'active' : ''} ${selectorOpen ? 'color-open' : ''}"${style}><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span><strong class="ttt-player-mark" aria-label="${t('ticTacToe.symbol', { symbol: markFor(game, index) })}">${markFor(game, index)}</strong></div>${resultControl}</div><span class="ttt-score" aria-label="${plural('players.wins', sessionWins(session, player))}"><strong>${formatNumber(sessionWins(session, player))}</strong><small>${t('ticTacToe.winsLabel')}</small></span>${selector}</div>`;
 }
 
 function winningLine(game) {
@@ -99,14 +93,24 @@ function renderBoard(game) {
 }
 
 function renderResult(game, session) {
-  const faces = [1, 0]
-    .map((index) => {
-      const player = game.players[index];
-      const result = game.winner === null ? 'draw' : game.winner === index ? 'win' : 'loss';
-      return `<section class="result-face ${index ? 'top' : 'bottom'}" aria-labelledby="game-result-title-${index}"><p class="result-player"><span class="chip" style="background:${player.color}" aria-hidden="true"></span>${escapeHtml(displayPlayerName(player))} · ${markFor(game, index)}</p><h2 id="game-result-title-${index}" class="result">${t(`game.result.${result}`)}</h2><dl class="result-scores"><div><dt>${t('ticTacToe.sessionWins')}</dt><dd>${formatNumber(sessionWins(session, player))}</dd></div><div><dt>${plural('players.draws', session.draws ?? 0)}</dt><dd>${formatNumber(session.draws ?? 0)}</dd></div></dl><div class="game-result-actions"><button data-action="view-final-board" data-result-action data-i="${index}">${t('game.viewFinalBoard')}</button><button data-action="tic-tac-toe-rematch" data-result-action data-i="${index}">${t('game.rematch')}</button><button data-action="tic-tac-toe-menu" data-result-action data-i="${index}">${t('ticTacToe.menu')}</button></div></section>`;
-    })
-    .join('');
-  return `<dialog id="game-result" class="floating-window game-result" aria-label="${t('game.over')}" tabindex="-1"><div class="game-result-layout">${faces}</div></dialog>`;
+  const faces = [1, 0].map((index) => {
+    const player = game.players[index];
+    const result = game.winner === null ? 'draw' : game.winner === index ? 'win' : 'loss';
+    return {
+      index,
+      resultKey: result,
+      scores: [
+        { label: t('ticTacToe.sessionWins'), value: formatNumber(sessionWins(session, player)) },
+        { label: t('ticTacToe.sessionDraws'), value: formatNumber(session.draws ?? 0) },
+      ],
+      actions: [
+        { action: 'view-final-board', label: t('game.viewFinalBoard') },
+        { action: 'tic-tac-toe-rematch', label: t('game.rematch') },
+        { action: 'tic-tac-toe-menu', label: t('common.menu') },
+      ],
+    };
+  });
+  return renderResultDialog(faces);
 }
 
 export function renderTicTacToeGame(

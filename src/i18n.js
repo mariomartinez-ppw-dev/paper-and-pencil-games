@@ -1,6 +1,7 @@
 const catalogs = {
   en: {
     'common.back': 'Back',
+    'common.menu': 'Menu',
     'common.on': 'On',
     'common.off': 'Off',
     'common.player': 'Player {number}',
@@ -24,6 +25,7 @@ const catalogs = {
     'ticTacToe.sessionDrawScore': 'Session · Draws: {count}',
     'ticTacToe.winsLabel': 'Wins',
     'ticTacToe.sessionWins': 'Session wins',
+    'ticTacToe.sessionDraws': 'Session draws',
     'ticTacToe.finalScore': 'Session score',
     'ticTacToe.rules.title': 'How to Play',
     'ticTacToe.rules.tagline': 'Take turns and make three in a row!',
@@ -158,6 +160,7 @@ const catalogs = {
   },
   es: {
     'common.back': 'Atrás',
+    'common.menu': 'Menú',
     'common.on': 'Activado',
     'common.off': 'Desactivado',
     'common.player': 'Jugador {number}',
@@ -181,6 +184,7 @@ const catalogs = {
     'ticTacToe.sessionDrawScore': 'Sesión · Empates: {count}',
     'ticTacToe.winsLabel': 'Victorias',
     'ticTacToe.sessionWins': 'Victorias de la sesión',
+    'ticTacToe.sessionDraws': 'Empates de la sesión',
     'ticTacToe.finalScore': 'Marcador de la sesión',
     'ticTacToe.rules.title': 'Cómo jugar',
     'ticTacToe.rules.tagline': '¡Túrnense y formen tres en línea!',
