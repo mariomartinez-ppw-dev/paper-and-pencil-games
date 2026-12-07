@@ -221,25 +221,15 @@ small,
   line-height: 1.2;
   transform: rotate(3deg);
 }
-.game-status.active {
-  color: var(--ink);
-}
 .catalog-links {
   display: flex;
   gap: 10px;
   width: min(100%, 460px);
-  margin-top: 10px;
+  margin-top: auto;
+  padding-top: 18px;
 }
 .catalog-links button {
   flex: 1;
-  border: none;
-  border-image: none;
-  background: none;
-  color: var(--note);
-  font-size: 15px;
-  text-decoration: underline;
-  text-decoration-style: dashed;
-  text-underline-offset: 5px;
 }
 .paper-details {
   position: absolute;

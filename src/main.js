@@ -285,13 +285,7 @@ function renderRoute() {
       show(renderWelcome(store.settings));
       break;
     case 'catalog':
-      show(
-        renderCatalog({
-          [gameIds.dotsAndBoxes]: Boolean(dotsStore.active),
-          [gameIds.ticTacToe]: Boolean(ticTacToeStore.active),
-          [gameIds.hex]: Boolean(hexStore.active),
-        }),
-      );
+      show(renderCatalog());
       break;
     case 'menu':
       show(renderMenu(Boolean(dotsStore.active)));
