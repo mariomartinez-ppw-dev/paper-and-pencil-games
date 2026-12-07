@@ -182,15 +182,20 @@ export function renderHexPlayerDetails(store, id) {
 }
 
 function ruleDiagram(kind) {
-  const stones =
-    kind === 'place'
-      ? '<i></i>'
-      : kind === 'connect'
-        ? '<i></i><i></i><i></i>'
-        : kind === 'path'
-          ? '<i></i><i></i><i></i><i></i>'
-          : '<i></i><b>⇄</b>';
-  return `<div class="hex-rule-diagram ${kind}" aria-hidden="true">${stones}</div>`;
+  const stone = (cx, cy, color) =>
+    `<polygon class="hex-rule-stone ${color}" points="${path(hexPoints(cx, cy, 20))}"/>`;
+  const diagrams = {
+    place: stone(65, 55, 'red'),
+    connect: [stone(30, 28, 'blue'), stone(47.3, 58, 'blue'), stone(81.9, 58, 'blue')].join(''),
+    path: [
+      stone(22, 20, 'red'),
+      stone(39.3, 50, 'red'),
+      stone(73.9, 50, 'red'),
+      stone(91.2, 80, 'red'),
+    ].join(''),
+    swap: `${stone(32, 55, 'red')}<path class="hex-rule-swap-arrow" d="M55 48H77M70 41l7 7-7 7M75 62H53M60 55l-7 7 7 7"/>${stone(98, 55, 'blue')}`,
+  };
+  return `<svg class="hex-rule-diagram ${kind}" viewBox="0 0 130 110" aria-hidden="true" focusable="false">${diagrams[kind]}</svg>`;
 }
 
 export function renderHexRules() {

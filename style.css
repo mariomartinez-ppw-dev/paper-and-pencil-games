@@ -716,34 +716,28 @@ small,
   }
 }
 .hex-rule-diagram {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  min-width: 120px;
-  min-height: 88px;
-  transform: skewX(-20deg);
-}
-.hex-rule-diagram i {
   display: block;
-  width: 38px;
-  height: 34px;
-  margin-inline: -1px;
-  background: var(--rules-player-one, #1d2b53);
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  width: 100%;
+  max-width: 130px;
+  overflow: visible;
 }
-.hex-rule-diagram i:nth-child(even) {
-  transform: translateY(32px);
+.hex-rule-stone {
+  stroke: var(--ink);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
 }
-.hex-rule-diagram b {
-  margin-left: 8px;
-  color: var(--note);
-  font-size: 34px;
-  transform: skewX(20deg);
+.hex-rule-stone.red {
+  fill: #ff004d;
 }
-.hex-rule-diagram.swap i {
-  background: var(--rules-player-two, #ff004d);
+.hex-rule-stone.blue {
+  fill: #29adff;
+}
+.hex-rule-swap-arrow {
+  fill: none;
+  stroke: var(--note);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
 }
 .hex-game .result-scores:empty {
   display: none;
