@@ -862,6 +862,7 @@ small,
 .ttt-rules-board {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
   width: 104px;
   aspect-ratio: 1;
 }
@@ -869,10 +870,16 @@ small,
   display: grid;
   margin: 0;
   place-items: center;
-  border: 1px solid var(--edge);
+  border: 0;
   color: var(--rules-player-two, #ff004d);
   font-size: 22px;
   font-style: normal;
+}
+.ttt-rules-board > :not(:nth-child(3n)) {
+  border-right: 2px solid var(--edge);
+}
+.ttt-rules-board > :nth-child(-n + 6) {
+  border-bottom: 2px solid var(--edge);
 }
 .ttt-rules-board > b {
   color: var(--rules-player-one, #1d2b53);
@@ -1039,6 +1046,14 @@ small,
 }
 .rules-page {
   gap: 18px;
+}
+.tic-tac-toe-rules-page {
+  width: min(calc(100vw - 44px), 900px);
+  align-self: center;
+}
+.tic-tac-toe-rules-page > button {
+  width: min(100%, 540px);
+  margin-inline: auto;
 }
 .rules-page header {
   text-align: center;
