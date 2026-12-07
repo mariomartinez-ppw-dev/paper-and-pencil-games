@@ -75,7 +75,7 @@ const viteLog = await open(viteLogPath, 'w');
 let vite;
 
 try {
-  await run('bash', [cli, 'install-browser', 'chromium', '--only-shell']);
+  await run('bash', [cli, 'install-browser', 'chromium', '--no-shell']);
 
   const qaServer = await inspectQaServer();
   if (qaServer === 'compatible') {
@@ -123,6 +123,7 @@ try {
 } catch (error) {
   const existingLog = await readFile(cliLogPath, 'utf8').catch(() => '');
   await writeFile(cliLogPath, `${existingLog}${error.stack ?? error}\n`, 'utf8');
+  console.error(error.stack ?? error);
   console.error(`Hex browser QA failed. See ${cliLogPath}`);
   process.exitCode = 1;
 } finally {
