@@ -154,6 +154,7 @@ export const hexFixtures = {
   desktop7: store({ language: 'en', theme: 'light', active: active7 }),
   mobile9: store({ language: 'es', theme: 'dark', active: active9 }),
   swapPending: store({ language: 'en', theme: 'light', active: swapPending }),
+  swapPendingDark: store({ language: 'en', theme: 'dark', active: swapPending }),
   completed: store({
     language: 'en',
     theme: 'light',

@@ -107,11 +107,14 @@ export function renderHexBoard(game) {
       const stone = player
         ? `<circle class="hex-stone" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(radius * 0.61).toFixed(1)}" fill="${player.color}"/>`
         : '';
+      const swapIndicator = swappable
+        ? `<g class="hex-swap-indicator" aria-hidden="true" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})"><circle r="10"/><path d="M-6-3H5M2-6L5-3 2 0M6 3H-5M-2 0L-5 3-2 6"/></g>`
+        : '';
       const polygon = `<polygon class="${classes}" points="${path(vertices[row][column])}" aria-label="${escapeHtml(label)}" ${interactive ? `tabindex="0" role="button" data-hex-cell="${cell}"` : ''}/>`;
       const winningStyle = winning.has(cell)
         ? ` style="--hex-winning-color:${player.color};--hex-winning-delay:${Math.abs(winning.get(cell) - winningOrigin) * 160}ms"`
         : '';
-      return `<g class="hex-space${winning.has(cell) ? ' winning-space' : ''}"${winningStyle}>${polygon}${stone}</g>`;
+      return `<g class="hex-space${winning.has(cell) ? ' winning-space' : ''}"${winningStyle}>${polygon}${stone}${swapIndicator}</g>`;
     })
     .join('');
   return `<svg class="hex-board${winning.size ? ' has-winning-path' : ''}" style="--hex-turn-color:${game.players[game.turn].color}" viewBox="0 0 ${width.toFixed(1)} ${height.toFixed(1)}" role="group" aria-label="${t(game.done ? 'game.finalBoard' : 'hex.board')}">${cells}${borders}</svg>`;

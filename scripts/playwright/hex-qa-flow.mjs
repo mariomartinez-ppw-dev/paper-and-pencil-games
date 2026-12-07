@@ -140,11 +140,13 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
       1,
       'first stone is directly swappable',
     );
+    await assertCount(page.locator('.hex-swap-indicator'), 1, 'first stone shows swap indicator');
     await page.reload();
     await page.getByRole('button', { name: "Take Alice's first stone and swap sides" }).waitFor();
     await screenshot('short-height-swap-pending');
     await page.getByRole('button', { name: "Take Alice's first stone and swap sides" }).click();
     await assertCount(page.locator('.hex-cell.swappable'), 0, 'swap option consumed');
+    await assertCount(page.locator('.hex-swap-indicator'), 0, 'swap removed the indicator');
     const swapped = (await readStore()).games.hex.active;
     assert(swapped.swap.decision === 'swap', 'swap decision persisted');
     assert(swapped.board[24] === 1, 'first stone transferred to second player');
@@ -159,17 +161,23 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     await loadFixture(fixtures.swapPending, '/games/hex/play', { width: 740, height: 360 });
     await page.locator('[data-hex-cell="0"]').click();
     await assertCount(page.locator('.hex-cell.occupied'), 2, 'empty-cell choice places a stone');
+    await assertCount(page.locator('.hex-swap-indicator'), 0, 'second move removed the indicator');
     const kept = (await readStore()).games.hex.active;
     assert(kept.swap.decision === 'keep', 'empty-cell choice kept the original sides');
     assert(kept.board[0] === 1, 'empty-cell choice placed the second player stone');
     assert(kept.sides[0] === 'horizontal' && kept.sides[1] === 'vertical', 'sides stayed put');
     assert(kept.turn === 0, 'turn passed after keeping sides');
 
+    await loadFixture(fixtures.swapPendingDark, '/games/hex/play', { width: 402, height: 864 });
+    assert((await page.locator('html').getAttribute('data-theme')) === 'dark', 'dark swap theme');
+    await assertCount(page.locator('.hex-swap-indicator'), 1, 'dark theme shows swap indicator');
+    await screenshot('mobile-dark-swap-pending');
+
     await loadFixture(fixtures.swapPending, '/games/hex/play', { width: 740, height: 360 });
     await page.getByRole('button', { name: "Take Alice's first stone and swap sides" }).focus();
     await page.keyboard.press('Enter');
     assert((await readStore()).games.hex.active.swap.decision === 'swap', 'keyboard swap works');
-    summary.push({ flow: 'short-height-direct-swap-or-play', assertions: 15 });
+    summary.push({ flow: 'short-height-direct-swap-or-play', assertions: 20 });
 
     await loadFixture(fixtures.completed, '/games/hex/game-over', { width: 1280, height: 800 });
     await page.locator('#game-result[open]').waitFor();

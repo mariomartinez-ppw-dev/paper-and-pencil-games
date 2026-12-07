@@ -38,6 +38,7 @@ test('makes the first stone directly swappable and highlights the winning path',
   let html = renderHexGame(game, { sound: true, ambient: false });
   assert.doesNotMatch(html, /class="hex-swap"|data-action="hex-(?:swap|keep)"/);
   assert.match(html, /class="hex-cell occupied last swappable"/);
+  assert.match(html, /class="hex-swap-indicator" aria-hidden="true"/);
   assert.match(html, /role="button" data-hex-cell="0"/);
   assert.equal((html.match(/data-hex-cell=/g) ?? []).length, 49);
 
@@ -48,6 +49,7 @@ test('makes the first stone directly swappable and highlights the winning path',
   game.winningPath = [0, 1, 2, 3, 4, 5, 6];
   game.lastMove = 3;
   html = renderHexBoard(game);
+  assert.doesNotMatch(html, /class="hex-swap-indicator"/);
   assert.equal((html.match(/class="hex-space winning-space"/g) ?? []).length, 7);
   assert.match(html, /class="hex-board has-winning-path"/);
   assert.match(html, /--hex-winning-delay:0ms/);

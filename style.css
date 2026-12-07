@@ -667,6 +667,21 @@ small,
   stroke: var(--hex-turn-color);
   transform: scale(1.08);
 }
+.hex-swap-indicator {
+  pointer-events: none;
+}
+.hex-swap-indicator circle {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.hex-swap-indicator path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
 .hex-space.winning-space:not(:has(.hex-cell.last)) .hex-stone {
   stroke: var(--hex-winning-color);
 }
