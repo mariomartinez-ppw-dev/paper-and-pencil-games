@@ -21,6 +21,19 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     assert(actual === expected, `${label}: expected ${expected}, received ${actual}`);
   }
 
+  async function waitForAnimationCount(selector, minimum) {
+    await page.waitForFunction(
+      ({ selector, minimum }) => {
+        const element = document.querySelector(selector);
+        return element?.getAnimations({ subtree: true }).length >= minimum;
+      },
+      { selector, minimum },
+    );
+    return page
+      .locator(selector)
+      .evaluate((element) => element.getAnimations({ subtree: true }).length);
+  }
+
   async function readStore() {
     return page.evaluate((key) => JSON.parse(localStorage.getItem(key)), storageKey);
   }
@@ -231,9 +244,7 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
         .evaluate((board) => board.classList.contains('trace-winning')),
       'final board replays the winning trace',
     );
-    const traceAnimations = await page
-      .locator('.hex-board')
-      .evaluate((board) => board.getAnimations({ subtree: true }).length);
+    const traceAnimations = await waitForAnimationCount('.hex-board', 7);
     assert(traceAnimations >= 7, 'winning trace animates each path cell');
     const traceDelays = await page
       .locator('.winning-space')
@@ -313,9 +324,7 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
       !(await page.locator('#game-result').evaluate((dialog) => dialog.open)),
       'final board is visible after closing reopened results',
     );
-    const replayedTraceAnimations = await page
-      .locator('.hex-board')
-      .evaluate((board) => board.getAnimations({ subtree: true }).length);
+    const replayedTraceAnimations = await waitForAnimationCount('.hex-board', 7);
     assert(
       replayedTraceAnimations >= 7,
       `each final-board request replays the winning trace (${replayedTraceAnimations} animations)`,
@@ -359,7 +368,10 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
         .evaluate((dialog) => dialog.open && dialog.classList.contains('result-dealing')),
       'mobile result reopens with both card entries',
     );
+    const completedBoard = await page.locator('.hex-board').elementHandle();
     await page.locator('[data-action="hex-rematch"][data-i="0"]').click();
+    await page.waitForURL((url) => url.hash === '#/games/hex/play');
+    await page.waitForFunction((board) => !board.isConnected, completedBoard);
     await page.locator('.hex-board').waitFor();
     await assertCount(page.locator('.hex-cell'), 49, 'rematch size');
     await assertCount(page.locator('.hex-cell.occupied'), 0, 'rematch empty board');
