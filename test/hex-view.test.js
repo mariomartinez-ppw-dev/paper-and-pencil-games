@@ -46,11 +46,12 @@ test('makes the first stone directly swappable and highlights the winning path',
   game.done = true;
   game.winner = 0;
   game.winningPath = [0, 1, 2, 3, 4, 5, 6];
+  game.lastMove = 3;
   html = renderHexBoard(game);
   assert.equal((html.match(/class="hex-space winning-space"/g) ?? []).length, 7);
   assert.match(html, /class="hex-board has-winning-path"/);
   assert.match(html, /--hex-winning-delay:0ms/);
-  assert.match(html, /--hex-winning-delay:1560ms/);
+  assert.equal((html.match(/--hex-winning-delay:480ms/g) ?? []).length, 2);
   assert.doesNotMatch(html, /data-hex-cell=/);
 });
 

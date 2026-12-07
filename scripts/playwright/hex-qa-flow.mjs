@@ -226,15 +226,15 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     const traceAnimations = await page
       .locator('.hex-board')
       .evaluate((board) => board.getAnimations({ subtree: true }).length);
-    assert(traceAnimations >= 14, 'winning trace animates cells and stones');
+    assert(traceAnimations >= 7, 'winning trace animates each path cell');
     const traceDelays = await page
       .locator('.winning-space')
       .evaluateAll((spaces) =>
         spaces.map((space) => space.style.getPropertyValue('--hex-winning-delay')),
       );
     assert(
-      traceDelays[0] === '0ms' && traceDelays.at(-1) === '1560ms',
-      'winning trace runs from one side to the other',
+      traceDelays[0] === '480ms' && traceDelays[3] === '0ms' && traceDelays.at(-1) === '480ms',
+      'winning trace travels from the completing move toward both sides',
     );
     await page.locator('.hex-board').evaluate(async (board) => {
       await Promise.allSettled(
@@ -246,6 +246,16 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
         .locator('.hex-board')
         .evaluate((board) => board.getAnimations({ subtree: true }).length)) === 0,
       'finished winning trace releases its animations',
+    );
+    assert(
+      await page.locator('.winning-space').evaluateAll((spaces) =>
+        spaces.every((space) => {
+          const cell = space.querySelector('.hex-cell');
+          const stone = space.querySelector('.hex-stone');
+          return getComputedStyle(cell).fill === getComputedStyle(stone).fill;
+        }),
+      ),
+      'finished winning trace keeps every path cell colored',
     );
     await screenshot('completed-winning-path');
     const resultDialog = await page.locator('#game-result').elementHandle();
@@ -299,7 +309,7 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
       .locator('.hex-board')
       .evaluate((board) => board.getAnimations({ subtree: true }).length);
     assert(
-      replayedTraceAnimations >= 14,
+      replayedTraceAnimations >= 7,
       `each final-board request replays the winning trace (${replayedTraceAnimations} animations)`,
     );
     await screenshot('reopened-result-winning-path');
@@ -349,7 +359,7 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     assert(!rematchStore.games.hex.completed, 'rematch cleared completed game');
     assert(rematchStore.games.hex.active.first === 1, 'rematch swapped starting player');
     assert(rematchStore.games.hex.active.turn === 1, 'rematch starts with swapped player');
-    summary.push({ flow: 'winning-path-final-board-rematch', assertions: 34 });
+    summary.push({ flow: 'winning-path-final-board-rematch', assertions: 35 });
 
     for (const game of [
       {

@@ -208,6 +208,27 @@ random tilt bounds, spacing from both player panels, keyboard-accessible actions
 inspection. Permanent automated browser coverage remains part of the **Add Playwright end-to-end
 testing** follow-up.
 
+### 6. Refine the Hex winning-path animation
+
+**Status:** Implemented and visually validated on December 7, 2026.
+
+**Implemented behavior:** The move that completes a Hex connection keeps the existing black
+last-move outline. The winning-path reveal begins at that decisive cell and travels toward both
+connected borders at 160 ms per step. Each reached hexagon takes the winner's ink color and remains
+highlighted after the animation finishes. Other stones in the winning path blend into the highlighted
+cells without introducing white rings.
+
+The board holds winning cells in their paper color during the two preparation frames used to restart
+the animation, preventing the complete path from flashing before the outward reveal begins. Opening
+the final board again replays the same trace without retaining completed compositor animations.
+Reduced-motion preferences skip the trace and present the completed highlighted path immediately.
+
+**Validation completed:** Rendered-output coverage verifies that delays originate at the decisive
+cell and reach both ends of a seven-cell path. The complete 77-test suite, ESLint, Prettier check, and
+production build pass. The deterministic Hex browser matrix passes 85 assertions across desktop
+light, mobile dark, short-landscape swap, winning-path/rematch, and shared result-dialog flows. It
+also verifies animation cleanup and the persistent final color of every path cell.
+
 ## Further product ideas
 
 ### Remember each player's preferred ink color

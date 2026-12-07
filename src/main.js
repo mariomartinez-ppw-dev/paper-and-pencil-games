@@ -62,7 +62,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lastMoveDelay = 5000;
 const lastMoveInterval = 5000;
 const resultRevealDelay = 1000;
-const hexWinningStepDuration = 260;
+const hexWinningStepDuration = 160;
 let draft = (dotsStore.draft ?? dotsStore.last).map((player) => ({ ...player }));
 let game = hydrateGame(dotsStore.active);
 let ticTacToeDraft = (ticTacToeStore.draft ?? ticTacToeStore.last).map((player) => ({
@@ -183,12 +183,14 @@ function playHexWinningTrace() {
   if (!board || reducedMotion.matches) return;
   const animationCycle = Number(board.dataset.winningTraceCycle ?? 0) + 1;
   board.dataset.winningTraceCycle = String(animationCycle);
+  board.classList.add('prepare-winning-trace');
   board.classList.remove('trace-winning');
   requestAnimationFrame(() => {
     if (!board.isConnected || Number(board.dataset.winningTraceCycle) !== animationCycle) return;
 
     requestAnimationFrame(() => {
       if (board.isConnected && Number(board.dataset.winningTraceCycle) === animationCycle) {
+        board.classList.remove('prepare-winning-trace');
         board.classList.add('trace-winning');
       }
     });
@@ -713,9 +715,14 @@ function moveHex(cell) {
   save();
   clearFinishTimer();
   const completedGame = hexGame;
+  const winningOrigin = hexGame.winningPath.indexOf(hexGame.lastMove);
+  const furthestWinningStep =
+    winningOrigin < 0
+      ? hexGame.winningPath.length - 1
+      : Math.max(winningOrigin, hexGame.winningPath.length - 1 - winningOrigin);
   const revealDelay = reducedMotion.matches
     ? resultRevealDelay
-    : Math.max(resultRevealDelay, hexGame.winningPath.length * hexWinningStepDuration + 180);
+    : Math.max(resultRevealDelay, (furthestWinningStep + 1) * hexWinningStepDuration + 180);
   finishTimer = setTimeout(() => {
     if (routeFromHash(location.hash).name === 'hex-game' && hexStore.completed === completedGame) {
       navigate('/games/hex/game-over');

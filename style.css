@@ -667,18 +667,18 @@ small,
   stroke: var(--hex-turn-color);
   transform: scale(1.08);
 }
-.hex-cell.winning {
-  stroke-width: 3;
+.hex-space.winning-space:not(:has(.hex-cell.last)) .hex-stone {
+  stroke: var(--hex-winning-color);
 }
-.hex-space:has(.hex-cell.winning) .hex-stone {
-  stroke: var(--paper);
-  stroke-width: 4;
+.hex-cell.winning {
+  fill: var(--hex-winning-color);
+}
+.hex-board.prepare-winning-trace .winning-space .hex-cell {
+  fill: var(--paper);
+  transition: none;
 }
 .hex-board.trace-winning .winning-space .hex-cell {
-  animation: hex-winning-fill 260ms ease-in-out var(--hex-winning-delay);
-}
-.hex-board.trace-winning .winning-space .hex-stone {
-  animation: hex-winning-stone 260ms ease-in-out var(--hex-winning-delay);
+  animation: hex-winning-fill 160ms ease-out var(--hex-winning-delay) backwards;
 }
 .hex-cell[role='button']:hover {
   fill: color-mix(in srgb, var(--hex-turn-color) 28%, var(--paper));
@@ -693,23 +693,11 @@ small,
   stroke-width: 4;
 }
 @keyframes hex-winning-fill {
-  0%,
-  100% {
+  0% {
     fill: var(--paper);
   }
-  45%,
-  65% {
-    fill: var(--hex-winning-color);
-  }
-}
-@keyframes hex-winning-stone {
-  0%,
   100% {
-    transform: scale(1);
-  }
-  45%,
-  65% {
-    transform: scale(1.14);
+    fill: var(--hex-winning-color);
   }
 }
 .hex-rule-diagram {

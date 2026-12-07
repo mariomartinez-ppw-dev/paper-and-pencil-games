@@ -76,6 +76,7 @@ export function renderHexBoard(game) {
   }
   const borders = `<polyline class="hex-border" points="${path(left)}" stroke="${horizontalColor}"/><polyline class="hex-border" points="${path(right)}" stroke="${horizontalColor}"/><polyline class="hex-border" points="${path(top)}" stroke="${verticalColor}"/><polyline class="hex-border" points="${path(bottom)}" stroke="${verticalColor}"/>`;
   const winning = new Map(game.winningPath.map((cell, index) => [cell, index]));
+  const winningOrigin = winning.get(game.lastMove) ?? 0;
   const cells = game.board
     .map((owner, cell) => {
       const row = Math.floor(cell / game.size);
@@ -108,7 +109,7 @@ export function renderHexBoard(game) {
         : '';
       const polygon = `<polygon class="${classes}" points="${path(vertices[row][column])}" aria-label="${escapeHtml(label)}" ${interactive ? `tabindex="0" role="button" data-hex-cell="${cell}"` : ''}/>`;
       const winningStyle = winning.has(cell)
-        ? ` style="--hex-winning-color:${player.color};--hex-winning-delay:${winning.get(cell) * 260}ms"`
+        ? ` style="--hex-winning-color:${player.color};--hex-winning-delay:${Math.abs(winning.get(cell) - winningOrigin) * 160}ms"`
         : '';
       return `<g class="hex-space${winning.has(cell) ? ' winning-space' : ''}"${winningStyle}>${polygon}${stone}</g>`;
     })

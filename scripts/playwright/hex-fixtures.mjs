@@ -120,7 +120,7 @@ const completed = hexGame({
   size: 7,
   entries: [...winningPath.map((cell) => [cell, 0]), [0, 1], [8, 1], [16, 1], [32, 1], [40, 1]],
   turn: 0,
-  lastMove: 27,
+  lastMove: 24,
   winner: 0,
   winningPath,
   done: true,
