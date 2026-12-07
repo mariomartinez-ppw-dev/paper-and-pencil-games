@@ -1,4 +1,5 @@
 const CACHE = '__BUILD_CACHE__';
+const CACHE_PREFIXES = ['paper-pencil-games-', 'dots-paper-'];
 const FILES = __BUILD_FILES__;
 self.addEventListener('install', (e) =>
   e.waitUntil(
@@ -15,7 +16,7 @@ self.addEventListener('activate', (e) =>
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('dots-paper-') && k !== CACHE)
+            .filter((k) => CACHE_PREFIXES.some((prefix) => k.startsWith(prefix)) && k !== CACHE)
             .map((k) => caches.delete(k)),
         ),
       )
@@ -26,7 +27,8 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     (async () => {
-      const cached = await caches.match(e.request);
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(e.request);
       if (!cached) return fetch(e.request);
       const range = e.request.headers.get('range');
       if (!range) return cached;
