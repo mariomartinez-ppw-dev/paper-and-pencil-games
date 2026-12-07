@@ -15,16 +15,31 @@ test('renders a complete keyboard-operable board with colored borders', () => {
   const html = renderHexBoard(game);
   assert.equal((html.match(/data-hex-cell=/g) ?? []).length, 49);
   assert.match(html, /tabindex="0" role="button" data-hex-cell="0"/);
+  assert.equal((html.match(/class="hex-border"/g) ?? []).length, 4);
   assert.match(html, /stroke="#ff004d"/i);
   assert.match(html, /stroke="#29adff"/i);
+  assert.doesNotMatch(html, /class="hex-stone"/);
 });
 
-test('renders the swap decision once and highlights the winning path', () => {
+test('uses point-top cells, edge-following borders, and inset stones', () => {
+  const game = new HexGame(7, players, () => 0);
+  game.board[0] = 0;
+  game.lastMove = 0;
+  const html = renderHexBoard(game);
+
+  assert.match(html, /points="40\.5,18\.0 63\.0,31\.0 63\.0,57\.0/);
+  assert.match(html, /class="hex-stone"[^>]+r="15\.9"[^>]+fill="#ff004d"/i);
+  assert.match(html, /class="hex-cell occupied last"/);
+});
+
+test('makes the first stone directly swappable and highlights the winning path', () => {
   const game = new HexGame(7, players, () => 0);
   game.play(0);
   let html = renderHexGame(game, { sound: true, ambient: false });
-  assert.match(html, /data-action="hex-swap"/);
-  assert.match(html, /data-action="hex-keep"/);
+  assert.doesNotMatch(html, /class="hex-swap"|data-action="hex-(?:swap|keep)"/);
+  assert.match(html, /class="hex-cell occupied last swappable"/);
+  assert.match(html, /role="button" data-hex-cell="0"/);
+  assert.equal((html.match(/data-hex-cell=/g) ?? []).length, 49);
 
   game.decideSwap('keep');
   game.board = [0, 0, 0, 0, 0, 0, 0, ...Array(42).fill(null)];
@@ -32,7 +47,10 @@ test('renders the swap decision once and highlights the winning path', () => {
   game.winner = 0;
   game.winningPath = [0, 1, 2, 3, 4, 5, 6];
   html = renderHexBoard(game);
-  assert.equal((html.match(/winning/g) ?? []).length, 7);
+  assert.equal((html.match(/class="hex-space winning-space"/g) ?? []).length, 7);
+  assert.match(html, /class="hex-board has-winning-path"/);
+  assert.match(html, /--hex-winning-delay:0ms/);
+  assert.match(html, /--hex-winning-delay:1560ms/);
   assert.doesNotMatch(html, /data-hex-cell=/);
 });
 

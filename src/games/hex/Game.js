@@ -73,14 +73,19 @@ export default class HexGame {
   }
 
   play(cell) {
-    if (
-      this.done ||
-      this.swap.available ||
-      !Number.isInteger(cell) ||
-      cell < 0 ||
-      cell >= this.board.length ||
-      this.board[cell] !== null
-    ) {
+    if (this.done || !Number.isInteger(cell) || cell < 0 || cell >= this.board.length) {
+      return null;
+    }
+
+    if (this.swap.available) {
+      if (cell === this.firstMove) {
+        const player = this.turn;
+        this.decideSwap('swap');
+        return { player, cell, done: false, swapped: true };
+      }
+      if (this.board[cell] !== null) return null;
+      this.decideSwap('keep');
+    } else if (this.board[cell] !== null) {
       return null;
     }
 

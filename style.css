@@ -633,67 +633,84 @@ small,
 .hex-border {
   fill: none;
   stroke-linecap: round;
-  stroke-width: 13;
-  opacity: 0.78;
+  stroke-linejoin: round;
+  stroke-width: 9;
+  pointer-events: none;
 }
 .hex-cell {
   fill: var(--paper);
-  stroke: color-mix(in srgb, var(--ink) 62%, transparent);
+  stroke: var(--ink);
   stroke-width: 2;
   cursor: default;
-  transition: filter 0.12s ease-out;
+  transition:
+    fill 0.12s ease-out,
+    stroke-width 0.12s ease-out;
 }
-.hex-cell.occupied {
-  cursor: default;
-  stroke: color-mix(in srgb, var(--ink) 35%, transparent);
+.hex-stone {
+  pointer-events: none;
+  stroke: var(--paper);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
 }
-.hex-cell.last {
+.hex-space:has(.hex-cell.last) .hex-stone {
   stroke: var(--ink);
-  stroke-width: 4;
-  stroke-dasharray: 4 3;
+  stroke-width: 3;
+}
+.hex-space:has(.hex-cell.swappable) .hex-stone {
+  transition:
+    stroke 0.12s ease-out,
+    transform 0.12s ease-out;
+}
+.hex-space:has(.hex-cell.swappable:hover) .hex-stone,
+.hex-space:has(.hex-cell.swappable:focus-visible) .hex-stone {
+  stroke: var(--hex-turn-color);
+  transform: scale(1.08);
 }
 .hex-cell.winning {
+  stroke-width: 3;
+}
+.hex-space:has(.hex-cell.winning) .hex-stone {
   stroke: var(--paper);
-  stroke-width: 5;
-  filter: drop-shadow(0 0 5px var(--ink));
+  stroke-width: 4;
+}
+.hex-board.trace-winning .winning-space .hex-cell {
+  animation: hex-winning-fill 260ms ease-in-out var(--hex-winning-delay);
+}
+.hex-board.trace-winning .winning-space .hex-stone {
+  animation: hex-winning-stone 260ms ease-in-out var(--hex-winning-delay);
 }
 .hex-cell[role='button']:hover {
-  fill: var(--card);
+  fill: color-mix(in srgb, var(--hex-turn-color) 28%, var(--paper));
 }
 .hex-cell[role='button'] {
   cursor: pointer;
 }
 .hex-cell[role='button']:focus-visible {
   outline: none;
-  stroke: #29adff;
-  stroke-width: 6;
+  fill: color-mix(in srgb, var(--hex-turn-color) 34%, var(--paper));
+  stroke: var(--hex-turn-color);
+  stroke-width: 4;
 }
-.hex-swap {
-  position: absolute;
-  z-index: 2;
-  width: min(calc(100% - 24px), 390px);
-  padding: 14px 16px;
-  border: 1px dashed var(--ink);
-  border-radius: 5px;
-  background: var(--paper);
-  box-shadow: 0 10px 35px color-mix(in srgb, var(--ink) 28%, transparent);
-  text-align: center;
+@keyframes hex-winning-fill {
+  0%,
+  100% {
+    fill: var(--paper);
+  }
+  45%,
+  65% {
+    fill: var(--hex-winning-color);
+  }
 }
-.hex-swap h2,
-.hex-swap p {
-  margin: 0 0 8px;
-}
-.hex-swap h2 {
-  font-size: 22px;
-}
-.hex-swap div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.hex-swap button {
-  min-height: 44px;
-  padding: 5px 8px;
+@keyframes hex-winning-stone {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45%,
+  65% {
+    transform: scale(1.14);
+  }
 }
 .hex-rule-diagram {
   position: relative;
@@ -1210,22 +1227,24 @@ small,
   width: min(100%, 190px);
 }
 .result-summary {
-  min-height: 36px;
-  margin-top: 4px;
-  padding: 2px 9px;
-  font-size: 13px;
+  min-height: 28px;
+  margin-top: 0;
+  padding: 0 8px;
+  font-size: 12px;
 }
 .game-result {
+  position: fixed;
+  inset: 0;
   width: min(calc(100% - 32px), 440px);
   height: calc(100dvh - 32px);
   max-height: calc(100dvh - 32px);
+  margin: auto;
   padding: clamp(105px, 16dvh, 140px) 12px;
   border: 0;
   outline: 0;
   background: transparent;
   box-shadow: none;
   overflow: auto;
-  animation: result-in 0.22s ease-out;
 }
 .game-result::backdrop {
   background: color-mix(in srgb, var(--ink) 38%, transparent);
@@ -1258,8 +1277,18 @@ small,
     1px 2px 2px color-mix(in srgb, var(--paper-shadow) 22%, transparent);
   text-align: center;
   transform: rotate(calc(var(--result-rotation) + var(--result-tilt)));
-  animation: result-card-deal 0.58s cubic-bezier(0.2, 0.8, 0.25, 1) both;
-  animation-delay: 0.08s;
+}
+.result-preparing .result-face {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(var(--result-entry-y))
+    rotate(calc(var(--result-rotation) + var(--result-tilt)));
+}
+.result-dealing .result-face {
+  will-change: transform, opacity;
+}
+.result-dealing .result-face {
+  animation: result-card-deal 0.58s 0.08s cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
 .result-face.top {
   --result-rotation: 180deg;
@@ -1299,16 +1328,6 @@ small,
 .game-result-actions button {
   min-height: 40px;
   padding-block: 2px;
-}
-@keyframes result-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 @keyframes result-card-deal {
   from {

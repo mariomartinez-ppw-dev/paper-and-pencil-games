@@ -17,9 +17,8 @@ test('accepts one empty cell, alternates turns, and rejects invalid moves', () =
   assert.equal(game.turn, 0);
   assert.equal(game.play(0).swapAvailable, true);
   assert.equal(game.turn, 1);
-  assert.equal(game.play(1), null, 'the swap decision blocks further moves');
-  assert.equal(game.decideSwap('keep'), true);
-  assert.equal(game.play(1).player, 1);
+  assert.equal(game.play(1).player, 1, 'playing an empty cell keeps the original sides');
+  assert.deepEqual(game.swap, { available: false, decided: true, decision: 'keep' });
   assert.equal(game.turn, 0);
   assert.equal(game.play(1), null);
   assert.equal(game.play(-1), null);
@@ -61,12 +60,12 @@ test('does not report a win for disconnected stones', () => {
   assert.deepEqual(game.findWinningPath(0), []);
 });
 
-test('offers swap once and transfers the first stone and sides without changing identities', () => {
+test('swaps by replaying the first cell and transfers its stone without changing identities', () => {
   const game = newGame();
   game.play(8);
   const identities = game.players.map((player) => player.id);
 
-  assert.equal(game.decideSwap('swap'), true);
+  assert.equal(game.play(8).swapped, true);
   assert.equal(game.board[8], 1);
   assert.deepEqual(game.sides, ['vertical', 'horizontal']);
   assert.equal(game.turn, 0);

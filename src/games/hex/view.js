@@ -26,42 +26,68 @@ function renderPanel(game, index, openColorSelectors, showResultControl = false)
   });
 }
 
-function points(cx, cy, radius) {
-  return [0, 60, 120, 180, 240, 300]
-    .map((angle) => {
-      const radians = (Math.PI / 180) * angle;
-      return `${(cx + Math.cos(radians) * radius).toFixed(1)},${(cy + Math.sin(radians) * radius).toFixed(1)}`;
-    })
-    .join(' ');
+function hexPoints(cx, cy, radius) {
+  return [-90, -30, 30, 90, 150, 210].map((angle) => {
+    const radians = (Math.PI / 180) * angle;
+    return [cx + Math.cos(radians) * radius, cy + Math.sin(radians) * radius];
+  });
+}
+
+function point([x, y]) {
+  return `${x.toFixed(1)},${y.toFixed(1)}`;
+}
+
+function path(points) {
+  return points.map(point).join(' ');
 }
 
 export function renderHexBoard(game) {
   const radius = 26;
-  const xStep = 45;
-  const yStep = 39;
-  const margin = 38;
-  const width = margin * 2 + (game.size - 1) * xStep + (game.size - 1) * (xStep / 2) + radius * 2;
-  const height = margin * 2 + (game.size - 1) * yStep + radius * 2;
+  const hexWidth = Math.sqrt(3) * radius;
+  const rowOffset = hexWidth / 2;
+  const rowStep = radius * 1.5;
+  const margin = 18;
+  const centers = Array.from({ length: game.size }, (_, row) =>
+    Array.from({ length: game.size }, (_, column) => ({
+      cx: margin + hexWidth / 2 + column * hexWidth + row * rowOffset,
+      cy: margin + radius + row * rowStep,
+    })),
+  );
+  const vertices = centers.map((row) => row.map(({ cx, cy }) => hexPoints(cx, cy, radius)));
+  const width = margin * 2 + game.size * hexWidth + (game.size - 1) * rowOffset;
+  const height = margin * 2 + radius * 2 + (game.size - 1) * rowStep;
   const horizontalPlayer = game.sides.indexOf('horizontal');
   const verticalPlayer = game.sides.indexOf('vertical');
   const horizontalColor = game.players[horizontalPlayer].color;
   const verticalColor = game.players[verticalPlayer].color;
-  const leftTop = `${margin - 5},${margin}`;
-  const leftBottom = `${margin + ((game.size - 1) * xStep) / 2 - 5},${height - margin}`;
-  const rightTop = `${width - margin - ((game.size - 1) * xStep) / 2 + 5},${margin}`;
-  const rightBottom = `${width - margin + 5},${height - margin}`;
-  const borders = `<polyline class="hex-border" points="${leftTop} ${leftBottom}" stroke="${horizontalColor}"/><polyline class="hex-border" points="${rightTop} ${rightBottom}" stroke="${horizontalColor}"/><polyline class="hex-border" points="${leftTop} ${rightTop}" stroke="${verticalColor}"/><polyline class="hex-border" points="${leftBottom} ${rightBottom}" stroke="${verticalColor}"/>`;
-  const winning = new Set(game.winningPath);
+  const top = [vertices[0][0][5]];
+  const bottom = [vertices.at(-1)[0][4]];
+  const left = [vertices[0][0][5]];
+  const right = [vertices[0].at(-1)[1]];
+  for (let column = 0; column < game.size; column += 1) {
+    top.push(vertices[0][column][0], vertices[0][column][1]);
+    bottom.push(vertices.at(-1)[column][3], vertices.at(-1)[column][2]);
+  }
+  for (let row = 0; row < game.size; row += 1) {
+    left.push(vertices[row][0][4]);
+    if (row < game.size - 1) left.push(vertices[row][0][3]);
+    right.push(vertices[row].at(-1)[2]);
+    if (row < game.size - 1) right.push(vertices[row + 1].at(-1)[1]);
+  }
+  const borders = `<polyline class="hex-border" points="${path(left)}" stroke="${horizontalColor}"/><polyline class="hex-border" points="${path(right)}" stroke="${horizontalColor}"/><polyline class="hex-border" points="${path(top)}" stroke="${verticalColor}"/><polyline class="hex-border" points="${path(bottom)}" stroke="${verticalColor}"/>`;
+  const winning = new Map(game.winningPath.map((cell, index) => [cell, index]));
   const cells = game.board
     .map((owner, cell) => {
       const row = Math.floor(cell / game.size);
       const column = cell % game.size;
-      const cx = margin + radius + column * xStep + row * (xStep / 2);
-      const cy = margin + radius + row * yStep;
-      const available = owner === null && !game.done && !game.swap.available;
+      const { cx, cy } = centers[row][column];
+      const swappable = game.swap.available && cell === game.firstMove;
+      const available = owner === null && !game.done;
+      const interactive = available || swappable;
       const player = owner === null ? null : game.players[owner];
-      const label =
-        owner === null
+      const label = swappable
+        ? t('hex.swap.firstStone', { player: displayPlayerName(player) })
+        : owner === null
           ? t('hex.emptyCell', { row: formatNumber(row + 1), column: formatNumber(column + 1) })
           : t('hex.occupiedCell', {
               player: displayPlayerName(player),
@@ -73,18 +99,21 @@ export function renderHexBoard(game) {
         owner !== null ? 'occupied' : '',
         game.lastMove === cell ? 'last' : '',
         winning.has(cell) ? 'winning' : '',
+        swappable ? 'swappable' : '',
       ]
         .filter(Boolean)
         .join(' ');
-      return `<polygon class="${classes}" points="${points(cx, cy, radius - 2)}" ${player ? `fill="${player.color}"` : ''} aria-label="${escapeHtml(label)}" ${available ? `tabindex="0" role="button" data-hex-cell="${cell}"` : ''}/>`;
+      const stone = player
+        ? `<circle class="hex-stone" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(radius * 0.61).toFixed(1)}" fill="${player.color}"/>`
+        : '';
+      const polygon = `<polygon class="${classes}" points="${path(vertices[row][column])}" aria-label="${escapeHtml(label)}" ${interactive ? `tabindex="0" role="button" data-hex-cell="${cell}"` : ''}/>`;
+      const winningStyle = winning.has(cell)
+        ? ` style="--hex-winning-color:${player.color};--hex-winning-delay:${winning.get(cell) * 260}ms"`
+        : '';
+      return `<g class="hex-space${winning.has(cell) ? ' winning-space' : ''}"${winningStyle}>${polygon}${stone}</g>`;
     })
     .join('');
-  return `<svg class="hex-board" viewBox="0 0 ${width} ${height}" role="group" aria-label="${t(game.done ? 'game.finalBoard' : 'hex.board')}">${borders}${cells}</svg>`;
-}
-
-function renderSwapChoice(game) {
-  if (!game.swap.available) return '';
-  return `<section class="hex-swap" role="group" aria-labelledby="hex-swap-title"><h2 id="hex-swap-title">${t('hex.swap.prompt')}</h2><p>${t('hex.swap.description')}</p><div><button data-action="hex-swap">${t('hex.swap.swap')}</button><button data-action="hex-keep">${t('hex.swap.keep')}</button></div></section>`;
+  return `<svg class="hex-board${winning.size ? ' has-winning-path' : ''}" style="--hex-turn-color:${game.players[game.turn].color}" viewBox="0 0 ${width.toFixed(1)} ${height.toFixed(1)}" role="group" aria-label="${t(game.done ? 'game.finalBoard' : 'hex.board')}">${cells}${borders}</svg>`;
 }
 
 function renderResult(game) {
@@ -111,7 +140,7 @@ export function renderHexGame(game, settings, gameOver = false, openColorSelecto
   const options = game.done
     ? ''
     : `<div class="tools"><button class="game-options-trigger" data-action="open-hex-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, game.firstMove !== null, 'hex.menu')}</dialog>`;
-  return `<div class="game hex-game">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap hex-boardwrap">${renderHexBoard(game)}${renderSwapChoice(game)}<p class="sr-only" role="status" aria-live="polite">${announcement}</p></div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
+  return `<div class="game hex-game">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap hex-boardwrap">${renderHexBoard(game)}<p class="sr-only" role="status" aria-live="polite">${announcement}</p></div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 
 export function renderHexMenu(hasActiveGame, random = Math.random) {

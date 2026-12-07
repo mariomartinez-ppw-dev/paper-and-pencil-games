@@ -50,10 +50,7 @@ const catalogs = {
     'hex.side.horizontal': 'left and right',
     'hex.side.vertical': 'top and bottom',
     'hex.connectSides': 'Connect {sides}',
-    'hex.swap.prompt': 'Choose after the first move',
-    'hex.swap.description': 'You may take the first stone and its sides, or keep your sides.',
-    'hex.swap.swap': 'Swap sides',
-    'hex.swap.keep': 'Keep sides',
+    'hex.swap.firstStone': "Take {player}'s first stone and swap sides",
     'hex.swap.announcement': '{player} must swap or keep sides.',
     'hex.winAnnouncement': '{player} connected their sides and won.',
     'hex.restartWarning':
@@ -242,10 +239,7 @@ const catalogs = {
     'hex.side.horizontal': 'izquierda y derecha',
     'hex.side.vertical': 'arriba y abajo',
     'hex.connectSides': 'Conecta {sides}',
-    'hex.swap.prompt': 'Elige después de la primera jugada',
-    'hex.swap.description': 'Puedes tomar la primera ficha y sus lados, o conservar tus lados.',
-    'hex.swap.swap': 'Intercambiar lados',
-    'hex.swap.keep': 'Mantener lados',
+    'hex.swap.firstStone': 'Toma la primera ficha de {player} e intercambia los lados',
     'hex.swap.announcement': '{player} debe intercambiar o mantener los lados.',
     'hex.winAnnouncement': '{player} conectó sus lados y ganó.',
     'hex.restartWarning':

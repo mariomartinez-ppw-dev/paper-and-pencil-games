@@ -39,11 +39,30 @@ function hexGame({
   };
 }
 
-function store({ language, theme, active, completed, history = [] }) {
+function store({
+  language,
+  theme,
+  active,
+  completed,
+  history = [],
+  dotsCompleted,
+  ticTacToeCompleted,
+}) {
   const hex = emptyGameStore();
   if (active) hex.active = active;
   if (completed) hex.completed = completed;
   hex.history = history;
+  const dotsAndBoxes = emptyGameStore();
+  if (dotsCompleted) dotsAndBoxes.completed = dotsCompleted;
+  const ticTacToe = emptyGameStore();
+  if (ticTacToeCompleted) {
+    ticTacToe.completed = ticTacToeCompleted;
+    ticTacToe.session = {
+      playerIds: players.map((player) => player.id),
+      wins: [1, 0],
+      draws: 0,
+    };
+  }
   return {
     version: 1,
     settings: {
@@ -55,8 +74,8 @@ function store({ language, theme, active, completed, history = [] }) {
     },
     players: players.map((player) => ({ ...player })),
     games: {
-      dotsAndBoxes: emptyGameStore(),
-      ticTacToe: emptyGameStore(),
+      dotsAndBoxes,
+      ticTacToe,
       hex,
     },
   };
@@ -107,6 +126,30 @@ const completed = hexGame({
   done: true,
 });
 
+const dotsCompleted = {
+  n: 2,
+  players: players.map((player) => ({ ...player })),
+  date: '2026-12-06T12:00:00.000Z',
+  first: 0,
+  turn: 0,
+  edges: { 'h-0-0': 0, 'h-1-0': 1, 'v-0-0': 0, 'v-0-1': 0 },
+  lastMove: 'v-0-1',
+  boxes: { '0-0': 0 },
+  scores: [1, 0],
+  streak: 0,
+  done: true,
+};
+
+const ticTacToeCompleted = {
+  players: players.map((player) => ({ ...player })),
+  xPlayer: 0,
+  turn: 0,
+  board: [0, 0, 0, 1, 1, null, null, null, null],
+  winner: 0,
+  winningLine: [0, 1, 2],
+  done: true,
+};
+
 export const hexFixtures = {
   desktop7: store({ language: 'en', theme: 'light', active: active7 }),
   mobile9: store({ language: 'es', theme: 'dark', active: active9 }),
@@ -126,4 +169,6 @@ export const hexFixtures = {
       },
     ],
   }),
+  dotsCompleted: store({ language: 'en', theme: 'light', dotsCompleted }),
+  ticTacToeCompleted: store({ language: 'en', theme: 'dark', ticTacToeCompleted }),
 };

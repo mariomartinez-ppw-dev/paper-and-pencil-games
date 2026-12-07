@@ -48,6 +48,22 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     });
   }
 
+  async function reopenResult(side = 0) {
+    return page.locator(`[data-action="show-result"][data-i="${side}"]`).evaluate((button) => {
+      button.click();
+      const dialog = document.querySelector('#game-result');
+      const faces = [...dialog.querySelectorAll('.result-face')];
+      return {
+        open: dialog.open,
+        preparing: dialog.classList.contains('result-preparing'),
+        dealing: dialog.classList.contains('result-dealing'),
+        animations: dialog.getAnimations({ subtree: true }).length,
+        visibilities: faces.map((face) => getComputedStyle(face).visibility),
+        willChanges: faces.map((face) => getComputedStyle(face).willChange),
+      };
+    });
+  }
+
   await context.tracing.start({ screenshots: true, snapshots: true, sources: true });
   let traceStarted = true;
 
@@ -91,6 +107,7 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     assert((await page.locator('html').getAttribute('data-theme')) === 'dark', 'dark theme');
     assert((await page.locator('html').getAttribute('lang')) === 'es', 'Spanish locale');
     await page.getByRole('button', { name: 'Continuar partida' }).click();
+    await page.locator('.hex-board').waitFor();
     await assertCount(page.locator('.hex-cell'), 81, '9x9 cells');
     await assertCount(page.locator('.hex-cell.occupied'), 6, 'resumed occupied cells');
     assert(page.url().endsWith('#/games/hex/play'), 'resume navigated to the board');
@@ -117,13 +134,17 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
 
     await loadFixture(fixtures.swapPending, '/games/hex/play', { width: 740, height: 360 });
     await assertCount(page.locator('.hex-cell'), 49, 'short-height cells');
-    await assertCount(page.locator('[data-hex-cell]'), 0, 'swap blocks board interaction');
-    await page.getByRole('button', { name: 'Swap sides' }).waitFor();
+    await assertCount(page.locator('[data-hex-cell]'), 49, 'swap turn keeps the board interactive');
+    await assertCount(
+      page.getByRole('button', { name: "Take Alice's first stone and swap sides" }),
+      1,
+      'first stone is directly swappable',
+    );
     await page.reload();
-    await page.getByRole('button', { name: 'Swap sides' }).waitFor();
+    await page.getByRole('button', { name: "Take Alice's first stone and swap sides" }).waitFor();
     await screenshot('short-height-swap-pending');
-    await page.getByRole('button', { name: 'Swap sides' }).click();
-    await assertCount(page.getByRole('button', { name: 'Swap sides' }), 0, 'swap choice closed');
+    await page.getByRole('button', { name: "Take Alice's first stone and swap sides" }).click();
+    await assertCount(page.locator('.hex-cell.swappable'), 0, 'swap option consumed');
     const swapped = (await readStore()).games.hex.active;
     assert(swapped.swap.decision === 'swap', 'swap decision persisted');
     assert(swapped.board[24] === 1, 'first stone transferred to second player');
@@ -134,10 +155,31 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
       inner: innerWidth,
     }));
     assert(shortWidth.scroll <= shortWidth.inner, 'short layout has no horizontal overflow');
-    summary.push({ flow: 'short-height-swap-reload', assertions: 9 });
+
+    await loadFixture(fixtures.swapPending, '/games/hex/play', { width: 740, height: 360 });
+    await page.locator('[data-hex-cell="0"]').click();
+    await assertCount(page.locator('.hex-cell.occupied'), 2, 'empty-cell choice places a stone');
+    const kept = (await readStore()).games.hex.active;
+    assert(kept.swap.decision === 'keep', 'empty-cell choice kept the original sides');
+    assert(kept.board[0] === 1, 'empty-cell choice placed the second player stone');
+    assert(kept.sides[0] === 'horizontal' && kept.sides[1] === 'vertical', 'sides stayed put');
+    assert(kept.turn === 0, 'turn passed after keeping sides');
+
+    await loadFixture(fixtures.swapPending, '/games/hex/play', { width: 740, height: 360 });
+    await page.getByRole('button', { name: "Take Alice's first stone and swap sides" }).focus();
+    await page.keyboard.press('Enter');
+    assert((await readStore()).games.hex.active.swap.decision === 'swap', 'keyboard swap works');
+    summary.push({ flow: 'short-height-direct-swap-or-play', assertions: 15 });
 
     await loadFixture(fixtures.completed, '/games/hex/game-over', { width: 1280, height: 800 });
     await page.locator('#game-result[open]').waitFor();
+    await page.locator('#game-result.result-dealing').waitFor();
+    assert(
+      await page
+        .locator('#game-result')
+        .evaluate((dialog) => dialog.classList.contains('result-dealing')),
+      'initial result uses the controlled entry animation',
+    );
     await assertCount(page.locator('.hex-cell'), 49, 'completed cells');
     await assertCount(page.locator('.hex-cell.winning'), 7, 'winning path');
     await assertCount(page.locator('[data-hex-cell]'), 0, 'completed board is read-only');
@@ -146,14 +188,159 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
         dialog.getAnimations({ subtree: true }).map((animation) => animation.finished),
       );
     });
+    assert(
+      !(await page
+        .locator('#game-result')
+        .evaluate((dialog) => dialog.classList.contains('result-dealing'))),
+      'finished result releases its entry class',
+    );
+    assert(
+      (await page
+        .locator('#game-result')
+        .evaluate((dialog) => dialog.getAnimations({ subtree: true }).length)) === 0,
+      'finished result releases compositor animations',
+    );
     await screenshot('completed-result-dialog');
+    const openBoardBox = await page.locator('.hex-board').boundingBox();
     await page.locator('[data-action="view-final-board"][data-i="0"]').click();
+    await page.locator('.hex-board.trace-winning').waitFor();
     assert(
       !(await page.locator('#game-result').evaluate((dialog) => dialog.open)),
       'final board visible',
     );
+    const closedBoardBox = await page.locator('.hex-board').boundingBox();
+    assert(
+      Math.abs(openBoardBox.width - closedBoardBox.width) < 0.1,
+      'dialog does not resize board width',
+    );
+    assert(
+      Math.abs(openBoardBox.height - closedBoardBox.height) < 0.1,
+      'dialog does not resize board height',
+    );
+    assert(
+      await page
+        .locator('.hex-board')
+        .evaluate((board) => board.classList.contains('trace-winning')),
+      'final board replays the winning trace',
+    );
+    const traceAnimations = await page
+      .locator('.hex-board')
+      .evaluate((board) => board.getAnimations({ subtree: true }).length);
+    assert(traceAnimations >= 14, 'winning trace animates cells and stones');
+    const traceDelays = await page
+      .locator('.winning-space')
+      .evaluateAll((spaces) =>
+        spaces.map((space) => space.style.getPropertyValue('--hex-winning-delay')),
+      );
+    assert(
+      traceDelays[0] === '0ms' && traceDelays.at(-1) === '1560ms',
+      'winning trace runs from one side to the other',
+    );
+    await page.locator('.hex-board').evaluate(async (board) => {
+      await Promise.allSettled(
+        board.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      );
+    });
+    assert(
+      (await page
+        .locator('.hex-board')
+        .evaluate((board) => board.getAnimations({ subtree: true }).length)) === 0,
+      'finished winning trace releases its animations',
+    );
     await screenshot('completed-winning-path');
+    const resultDialog = await page.locator('#game-result').elementHandle();
+    const preparedResult = await reopenResult();
+    assert(
+      preparedResult.open && preparedResult.preparing && !preparedResult.dealing,
+      'reopened result paints a prepared frame before dealing',
+    );
+    assert(preparedResult.animations === 0, 'prepared result has no stale compositor animations');
+    assert(
+      preparedResult.visibilities.every((visibility) => visibility === 'hidden'),
+      'prepared result keeps both cards hidden',
+    );
+    assert(
+      preparedResult.willChanges.every((willChange) => willChange === 'auto'),
+      'prepared result does not retain promoted card layers',
+    );
+    await page.locator('#game-result.result-dealing').waitFor();
+    assert(await page.locator('#game-result').evaluate((dialog) => dialog.open), 'result reopened');
+    assert(
+      await page
+        .locator('#game-result')
+        .evaluate((dialog, previous) => dialog === previous, resultDialog),
+      'reopened result keeps the stable native dialog',
+    );
+    assert(
+      await page
+        .locator('#game-result')
+        .evaluate((dialog) => dialog.classList.contains('result-dealing')),
+      'reopened result resets its entry state',
+    );
+    const reopenedAnimations = await page
+      .locator('#game-result')
+      .evaluate((dialog) =>
+        dialog.getAnimations({ subtree: true }).map((item) => item.animationName),
+      );
+    assert(
+      reopenedAnimations.length === 2 &&
+        reopenedAnimations.every((animationName) => animationName === 'result-card-deal'),
+      'reopened result deals both player cards',
+    );
+    await page.waitForTimeout(160);
+    await screenshot('desktop-reopened-result-dialog');
+    await page.locator('[data-action="view-final-board"][data-i="0"]').click();
+    await page.locator('.hex-board.trace-winning').waitFor();
+    assert(
+      !(await page.locator('#game-result').evaluate((dialog) => dialog.open)),
+      'final board is visible after closing reopened results',
+    );
+    const replayedTraceAnimations = await page
+      .locator('.hex-board')
+      .evaluate((board) => board.getAnimations({ subtree: true }).length);
+    assert(
+      replayedTraceAnimations >= 14,
+      `each final-board request replays the winning trace (${replayedTraceAnimations} animations)`,
+    );
+    await screenshot('reopened-result-winning-path');
+
+    await loadFixture(fixtures.completed, '/games/hex/game-over', { width: 402, height: 875 });
+    await page.locator('#game-result[open]').waitFor();
+    const mobileOpenBoardBox = await page.locator('.hex-board').boundingBox();
+    await page.locator('#game-result').evaluate(async (dialog) => {
+      await Promise.allSettled(
+        dialog.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      );
+    });
+    const mobileTopResultBox = await page.locator('.result-face.top').boundingBox();
+    const mobileBottomResultBox = await page.locator('.result-face.bottom').boundingBox();
+    assert(
+      mobileTopResultBox.y + mobileTopResultBox.height <= mobileOpenBoardBox.y + 8,
+      'top result stays above the mobile board',
+    );
+    assert(
+      mobileBottomResultBox.y >= mobileOpenBoardBox.y + mobileOpenBoardBox.height - 8,
+      'bottom result stays below the mobile board',
+    );
+    await screenshot('mobile-completed-result-dialog');
+    await page.locator('[data-action="view-final-board"][data-i="0"]').click();
+    const mobileClosedBoardBox = await page.locator('.hex-board').boundingBox();
+    assert(
+      Math.abs(mobileOpenBoardBox.width - mobileClosedBoardBox.width) < 0.1,
+      'mobile dialog does not resize board width',
+    );
+    assert(
+      Math.abs(mobileOpenBoardBox.height - mobileClosedBoardBox.height) < 0.1,
+      'mobile dialog does not resize board height',
+    );
     await page.locator('[data-action="show-result"][data-i="0"]').click();
+    await page.locator('#game-result.result-dealing').waitFor();
+    assert(
+      await page
+        .locator('#game-result')
+        .evaluate((dialog) => dialog.open && dialog.classList.contains('result-dealing')),
+      'mobile result reopens with both card entries',
+    );
     await page.locator('[data-action="hex-rematch"][data-i="0"]').click();
     await page.locator('.hex-board').waitFor();
     await assertCount(page.locator('.hex-cell'), 49, 'rematch size');
@@ -162,7 +349,88 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     assert(!rematchStore.games.hex.completed, 'rematch cleared completed game');
     assert(rematchStore.games.hex.active.first === 1, 'rematch swapped starting player');
     assert(rematchStore.games.hex.active.turn === 1, 'rematch starts with swapped player');
-    summary.push({ flow: 'winning-path-final-board-rematch', assertions: 10 });
+    summary.push({ flow: 'winning-path-final-board-rematch', assertions: 34 });
+
+    for (const game of [
+      {
+        name: 'dots-and-boxes',
+        fixture: fixtures.dotsCompleted,
+        route: '/games/dots-and-boxes/game-over',
+        board: '.board',
+      },
+      {
+        name: 'tic-tac-toe',
+        fixture: fixtures.ticTacToeCompleted,
+        route: '/games/tic-tac-toe/game-over',
+        board: '.ttt-board',
+      },
+    ]) {
+      await loadFixture(game.fixture, game.route, { width: 402, height: 875 });
+      await page.locator('#game-result[open].result-dealing').waitFor();
+      const initialAnimations = await page
+        .locator('#game-result')
+        .evaluate((dialog) =>
+          dialog.getAnimations({ subtree: true }).map((item) => item.animationName),
+        );
+      assert(
+        initialAnimations.length === 2 &&
+          initialAnimations.every((animationName) => animationName === 'result-card-deal'),
+        `${game.name} initially deals both player cards`,
+      );
+      const entryDirections = await page
+        .locator('.result-face')
+        .evaluateAll((faces) =>
+          faces.map((face) => getComputedStyle(face).getPropertyValue('--result-entry-y').trim()),
+        );
+      assert(
+        entryDirections.includes('-45dvh') && entryDirections.includes('45dvh'),
+        `${game.name} cards enter from opposite player sides`,
+      );
+      const openBox = await page.locator(game.board).boundingBox();
+      await page.locator('#game-result').evaluate(async (dialog) => {
+        await Promise.allSettled(
+          dialog.getAnimations({ subtree: true }).map((animation) => animation.finished),
+        );
+      });
+      await page.locator('[data-action="view-final-board"][data-i="0"]').click();
+      const closedBox = await page.locator(game.board).boundingBox();
+      assert(
+        Math.abs(openBox.width - closedBox.width) < 0.1 &&
+          Math.abs(openBox.height - closedBox.height) < 0.1,
+        `${game.name} result does not resize its board`,
+      );
+      const stableDialog = await page.locator('#game-result').elementHandle();
+      const preparedResult = await reopenResult();
+      assert(
+        preparedResult.open &&
+          preparedResult.preparing &&
+          !preparedResult.dealing &&
+          preparedResult.animations === 0 &&
+          preparedResult.visibilities.every((visibility) => visibility === 'hidden') &&
+          preparedResult.willChanges.every((willChange) => willChange === 'auto'),
+        `${game.name} paints hidden unpromoted cards before reopening`,
+      );
+      await page.locator('#game-result.result-dealing').waitFor();
+      assert(
+        await page
+          .locator('#game-result')
+          .evaluate((dialog, previous) => dialog === previous, stableDialog),
+        `${game.name} reuses its stable native dialog`,
+      );
+      const reopenedAnimations = await page
+        .locator('#game-result')
+        .evaluate((dialog) =>
+          dialog.getAnimations({ subtree: true }).map((item) => item.animationName),
+        );
+      assert(
+        reopenedAnimations.length === 2 &&
+          reopenedAnimations.every((animationName) => animationName === 'result-card-deal'),
+        `${game.name} reopens by dealing both player cards`,
+      );
+      await page.waitForTimeout(160);
+      await screenshot(`${game.name}-reopened-result-dialog`);
+    }
+    summary.push({ flow: 'shared-result-dialog-reopen', assertions: 12 });
 
     assert(
       browserMessages.length === 0,
