@@ -1,1 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="30" fill="#f5efdc"/><path d="M48 48H144V144H48Z M96 48V144M48 96H144" stroke="#8daac5" stroke-width="3" fill="none"/><path d="M48 48H96V96H48Z" stroke="#ff004d" stroke-width="7" fill="#ff77a8"/><path d="M96 96H144V144H96Z" stroke="#29adff" stroke-width="7" fill="#29adff"/><g fill="#272c38"><circle cx="48" cy="48" r="6"/><circle cx="96" cy="48" r="6"/><circle cx="144" cy="48" r="6"/><circle cx="48" cy="96" r="6"/><circle cx="96" cy="96" r="6"/><circle cx="144" cy="96" r="6"/><circle cx="48" cy="144" r="6"/><circle cx="96" cy="144" r="6"/><circle cx="144" cy="144" r="6"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#f5efdc"/>
+  <path d="M140 140H372V372H140ZM256 140V372M140 256H372" fill="none" stroke="#8daac5" stroke-linecap="round" stroke-width="12"/>
+  <path d="M140 140H256V256H140Z" fill="#ff77a8" stroke="#ff2965" stroke-linejoin="round" stroke-width="18"/>
+  <path d="M256 256H372V372H256Z" fill="#29adff" stroke="#168fe0" stroke-linejoin="round" stroke-width="18"/>
+  <g fill="#272c38">
+    <circle cx="140" cy="140" r="20"/>
+    <circle cx="256" cy="140" r="20"/>
+    <circle cx="372" cy="140" r="20"/>
+    <circle cx="140" cy="256" r="20"/>
+    <circle cx="256" cy="256" r="20"/>
+    <circle cx="372" cy="256" r="20"/>
+    <circle cx="140" cy="372" r="20"/>
+    <circle cx="256" cy="372" r="20"/>
+    <circle cx="372" cy="372" r="20"/>
+  </g>
+</svg>
