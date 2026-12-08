@@ -49,6 +49,18 @@ test('renders played curves, independent spot controls, and final result actions
   assert.doesNotMatch(html, /open-sprouts-options/);
 });
 
+test('marks only spots that have used all three connections', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  game.spot(0).degree = 3;
+  game.spot(1).degree = 2;
+  const html = renderSproutsGame(game, { sound: true, ambient: false });
+
+  assert.equal((html.match(/class="sprouts-spot-disabled-mark"/g) ?? []).length, 1);
+  assert.match(html, /class="sprouts-spot-disabled-mark"[^>]+transform="translate\(300 350\)/);
+  assert.match(html, /data-sprouts-spot="0"[^>]+disabled/);
+  assert.doesNotMatch(html, /translate\(700 350\)[^>]+sprouts-spot-disabled-mark/);
+});
+
 test('offers in-game color changes while preserving the opponent color', () => {
   const game = new SproutsGame(2, players, () => 0.5);
   const html = renderSproutsGame(game, { sound: true, ambient: true }, new Set([0]));

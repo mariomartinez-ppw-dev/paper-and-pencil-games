@@ -41,7 +41,11 @@ export function renderSproutsBoard(game, selectedSpot = null) {
     .map((spot, index) => {
       const rotation = ((spot.x + spot.y + index * 13) % 24) - 12;
       const shape = spotShapes[index % spotShapes.length];
-      return `<path class="sprouts-spot" d="${shape}" transform="translate(${spot.x} ${spot.y}) rotate(${rotation}) scale(.43)"/>`;
+      const disabledMark =
+        spot.degree === 3
+          ? `<path class="sprouts-spot-disabled-mark" d="M-8-8L8 8M8-8L-8 8" transform="translate(${spot.x} ${spot.y}) rotate(${rotation / 2})"/>`
+          : '';
+      return `<path class="sprouts-spot" d="${shape}" transform="translate(${spot.x} ${spot.y}) rotate(${rotation}) scale(.43)"/>${disabledMark}`;
     })
     .join('');
   const controls = game.spots
