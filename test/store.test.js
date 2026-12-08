@@ -7,10 +7,12 @@ import {
   rankedPlayers,
   rankedTicTacToePlayers,
   rankedHexPlayers,
+  rankedSproutsPlayers,
   storageKey,
   ticTacToePlayerStats,
   ticTacToeSessionForPlayers,
   hexPlayerStats,
+  sproutsPlayerStats,
 } from '../src/state/app-store.js';
 
 function legacyStorage(value) {
@@ -42,6 +44,29 @@ test('starts a clean store with red and blue setup colors', () => {
   assert.equal(store.games.hex.last[0].color, '#FF004D');
   assert.equal(store.games.hex.last[1].color, '#29ADFF');
   assert.deepEqual(store.games.hex.history, []);
+  assert.equal(store.games.sprouts.last[0].color, '#FF004D');
+  assert.equal(store.games.sprouts.last[1].color, '#29ADFF');
+  assert.deepEqual(store.games.sprouts.history, []);
+});
+
+test('keeps Sprouts statistics separate and ranks participating players', () => {
+  const players = [
+    { id: 'one', name: 'One' },
+    { id: 'two', name: 'Two' },
+    { id: 'three', name: 'Three' },
+  ];
+  const history = [
+    { players: players.slice(0, 2), winnerId: 'two', spotCount: 2 },
+    { players: players.slice(0, 2), winnerId: 'two', spotCount: 3 },
+    { players: players.slice(0, 2), winnerId: 'one', spotCount: 2 },
+  ];
+  const store = { players, games: { sprouts: { history } } };
+
+  assert.deepEqual(sproutsPlayerStats(store, 'one'), { rows: history, wins: 1, losses: 2 });
+  assert.deepEqual(
+    rankedSproutsPlayers(store).map(({ player }) => player.id),
+    ['two', 'one'],
+  );
 });
 
 test('keeps Hex statistics by player identity and ranks participants', () => {

@@ -732,6 +732,67 @@ small,
 .hex-game .result-scores:empty {
   display: none;
 }
+.sprouts-player.active {
+  border-color: color-mix(in srgb, var(--sprouts-player-color) 65%, transparent);
+  border-image: none;
+  background: var(--card);
+}
+.sprouts-boardwrap {
+  align-content: center;
+  overflow: hidden;
+}
+.sprouts-board {
+  display: block;
+  width: min(100%, 620px);
+  max-height: min(51dvh, 520px);
+  overflow: visible;
+}
+.sprouts-safe-area {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 2;
+  stroke-dasharray: 4 14;
+  opacity: 0.22;
+}
+.sprouts-spot {
+  fill: var(--ink);
+}
+.sprouts-rule-diagram {
+  display: block;
+  width: 100%;
+  max-width: 160px;
+  overflow: visible;
+}
+.sprouts-rule-dot {
+  fill: var(--ink);
+}
+.sprouts-rule-curve {
+  fill: none;
+  stroke: var(--rules-player-one, #1d2b53);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sprouts-rule-curve.two {
+  stroke: var(--rules-player-two, #ff004d);
+}
+.sprouts-rule-diagram text {
+  fill: var(--note);
+  font-size: 16px;
+  font-weight: bold;
+  text-anchor: middle;
+}
+.sprouts-rules-page {
+  width: min(calc(100vw - 44px), 1080px);
+  align-self: center;
+}
+.sprouts-rules-steps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sprouts-rules-page > button {
+  width: min(100%, 540px);
+  margin-inline: auto;
+}
 .ttt-boardwrap {
   align-content: center;
 }
@@ -1168,6 +1229,9 @@ small,
   .rules-copy p {
     font-size: 14px;
   }
+  .sprouts-rules-steps {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 300px) {
   .rules-step {
@@ -1526,6 +1590,10 @@ small,
     width: min(64dvh, 540px);
     max-height: 70dvh;
   }
+  .sprouts-board {
+    width: min(76dvh, 600px);
+    max-height: 66dvh;
+  }
   .hex-side-label {
     display: none;
   }
@@ -1545,6 +1613,14 @@ small,
   }
   .hex-side-label {
     font-size: 11px;
+  }
+  .sprouts-board {
+    width: 100%;
+    max-height: 46dvh;
+  }
+  .sprouts-player {
+    min-height: 68px;
+    padding-block: 5px;
   }
 }
 

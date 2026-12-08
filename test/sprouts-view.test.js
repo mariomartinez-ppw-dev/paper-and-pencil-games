@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import SproutsGame from '../src/games/sprouts/Game.js';
+import {
+  renderSproutsGame,
+  renderSproutsMenu,
+  renderSproutsRules,
+} from '../src/games/sprouts/view.js';
+import { setLocale } from '../src/i18n.js';
+
+const players = [
+  { id: 'one', name: '<One>', color: '#FF004D' },
+  { id: 'two', name: 'Two', color: '#29ADFF' },
+];
+
+test('renders the saved starting spots without drawing controls', () => {
+  setLocale('en');
+  const game = new SproutsGame(3, players, () => 0.5);
+  const html = renderSproutsGame(game, { sound: true, ambient: false });
+
+  assert.match(html, /&lt;One&gt;/);
+  assert.match(html, /Sprouts board with 3 starting spots/);
+  assert.equal((html.match(/class="sprouts-spot"/g) ?? []).length, 3);
+  assert.doesNotMatch(html, /sprouts-spot-sketch|stroke=/);
+  assert.equal(
+    new Set([...html.matchAll(/class="sprouts-spot" d="([^"]+)/g)].map((match) => match[1])).size,
+    3,
+  );
+  assert.doesNotMatch(html, /Board ready|sprouts-ready/);
+  assert.match(html, /data-action="open-sprouts-options"/);
+  assert.doesNotMatch(html, /data-edge|data-cell|tabindex="0" role="button"/);
+});
+
+test('offers in-game color changes while preserving the opponent color', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const html = renderSproutsGame(game, { sound: true, ambient: true }, new Set([0]));
+
+  assert.match(html, /data-action="toggle-sprouts-color" data-i="0"/);
+  assert.match(html, /id="sprouts-color-selector-0"/);
+  assert.match(html, /data-sprouts-game-color="#FF004D" data-i="0">✓/);
+  assert.doesNotMatch(html, /data-sprouts-game-color="#29ADFF" data-i="0"/);
+});
+
+test('renders the menu and contextual rules in English and Spanish', () => {
+  setLocale('en');
+  assert.match(
+    renderSproutsMenu(true, () => 0.5),
+    /Resume Game/,
+  );
+  const english = renderSproutsRules();
+  assert.equal((english.match(/class="rules-step"/g) ?? []).length, 4);
+  assert.match(english, /Each spot may touch at most three lines/);
+  assert.match(english, /player who made the last move wins/);
+
+  setLocale('es');
+  const spanish = renderSproutsRules();
+  assert.match(spanish, /Cada punto puede tocar como máximo tres líneas/);
+  assert.match(spanish, /gana quien hizo el último movimiento/);
+  setLocale('en');
+});

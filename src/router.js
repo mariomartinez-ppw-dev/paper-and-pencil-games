@@ -23,6 +23,14 @@ const staticRoutes = new Map([
   ['/games/hex/game-over', 'hex-game-over'],
   ['/games/hex/players', 'hex-players'],
   ['/games/hex/how-to-play', 'hex-rules'],
+  ['/games/sprouts', 'sprouts-menu'],
+  ['/games/sprouts/setup/player-1', 'sprouts-setup-player-1'],
+  ['/games/sprouts/setup/player-2', 'sprouts-setup-player-2'],
+  ['/games/sprouts/setup/spots', 'sprouts-setup-spots'],
+  ['/games/sprouts/play', 'sprouts-game'],
+  ['/games/sprouts/game-over', 'sprouts-game-over'],
+  ['/games/sprouts/players', 'sprouts-players'],
+  ['/games/sprouts/how-to-play', 'sprouts-rules'],
   ['/settings', 'settings'],
   ['/games/dots-and-boxes/how-to-play', 'rules'],
   ['/credits', 'credits'],
@@ -56,6 +64,19 @@ export function routeFromHash(hash) {
   const playerMatch = path.match(/^\/games\/dots-and-boxes\/players\/([^/]+)$/);
   const ticTacToePlayerMatch = path.match(/^\/games\/tic-tac-toe\/players\/([^/]+)$/);
   const hexPlayerMatch = path.match(/^\/games\/hex\/players\/([^/]+)$/);
+  const sproutsPlayerMatch = path.match(/^\/games\/sprouts\/players\/([^/]+)$/);
+
+  if (sproutsPlayerMatch) {
+    try {
+      return {
+        name: 'sprouts-player-details',
+        path,
+        playerId: decodeURIComponent(sproutsPlayerMatch[1]),
+      };
+    } catch {
+      return { name: 'not-found', path };
+    }
+  }
 
   if (hexPlayerMatch) {
     try {
@@ -98,6 +119,10 @@ export function ticTacToePlayerPath(id) {
 
 export function hexPlayerPath(id) {
   return `/games/hex/players/${encodeURIComponent(id)}`;
+}
+
+export function sproutsPlayerPath(id) {
+  return `/games/sprouts/players/${encodeURIComponent(id)}`;
 }
 
 export function navigate(path, { replace = false } = {}) {

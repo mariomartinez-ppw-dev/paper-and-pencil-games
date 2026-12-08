@@ -2,6 +2,7 @@ export const gameIds = {
   dotsAndBoxes: 'dots-and-boxes',
   ticTacToe: 'tic-tac-toe',
   hex: 'hex',
+  sprouts: 'sprouts',
 };
 
 export const games = [
@@ -25,6 +26,13 @@ export const games = [
     subtitleKey: 'catalog.hex.subtitle',
     status: 'available',
     entryPath: '/games/hex',
+  },
+  {
+    id: gameIds.sprouts,
+    title: 'Sprouts',
+    subtitleKey: 'catalog.sprouts.subtitle',
+    status: 'available',
+    entryPath: '/games/sprouts',
   },
 ];
 

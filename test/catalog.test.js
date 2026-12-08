@@ -15,6 +15,8 @@ test('renders all available games without progress labels', () => {
   assert.match(html, /data-game="tic-tac-toe"/);
   assert.match(html, /data-game="hex"/);
   assert.match(html, /Connect your sides/);
+  assert.match(html, /data-game="sprouts"/);
+  assert.match(html, /Grow without crossing/);
   assert.doesNotMatch(html, /Coming soon/);
   assert.match(html, /data-action="settings"/);
   assert.match(html, /data-action="credits"/);
@@ -27,6 +29,7 @@ test('localizes catalog subtitles', () => {
   assert.match(html, /La Hormiguita/);
   assert.match(html, /Tres en raya/);
   assert.match(html, /Conecta tus lados/);
+  assert.match(html, /Crece sin cruzar/);
   assert.doesNotMatch(html, /Partida en curso/);
   assert.doesNotMatch(html, /Próximamente/);
 

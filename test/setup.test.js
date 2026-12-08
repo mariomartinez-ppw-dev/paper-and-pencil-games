@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { setLocale } from '../src/i18n.js';
-import { renderBoardSetup, renderPlayerSetup } from '../src/screens/setup.js';
+import {
+  renderBoardSetup,
+  renderPlayerSetup,
+  renderSproutsSpotSetup,
+} from '../src/screens/setup.js';
 
 const draft = [
   { name: 'Player 1', color: '#ff004d' },
@@ -52,6 +56,15 @@ test('renders Hex board sizes and returns to player two without losing the draft
   assert.match(html, /data-hex-size="7">Quick Game · 7×7/);
   assert.match(html, /data-hex-size="9">Classic Game · 9×9/);
   assert.match(html, /data-action="hex-backsize"/);
+});
+
+test('offers two safe Sprouts starting configurations', () => {
+  const html = renderSproutsSpotSetup();
+  assert.match(html, /Choose the starting spots/);
+  assert.match(html, /data-sprouts-spots="2">Quick Game · 2 spots/);
+  assert.match(html, /data-sprouts-spots="3">Classic Game · 3 spots/);
+  assert.match(html, /randomly in safe areas/);
+  assert.match(html, /data-action="sprouts-backspots"/);
 });
 
 test('renders localized automatic player labels while preserving user input', () => {

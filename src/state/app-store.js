@@ -34,6 +34,16 @@ function defaultHex() {
   };
 }
 
+function defaultSprouts() {
+  return {
+    history: [],
+    last: [
+      { name: '', color: palette[7] },
+      { name: '', color: palette[11] },
+    ],
+  };
+}
+
 const defaultSettings = {
   language: 'auto',
   theme: 'system',
@@ -92,7 +102,12 @@ function legacyToCurrent(stored) {
     version: 1,
     settings: stored.settings,
     players: stored.players,
-    games: { dotsAndBoxes: dots, ticTacToe: defaultTicTacToe(), hex: defaultHex() },
+    games: {
+      dotsAndBoxes: dots,
+      ticTacToe: defaultTicTacToe(),
+      hex: defaultHex(),
+      sprouts: defaultSprouts(),
+    },
   };
 }
 
@@ -107,13 +122,16 @@ function normalizeStore(stored = {}) {
   const hex = { ...defaultHex(), ...stored.games?.hex };
   const hexHistory = Array.isArray(hex.history) ? hex.history : [];
   const hexLast = Array.isArray(hex.last) ? hex.last : defaultHex().last;
+  const sprouts = { ...defaultSprouts(), ...stored.games?.sprouts };
+  const sproutsHistory = Array.isArray(sprouts.history) ? sprouts.history : [];
+  const sproutsLast = Array.isArray(sprouts.last) ? sprouts.last : defaultSprouts().last;
   const players = savedPlayers.map((player) => {
     const profile = { ...player };
     delete profile.color;
     const color = preferredColor(
       player,
-      [...last, ...ticTacToeLast, ...hexLast],
-      [...history, ...ticTacToeHistory, ...hexHistory],
+      [...last, ...ticTacToeLast, ...hexLast, ...sproutsLast],
+      [...history, ...ticTacToeHistory, ...hexHistory, ...sproutsHistory],
     );
     return color ? { ...profile, color } : profile;
   });
@@ -126,6 +144,7 @@ function normalizeStore(stored = {}) {
       dotsAndBoxes: { ...dots, history, last },
       ticTacToe: { ...ticTacToe, history: ticTacToeHistory, last: ticTacToeLast },
       hex: { ...hex, history: hexHistory, last: hexLast },
+      sprouts: { ...sprouts, history: sproutsHistory, last: sproutsLast },
     },
   };
 }
@@ -260,6 +279,29 @@ export function rankedHexPlayers(store, locale = 'en') {
   const collator = new Intl.Collator(locale);
   return store.players
     .map((player) => ({ player, stats: hexPlayerStats(store, player.id) }))
+    .filter(({ stats }) => stats.rows.length)
+    .sort((first, second) => {
+      const wins = second.stats.wins - first.stats.wins;
+      if (wins) return wins;
+      const rate =
+        second.stats.wins / second.stats.rows.length - first.stats.wins / first.stats.rows.length;
+      return (
+        rate || collator.compare(displayPlayerName(first.player), displayPlayerName(second.player))
+      );
+    });
+}
+
+export function sproutsPlayerStats(store, id) {
+  const history = store.games?.sprouts?.history ?? [];
+  const rows = history.filter((entry) => entry.players.some((player) => player.id === id));
+  const wins = rows.filter((entry) => entry.winnerId === id).length;
+  return { rows, wins, losses: rows.length - wins };
+}
+
+export function rankedSproutsPlayers(store, locale = 'en') {
+  const collator = new Intl.Collator(locale);
+  return store.players
+    .map((player) => ({ player, stats: sproutsPlayerStats(store, player.id) }))
     .filter(({ stats }) => stats.rows.length)
     .sort((first, second) => {
       const wins = second.stats.wins - first.stats.wins;

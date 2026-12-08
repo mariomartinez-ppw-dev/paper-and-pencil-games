@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hexPlayerPath, playerPath, routeFromHash, ticTacToePlayerPath } from '../src/router.js';
+import {
+  hexPlayerPath,
+  playerPath,
+  routeFromHash,
+  sproutsPlayerPath,
+  ticTacToePlayerPath,
+} from '../src/router.js';
 
 test('uses the welcome route when the hash is empty', () => {
   assert.deepEqual(routeFromHash(''), { name: 'welcome', path: '/welcome' });
@@ -31,6 +37,29 @@ test('recognizes static application routes', () => {
   assert.deepEqual(routeFromHash('#/games/hex/play'), {
     name: 'hex-game',
     path: '/games/hex/play',
+  });
+  assert.deepEqual(routeFromHash('#/games/sprouts/setup/spots'), {
+    name: 'sprouts-setup-spots',
+    path: '/games/sprouts/setup/spots',
+  });
+  assert.deepEqual(routeFromHash('#/games/sprouts/play'), {
+    name: 'sprouts-game',
+    path: '/games/sprouts/play',
+  });
+  assert.deepEqual(routeFromHash('#/games/sprouts/game-over'), {
+    name: 'sprouts-game-over',
+    path: '/games/sprouts/game-over',
+  });
+});
+
+test('round-trips Sprouts player identifiers', () => {
+  const id = 'sprouts/player';
+  const path = sproutsPlayerPath(id);
+  assert.equal(path, '/games/sprouts/players/sprouts%2Fplayer');
+  assert.deepEqual(routeFromHash(`#${path}`), {
+    name: 'sprouts-player-details',
+    path,
+    playerId: id,
   });
 });
 

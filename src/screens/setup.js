@@ -33,3 +33,13 @@ export function renderBoardSetup({ game = 'dots-and-boxes' } = {}) {
     .join('');
   return `<div class="setup board-setup"><div class="setup-content"><span class="note">${t('common.player', { number: 2 })}</span><h2>${title}</h2><div class="board-choices">${choices}</div></div><div class="setup-actions"><button data-action="${hex ? 'hex-backsize' : 'backsize'}">${t('common.back')}</button></div></div>`;
 }
+
+export function renderSproutsSpotSetup() {
+  const choices = [2, 3]
+    .map(
+      (count) =>
+        `<button data-sprouts-spots="${count}">${t(`sprouts.setup.${count === 2 ? 'quick' : 'classic'}`)}</button>`,
+    )
+    .join('');
+  return `<div class="setup board-setup sprouts-spot-setup"><div class="setup-content"><span class="note">${t('common.player', { number: 2 })}</span><h2>${t('sprouts.setup.chooseSpots')}</h2><p class="note">${t('sprouts.setup.safePlacement')}</p><div class="board-choices">${choices}</div></div><div class="setup-actions"><button data-action="sprouts-backspots">${t('common.back')}</button></div></div>`;
+}
