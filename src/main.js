@@ -86,6 +86,7 @@ let hexGame = hydrateHexGame(hexStore.active);
 let sproutsDraft = (sproutsStore.draft ?? sproutsStore.last).map((player) => ({ ...player }));
 let sproutsGame = hydrateSproutsGame(sproutsStore.active);
 let sproutsSelectedSpot = null;
+let sproutsFeedbackKey = null;
 let sproutsDrawing = null;
 let suppressSproutsClick = false;
 let finishTimer;
@@ -99,6 +100,8 @@ const openColorSelectors = new Set();
 const openTicTacToeColorSelectors = new Set();
 const openHexColorSelectors = new Set();
 const openSproutsColorSelectors = new Set();
+const sproutsSnapAcquireDistance = 100;
+const sproutsSnapReleaseDistance = 125;
 
 function save() {
   saveStore(store);
@@ -647,6 +650,7 @@ function showHexGameOver(currentGame) {
 function showSproutsGameOver(currentGame) {
   openSproutsColorSelectors.clear();
   sproutsSelectedSpot = null;
+  sproutsFeedbackKey = null;
   resultActionPending = false;
   resultFocusSide = 0;
   resultReturnFocus = null;
@@ -746,6 +750,8 @@ function startSproutsGame(spotCount) {
     spotCount,
     sproutsDraft.map((player) => ({ ...player })),
   );
+  sproutsSelectedSpot = null;
+  sproutsFeedbackKey = null;
   sproutsStore.active = sproutsGame;
   save();
   navigate('/games/sprouts/play');
@@ -862,11 +868,49 @@ function moveHex(cell) {
   }, revealDelay);
 }
 
+function sproutsFeedbackForReason(reason) {
+  return {
+    bounds: 'sprouts.error.bounds',
+    crossing: 'sprouts.error.crossing',
+    'new-spot': 'sprouts.error.space',
+    'no-path': 'sprouts.error.noPath',
+    shape: 'sprouts.error.space',
+    spot: 'sprouts.error.spot',
+  }[reason];
+}
+
+function updateSproutsInteraction() {
+  document.querySelectorAll('[data-sprouts-spot]').forEach((control) => {
+    const selected = +control.dataset.sproutsSpot === sproutsSelectedSpot;
+    control.classList.toggle('selected', selected);
+    control.setAttribute('aria-pressed', String(selected));
+  });
+  const instructions = document.querySelector('.sprouts-instructions');
+  if (!instructions) return;
+  instructions.classList.toggle('error', Boolean(sproutsFeedbackKey));
+  instructions.textContent = t(
+    sproutsFeedbackKey ??
+      (sproutsSelectedSpot === null ? 'sprouts.chooseStart' : 'sprouts.chooseEnd'),
+  );
+}
+
+function showSproutsFeedback(key) {
+  sproutsFeedbackKey = key;
+  updateSproutsInteraction();
+}
+
 function moveSprouts(startId, endId, points = null) {
   if (routeFromHash(location.hash).name !== 'sprouts-game' || !sproutsGame) return false;
-  const result = sproutsGame.play(startId, endId, points);
+  const prepared = sproutsGame.prepareMove(startId, endId, points);
+  if (!prepared.valid) {
+    const key = sproutsFeedbackForReason(prepared.reason);
+    if (key) showSproutsFeedback(key);
+    return false;
+  }
+  const result = sproutsGame.play(startId, endId, prepared.points);
   if (!result) return false;
   sproutsSelectedSpot = null;
+  sproutsFeedbackKey = null;
   audio.playMove(result.done ? 1 : 0);
   sproutsStore.active = sproutsGame;
   save();
@@ -896,24 +940,18 @@ function moveSprouts(startId, endId, points = null) {
 
 function selectSproutsSpot(id) {
   if (!sproutsGame?.available(id)) return;
+  sproutsFeedbackKey = null;
   if (sproutsSelectedSpot === null) {
     sproutsSelectedSpot = id;
   } else {
     const start = sproutsSelectedSpot;
-    sproutsSelectedSpot = null;
     if (moveSprouts(start, id)) return;
-    sproutsSelectedSpot = id;
+    sproutsSelectedSpot = start;
   }
-  show(
-    renderSproutsGame(
-      sproutsGame,
-      store.settings,
-      openSproutsColorSelectors,
-      false,
-      sproutsSelectedSpot,
-    ),
-  );
-  document.querySelector(`[data-sprouts-spot="${id}"]`)?.focus();
+  updateSproutsInteraction();
+  document
+    .querySelector(`[data-sprouts-spot="${sproutsSelectedSpot}"]`)
+    ?.focus({ preventScroll: true });
 }
 
 function sproutsCoordinates(event) {
@@ -926,13 +964,28 @@ function sproutsCoordinates(event) {
   };
 }
 
-function nearestSproutsSpot(point) {
+function nearestSproutsSpot(point, currentId = null) {
   if (!point || !sproutsGame) return null;
+  const current = currentId === null ? null : sproutsGame.spot(currentId);
+  if (
+    current?.degree < 3 &&
+    Math.hypot(current.x - point.x, current.y - point.y) <= sproutsSnapReleaseDistance
+  ) {
+    return current;
+  }
   return sproutsGame.spots
     .filter((spot) => spot.degree < 3)
     .map((spot) => ({ spot, distance: Math.hypot(spot.x - point.x, spot.y - point.y) }))
-    .filter(({ distance }) => distance <= 70)
+    .filter(({ distance }) => distance <= sproutsSnapAcquireDistance)
     .sort((first, second) => first.distance - second.distance)[0]?.spot;
+}
+
+function setSproutsSnapTarget(id = null) {
+  document.querySelectorAll('.sprouts-spot-hit.snap-target').forEach((control) => {
+    control.classList.remove('snap-target');
+  });
+  if (id === null) return;
+  document.querySelector(`[data-sprouts-spot="${id}"]`)?.classList.add('snap-target');
 }
 
 function exportData() {
@@ -965,7 +1018,10 @@ app.addEventListener('pointerdown', (event) => {
     startClient: { x: event.clientX, y: event.clientY },
     points: [{ x: start.x, y: start.y }],
     moved: false,
+    snapId: null,
   };
+  sproutsFeedbackKey = null;
+  updateSproutsInteraction();
   control.setPointerCapture?.(event.pointerId);
 });
 
@@ -979,35 +1035,55 @@ app.addEventListener('pointermove', (event) => {
   );
   if (clientDistance < 8) return;
   event.preventDefault();
+  if (!sproutsDrawing.moved) {
+    sproutsSelectedSpot = null;
+    updateSproutsInteraction();
+  }
   sproutsDrawing.moved = true;
+  const snapped = nearestSproutsSpot(point, sproutsDrawing.snapId);
+  sproutsDrawing.snapId = snapped?.id ?? null;
+  setSproutsSnapTarget(sproutsDrawing.snapId);
   const previous = sproutsDrawing.points.at(-1);
   if (Math.hypot(point.x - previous.x, point.y - previous.y) >= 8) {
     sproutsDrawing.points.push(point);
   }
+  const previewPoints = snapped
+    ? [...sproutsDrawing.points, { x: snapped.x, y: snapped.y }]
+    : sproutsDrawing.points;
   document
     .querySelector('[data-sprouts-preview]')
-    ?.setAttribute('d', sproutsPathData(sproutsDrawing.points));
+    ?.setAttribute('d', sproutsPathData(previewPoints));
 });
 
 app.addEventListener('pointerup', (event) => {
   if (!sproutsDrawing || sproutsDrawing.pointerId !== event.pointerId) return;
   const drawing = sproutsDrawing;
   sproutsDrawing = null;
+  setSproutsSnapTarget();
   if (!drawing.moved) return;
   event.preventDefault();
   suppressSproutsClick = true;
   setTimeout(() => (suppressSproutsClick = false));
-  const end = nearestSproutsSpot(sproutsCoordinates(event));
+  const end =
+    (drawing.snapId === null ? null : sproutsGame.spot(drawing.snapId)) ??
+    nearestSproutsSpot(sproutsCoordinates(event));
   if (end) {
     drawing.points.push({ x: end.x, y: end.y });
     if (moveSprouts(drawing.startId, end.id, drawing.points)) return;
+  } else {
+    showSproutsFeedback('sprouts.error.endpoint');
   }
   document.querySelector('[data-sprouts-preview]')?.setAttribute('d', '');
 });
 
 app.addEventListener('pointercancel', () => {
   sproutsDrawing = null;
+  setSproutsSnapTarget();
   document.querySelector('[data-sprouts-preview]')?.setAttribute('d', '');
+});
+
+app.addEventListener('contextmenu', (event) => {
+  if (event.target.closest('.sprouts-canvas')) event.preventDefault();
 });
 
 app.addEventListener('input', (event) => {
@@ -1276,6 +1352,7 @@ app.addEventListener('click', (event) => {
         sproutsGame.restart();
         sproutsStore.active = sproutsGame;
         sproutsSelectedSpot = null;
+        sproutsFeedbackKey = null;
       } else {
         game.restart();
       }
@@ -1421,6 +1498,7 @@ app.addEventListener('click', (event) => {
     case 'sprouts-resume':
       openSproutsColorSelectors.clear();
       sproutsSelectedSpot = null;
+      sproutsFeedbackKey = null;
       sproutsGame = hydrateSproutsGame(sproutsStore.active);
       navigate('/games/sprouts/play');
       break;
@@ -1431,6 +1509,7 @@ app.addEventListener('click', (event) => {
       sproutsGame.first = 1 - previous.first;
       sproutsGame.turn = sproutsGame.first;
       sproutsSelectedSpot = null;
+      sproutsFeedbackKey = null;
       openSproutsColorSelectors.clear();
       delete sproutsStore.completed;
       sproutsStore.active = sproutsGame;

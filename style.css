@@ -740,6 +740,9 @@ small,
 .sprouts-boardwrap {
   align-content: center;
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .sprouts-canvas {
   position: relative;
@@ -827,16 +830,25 @@ small,
   outline: 3px dashed var(--note);
   outline-offset: -4px;
 }
+.sprouts-spot-hit.snap-target {
+  outline: 4px solid color-mix(in srgb, var(--note) 72%, transparent);
+  outline-offset: 4px;
+  transform: translate(-50%, -50%) scale(1.12);
+}
 .sprouts-spot-hit:disabled {
   cursor: default;
   opacity: 1;
 }
 .sprouts-instructions {
-  min-height: 1.3em;
+  height: 2.6em;
   margin: 2px 0 0;
   color: var(--note);
   font-size: 14px;
+  line-height: 1.3;
   text-align: center;
+}
+.sprouts-instructions.error {
+  color: var(--ink);
 }
 .sprouts-rule-diagram {
   display: block;

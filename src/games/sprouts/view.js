@@ -82,13 +82,14 @@ export function renderSproutsGame(
   openColorSelectors = new Set(),
   gameOver = false,
   selectedSpot = null,
+  feedbackKey = null,
 ) {
   const options = game.done
     ? ''
     : `<div class="tools"><button class="game-options-trigger" data-action="open-sprouts-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, game.curves.length > 0, 'sprouts.menu')}</dialog>`;
   const help = game.done
     ? ''
-    : `<p class="sprouts-instructions" aria-live="polite">${t(selectedSpot === null ? 'sprouts.chooseStart' : 'sprouts.chooseEnd')}</p>`;
+    : `<p class="sprouts-instructions${feedbackKey ? ' error' : ''}" aria-live="polite">${t(feedbackKey ?? (selectedSpot === null ? 'sprouts.chooseStart' : 'sprouts.chooseEnd'))}</p>`;
   return `<div class="game sprouts-game">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap sprouts-boardwrap">${renderSproutsBoard(game, selectedSpot)}${help}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 

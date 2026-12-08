@@ -79,18 +79,76 @@ function quadratic(start, control, end, steps = 24) {
   });
 }
 
-function loop(spot, radius, angle) {
-  const steps = 36;
+function organic(points, seed, strength = 5) {
+  if (points.length < 3) return points;
+  const phase = ((seed % 17) / 17) * Math.PI * 2;
+  return points.map((point, index) => {
+    if (!index || index === points.length - 1) return { ...point };
+    const previous = points[index - 1];
+    const next = points[index + 1];
+    const length = Math.hypot(next.x - previous.x, next.y - previous.y) || 1;
+    const amount = index / (points.length - 1);
+    const offset =
+      Math.sin(amount * Math.PI) *
+      (Math.sin(amount * Math.PI * 3 + phase) * strength +
+        Math.sin(amount * Math.PI * 7 + phase * 0.7) * strength * 0.28);
+    return {
+      x: point.x - ((next.y - previous.y) / length) * offset,
+      y: point.y + ((next.x - previous.x) / length) * offset,
+    };
+  });
+}
+
+function smoothPath(anchors, steps = 12) {
+  const result = [];
+  for (let segment = 0; segment < anchors.length - 1; segment += 1) {
+    const first = anchors[Math.max(0, segment - 1)];
+    const start = anchors[segment];
+    const end = anchors[segment + 1];
+    const last = anchors[Math.min(anchors.length - 1, segment + 2)];
+    for (let step = segment ? 1 : 0; step <= steps; step += 1) {
+      const amount = step / steps;
+      const squared = amount * amount;
+      const cubed = squared * amount;
+      result.push({
+        x:
+          0.5 *
+          (2 * start.x +
+            (-first.x + end.x) * amount +
+            (2 * first.x - 5 * start.x + 4 * end.x - last.x) * squared +
+            (-first.x + 3 * start.x - 3 * end.x + last.x) * cubed),
+        y:
+          0.5 *
+          (2 * start.y +
+            (-first.y + end.y) * amount +
+            (2 * first.y - 5 * start.y + 4 * end.y - last.y) * squared +
+            (-first.y + 3 * start.y - 3 * end.y + last.y) * cubed),
+      });
+    }
+  }
+  return result;
+}
+
+function loop(spot, radius, angle, seed) {
+  const steps = 40;
+  const crossRadius = radius * (0.78 + (seed % 4) * 0.035);
   const center = {
     x: spot.x + Math.cos(angle) * radius,
     y: spot.y + Math.sin(angle) * radius,
   };
-  const startAngle = angle + Math.PI;
   return Array.from({ length: steps + 1 }, (_, index) => {
-    const radians = startAngle + (index / steps) * Math.PI * 2;
+    if (!index || index === steps) return { x: spot.x, y: spot.y };
+    const amount = index / steps;
+    const radians = Math.PI + amount * Math.PI * 2;
+    const along =
+      Math.cos(radians) * radius +
+      Math.sin(amount * Math.PI) * Math.sin(radians * 2 + seed * 0.61 + 0.8) * radius * 0.09;
+    const across =
+      Math.sin(radians) * crossRadius +
+      Math.sin(amount * Math.PI) * Math.sin(radians * 3 + seed * 0.73 + 1.25) * radius * 0.075;
     return {
-      x: center.x + Math.cos(radians) * radius,
-      y: center.y + Math.sin(radians) * radius,
+      x: center.x + Math.cos(angle) * along - Math.sin(angle) * across,
+      y: center.y + Math.sin(angle) * along + Math.cos(angle) * across,
     };
   });
 }
@@ -233,25 +291,37 @@ export class SproutsGeometry {
     if (!start || !end) return [];
     if (startId === endId) {
       return [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2, Math.PI / 4, (Math.PI * 5) / 4].flatMap(
-        (angle) => [78, 112, 150].map((radius) => loop(start, radius, angle)),
+        (angle, angleIndex) =>
+          [78, 112, 150].map((radius, radiusIndex) =>
+            loop(
+              start,
+              radius,
+              angle,
+              startId * 13 + angleIndex * 5 + radiusIndex + this.curves.length,
+            ),
+          ),
       );
     }
     const dx = end.x - start.x;
     const dy = end.y - start.y;
     const length = Math.hypot(dx, dy);
     const normal = { x: -dy / length, y: dx / length };
-    const arcs = [0.2, -0.2, 0.38, -0.38, 0.58, -0.58, 0.8, -0.8].map((amount) =>
-      quadratic(
-        start,
-        {
-          x:
-            (start.x + end.x) / 2 +
-            normal.x * Math.max(90, length * Math.abs(amount)) * Math.sign(amount),
-          y:
-            (start.y + end.y) / 2 +
-            normal.y * Math.max(90, length * Math.abs(amount)) * Math.sign(amount),
-        },
-        end,
+    const seed = startId * 31 + endId * 17 + this.curves.length * 11;
+    const arcs = [0.2, -0.2, 0.38, -0.38, 0.58, -0.58, 0.8, -0.8].map((amount, index) =>
+      organic(
+        quadratic(
+          start,
+          {
+            x:
+              (start.x + end.x) / 2 +
+              normal.x * Math.max(90, length * Math.abs(amount)) * Math.sign(amount),
+            y:
+              (start.y + end.y) / 2 +
+              normal.y * Math.max(90, length * Math.abs(amount)) * Math.sign(amount),
+          },
+          end,
+        ),
+        seed + index,
       ),
     );
     const waypoints = [
@@ -265,14 +335,19 @@ export class SproutsGeometry {
       { x: 500, y: 610 },
       { x: 910, y: 610 },
     ];
-    const detours = waypoints.map((waypoint) => [start, waypoint, end]);
+    const detours = waypoints.map((waypoint, index) =>
+      organic(smoothPath([start, waypoint, end]), seed + 20 + index, 4),
+    );
     const perimeterDetours = [
       [start, { x: 90, y: 90 }, { x: 910, y: 90 }, end],
       [start, { x: 910, y: 90 }, { x: 910, y: 610 }, end],
       [start, { x: 910, y: 610 }, { x: 90, y: 610 }, end],
       [start, { x: 90, y: 610 }, { x: 90, y: 90 }, end],
     ];
-    return [...arcs, ...detours, ...perimeterDetours];
+    const curvedPerimeterDetours = perimeterDetours.map((anchors, index) =>
+      organic(smoothPath(anchors), seed + 40 + index, 4),
+    );
+    return [...arcs, ...detours, ...curvedPerimeterDetours];
   }
 
   findPath(startId, endId) {
@@ -281,6 +356,12 @@ export class SproutsGeometry {
         (points) => this.validatePath(startId, endId, points).valid,
       ) ?? null
     );
+  }
+
+  prepareMove(startId, endId, rawPoints = null) {
+    const points = rawPoints ?? this.findPath(startId, endId);
+    if (!points) return { valid: false, reason: 'no-path' };
+    return this.validatePath(startId, endId, points);
   }
 
   hasLegalMove() {
@@ -314,9 +395,7 @@ export default class SproutsGame extends SproutsGeometry {
   }
 
   play(startId, endId, rawPoints = null) {
-    const points = rawPoints ?? this.findPath(startId, endId);
-    if (!points) return null;
-    const validation = this.validatePath(startId, endId, points);
+    const validation = this.prepareMove(startId, endId, rawPoints);
     if (!validation.valid) return null;
     const player = this.turn;
     const start = this.spot(startId);

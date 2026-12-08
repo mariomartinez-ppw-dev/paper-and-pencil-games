@@ -89,6 +89,44 @@ test('accepts a valid freehand curve supplied by pointer input', () => {
   assert.ok(Math.hypot(result.newSpot.x - 700, result.newSpot.y - 350) > 100);
 });
 
+test('creates deterministic organic paths for tap-to-tap play', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const curve = game.findPath(0, 1);
+  const repeated = game.findPath(0, 1);
+
+  assert.deepEqual(curve, repeated);
+  assert.ok(curve.length > 20);
+  assert.ok(curve.slice(1, -1).some((point) => Math.abs(point.y - 350) > 20));
+  assert.equal(game.validatePath(0, 1, curve).valid, true);
+});
+
+test('creates asymmetric non-circular loops for tap-to-tap play', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const curve = game.findPath(0, 0);
+  const xs = curve.map((point) => point.x);
+  const ys = curve.map((point) => point.y);
+  const width = Math.max(...xs) - Math.min(...xs);
+  const height = Math.max(...ys) - Math.min(...ys);
+
+  assert.ok(curve.length > 30);
+  assert.ok(Math.abs(width - height) > 15);
+  assert.deepEqual(curve[0], curve.at(-1));
+  assert.equal(game.validatePath(0, 0, curve).valid, true);
+});
+
+test('reports why a prepared move cannot be played without changing the game', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const before = JSON.parse(JSON.stringify(game));
+  const result = game.prepareMove(0, 1, [
+    { x: 300, y: 350 },
+    { x: 500, y: 20 },
+    { x: 700, y: 350 },
+  ]);
+
+  assert.deepEqual(result, { valid: false, reason: 'bounds' });
+  assert.deepEqual(JSON.parse(JSON.stringify(game)), before);
+});
+
 test('connects a spot to itself only when it has two free connections', () => {
   const game = new SproutsGame(2, players, () => 0.5);
   const result = game.play(0, 0);

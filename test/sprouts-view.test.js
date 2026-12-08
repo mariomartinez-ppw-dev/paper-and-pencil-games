@@ -59,6 +59,26 @@ test('marks only spots that have used all three connections', () => {
   assert.match(html, /class="sprouts-spot-disabled-mark"[^>]+transform="translate\(300 350\)/);
   assert.match(html, /data-sprouts-spot="0"[^>]+disabled/);
   assert.doesNotMatch(html, /translate\(700 350\)[^>]+sprouts-spot-disabled-mark/);
+  assert.doesNotMatch(html, /already full|ya está completo/);
+});
+
+test('renders compact interaction guidance and rejection feedback', () => {
+  setLocale('es');
+  const game = new SproutsGame(2, players, () => 0.5);
+  const ready = renderSproutsGame(game, { sound: true, ambient: false });
+  const rejected = renderSproutsGame(
+    game,
+    { sound: true, ambient: false },
+    new Set(),
+    false,
+    0,
+    'sprouts.error.crossing',
+  );
+
+  assert.match(ready, /Toca un punto y luego otro/);
+  assert.match(rejected, /class="sprouts-instructions error" aria-live="polite"/);
+  assert.match(rejected, /La línea no puede cruzar otra/);
+  setLocale('en');
 });
 
 test('offers in-game color changes while preserving the opponent color', () => {
