@@ -1,4 +1,9 @@
-export { default as SproutsGame, createInitialSpots, hydrateSproutsGame } from './Game.js';
+export {
+  default as SproutsGame,
+  createInitialSpots,
+  hydrateSproutsGame,
+  pathData,
+} from './Game.js';
 export {
   renderSproutsGame,
   renderSproutsMenu,

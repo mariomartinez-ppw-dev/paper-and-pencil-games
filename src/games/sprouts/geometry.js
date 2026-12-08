@@ -1,0 +1,399 @@
+export const sproutsSpotCounts = [2, 3];
+export const SPROUTS_BOARD = { width: 1000, height: 700 };
+
+const POINT_CLEARANCE = 42;
+// Keeps the independent 48 px controls usable even when the board is narrow.
+const NEW_SPOT_CLEARANCE = 105;
+const INTERSECTION_TOLERANCE = 7;
+const spotZones = {
+  2: [
+    { x: 300, y: 350, jitterX: 55, jitterY: 90 },
+    { x: 700, y: 350, jitterX: 55, jitterY: 90 },
+  ],
+  3: [
+    { x: 500, y: 205, jitterX: 70, jitterY: 45 },
+    { x: 315, y: 495, jitterX: 60, jitterY: 45 },
+    { x: 685, y: 495, jitterX: 60, jitterY: 45 },
+  ],
+};
+
+function randomOffset(random, amount) {
+  return (Math.min(1, Math.max(0, Number(random()) || 0)) * 2 - 1) * amount;
+}
+
+export function createInitialSpots(count, random = Math.random) {
+  if (!sproutsSpotCounts.includes(count)) throw new RangeError('Unsupported Sprouts spot count');
+  return spotZones[count].map((zone, index) => ({
+    id: index,
+    x: Math.round(zone.x + randomOffset(random, zone.jitterX)),
+    y: Math.round(zone.y + randomOffset(random, zone.jitterY)),
+    degree: 0,
+  }));
+}
+
+export function distance(first, second) {
+  return Math.hypot(first.x - second.x, first.y - second.y);
+}
+
+function distanceToSegment(point, start, end) {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const lengthSquared = dx * dx + dy * dy;
+  const amount = lengthSquared
+    ? Math.max(
+        0,
+        Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared),
+      )
+    : 0;
+  return distance(point, { x: start.x + amount * dx, y: start.y + amount * dy });
+}
+
+function orientation(first, second, third) {
+  return (second.x - first.x) * (third.y - first.y) - (second.y - first.y) * (third.x - first.x);
+}
+
+function segmentsCross(firstStart, firstEnd, secondStart, secondEnd) {
+  const a = orientation(firstStart, firstEnd, secondStart);
+  const b = orientation(firstStart, firstEnd, secondEnd);
+  const c = orientation(secondStart, secondEnd, firstStart);
+  const d = orientation(secondStart, secondEnd, firstEnd);
+  if (((a > 0 && b < 0) || (a < 0 && b > 0)) && ((c > 0 && d < 0) || (c < 0 && d > 0))) {
+    return true;
+  }
+  return (
+    distanceToSegment(firstStart, secondStart, secondEnd) < INTERSECTION_TOLERANCE ||
+    distanceToSegment(firstEnd, secondStart, secondEnd) < INTERSECTION_TOLERANCE ||
+    distanceToSegment(secondStart, firstStart, firstEnd) < INTERSECTION_TOLERANCE ||
+    distanceToSegment(secondEnd, firstStart, firstEnd) < INTERSECTION_TOLERANCE
+  );
+}
+
+function quadratic(start, control, end, steps = 24) {
+  return Array.from({ length: steps + 1 }, (_, index) => {
+    const amount = index / steps;
+    const inverse = 1 - amount;
+    return {
+      x: inverse * inverse * start.x + 2 * inverse * amount * control.x + amount * amount * end.x,
+      y: inverse * inverse * start.y + 2 * inverse * amount * control.y + amount * amount * end.y,
+    };
+  });
+}
+
+function loop(spot, radius, angle) {
+  const steps = 36;
+  const center = {
+    x: spot.x + Math.cos(angle) * radius,
+    y: spot.y + Math.sin(angle) * radius,
+  };
+  const startAngle = angle + Math.PI;
+  return Array.from({ length: steps + 1 }, (_, index) => {
+    const radians = startAngle + (index / steps) * Math.PI * 2;
+    return {
+      x: center.x + Math.cos(radians) * radius,
+      y: center.y + Math.sin(radians) * radius,
+    };
+  });
+}
+
+function simplify(points) {
+  if (!Array.isArray(points)) return [];
+  const clean = points
+    .filter((point) => Number.isFinite(point?.x) && Number.isFinite(point?.y))
+    .map((point) => ({ x: Number(point.x), y: Number(point.y) }));
+  if (clean.length < 2) return clean;
+  return clean.filter(
+    (point, index) =>
+      !index || distance(point, clean[index - 1]) >= 5 || index === clean.length - 1,
+  );
+}
+
+function pointAtHalfLength(points) {
+  const lengths = points.slice(1).map((point, index) => distance(points[index], point));
+  const half = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  let travelled = 0;
+  for (let index = 0; index < lengths.length; index += 1) {
+    if (travelled + lengths[index] >= half) {
+      const amount = lengths[index] ? (half - travelled) / lengths[index] : 0;
+      return {
+        x: points[index].x + (points[index + 1].x - points[index].x) * amount,
+        y: points[index].y + (points[index + 1].y - points[index].y) * amount,
+      };
+    }
+    travelled += lengths[index];
+  }
+  return { ...points.at(-1) };
+}
+
+function segmentPairs(points) {
+  return points.slice(1).map((point, index) => [points[index], point]);
+}
+
+export function pathData(points) {
+  if (!points.length) return '';
+  return `M${points.map((point) => `${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' L')}`;
+}
+
+function validPoint(point) {
+  return (
+    Number.isFinite(point?.x) &&
+    Number.isFinite(point?.y) &&
+    point.x >= 70 &&
+    point.x <= 930 &&
+    point.y >= 70 &&
+    point.y <= 630
+  );
+}
+
+export class SproutsGeometry {
+  spot(id) {
+    return this.spots.find((spot) => spot.id === id);
+  }
+
+  available(id, amount = 1) {
+    const spot = this.spot(id);
+    return Boolean(spot && spot.degree + amount <= 3);
+  }
+
+  validatePath(startId, endId, rawPoints) {
+    const start = this.spot(startId);
+    const end = this.spot(endId);
+    const sameSpot = startId === endId;
+    if (
+      this.done ||
+      !start ||
+      !end ||
+      !this.available(startId, sameSpot ? 2 : 1) ||
+      (!sameSpot && !this.available(endId))
+    ) {
+      return { valid: false, reason: 'capacity' };
+    }
+    let points = simplify(rawPoints);
+    if (points.length < 3) return { valid: false, reason: 'shape' };
+    points = [{ x: start.x, y: start.y }, ...points.slice(1, -1), { x: end.x, y: end.y }];
+    const totalLength = segmentPairs(points).reduce(
+      (sum, [first, second]) => sum + distance(first, second),
+      0,
+    );
+    if (totalLength < (sameSpot ? 170 : 110)) return { valid: false, reason: 'shape' };
+    if (points.some((point) => !validPoint(point))) return { valid: false, reason: 'bounds' };
+
+    const proposedSegments = segmentPairs(points);
+    for (let first = 0; first < proposedSegments.length; first += 1) {
+      for (let second = first + 2; second < proposedSegments.length; second += 1) {
+        if (first === 0 && second === proposedSegments.length - 1 && sameSpot) continue;
+        if (segmentsCross(...proposedSegments[first], ...proposedSegments[second])) {
+          return { valid: false, reason: 'crossing' };
+        }
+      }
+    }
+
+    for (const spot of this.spots) {
+      if (spot.id === startId || spot.id === endId) continue;
+      if (
+        proposedSegments.some(
+          ([first, second]) => distanceToSegment(spot, first, second) < POINT_CLEARANCE,
+        )
+      ) {
+        return { valid: false, reason: 'spot' };
+      }
+    }
+
+    for (const curve of this.curves) {
+      for (const proposed of proposedSegments) {
+        for (const existing of segmentPairs(curve.points)) {
+          const nearEndpoint = [start, end].some(
+            (spot) =>
+              distanceToSegment(spot, ...proposed) < POINT_CLEARANCE &&
+              distanceToSegment(spot, ...existing) < POINT_CLEARANCE,
+          );
+          if (!nearEndpoint && segmentsCross(...proposed, ...existing)) {
+            return { valid: false, reason: 'crossing' };
+          }
+        }
+      }
+    }
+
+    const newSpot = pointAtHalfLength(points);
+    if (
+      this.spots.some(
+        (spot) =>
+          spot.id !== startId && spot.id !== endId && distance(spot, newSpot) < NEW_SPOT_CLEARANCE,
+      ) ||
+      distance(newSpot, start) < NEW_SPOT_CLEARANCE ||
+      distance(newSpot, end) < NEW_SPOT_CLEARANCE
+    ) {
+      return { valid: false, reason: 'new-spot' };
+    }
+    return { valid: true, points, newSpot };
+  }
+
+  candidatePaths(startId, endId) {
+    const start = this.spot(startId);
+    const end = this.spot(endId);
+    if (!start || !end) return [];
+    if (startId === endId) {
+      return [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2, Math.PI / 4, (Math.PI * 5) / 4].flatMap(
+        (angle) => [78, 112, 150].map((radius) => loop(start, radius, angle)),
+      );
+    }
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const length = Math.hypot(dx, dy);
+    const normal = { x: -dy / length, y: dx / length };
+    const arcs = [0.2, -0.2, 0.38, -0.38, 0.58, -0.58, 0.8, -0.8].map((amount) =>
+      quadratic(
+        start,
+        {
+          x:
+            (start.x + end.x) / 2 +
+            normal.x * Math.max(90, length * Math.abs(amount)) * Math.sign(amount),
+          y:
+            (start.y + end.y) / 2 +
+            normal.y * Math.max(90, length * Math.abs(amount)) * Math.sign(amount),
+        },
+        end,
+      ),
+    );
+    const waypoints = [
+      { x: 90, y: 90 },
+      { x: 500, y: 90 },
+      { x: 910, y: 90 },
+      { x: 90, y: 350 },
+      { x: 500, y: 350 },
+      { x: 910, y: 350 },
+      { x: 90, y: 610 },
+      { x: 500, y: 610 },
+      { x: 910, y: 610 },
+    ];
+    const detours = waypoints.map((waypoint) => [start, waypoint, end]);
+    const perimeterDetours = [
+      [start, { x: 90, y: 90 }, { x: 910, y: 90 }, end],
+      [start, { x: 910, y: 90 }, { x: 910, y: 610 }, end],
+      [start, { x: 910, y: 610 }, { x: 90, y: 610 }, end],
+      [start, { x: 90, y: 610 }, { x: 90, y: 90 }, end],
+    ];
+    return [...arcs, ...detours, ...perimeterDetours];
+  }
+
+  findPath(startId, endId) {
+    return (
+      this.candidatePaths(startId, endId).find(
+        (points) => this.validatePath(startId, endId, points).valid,
+      ) ?? null
+    );
+  }
+
+  hasLegalMove() {
+    const available = this.spots.filter((spot) => spot.degree < 3);
+    for (let first = 0; first < available.length; first += 1) {
+      for (let second = first; second < available.length; second += 1) {
+        if (this.findPath(available[first].id, available[second].id)) return true;
+      }
+    }
+    return false;
+  }
+}
+
+export default class SproutsGame extends SproutsGeometry {
+  constructor(spotCount, players, random = Math.random) {
+    super();
+    if (!sproutsSpotCounts.includes(spotCount)) {
+      throw new RangeError('Unsupported Sprouts spot count');
+    }
+    this.spotCount = spotCount;
+    this.players = players;
+    this.date = new Date().toISOString();
+    this.first = random() < 0.5 ? 0 : 1;
+    this.turn = this.first;
+    this.spots = createInitialSpots(spotCount, random);
+    this.initialSpots = this.spots.map((spot) => ({ ...spot }));
+    this.curves = [];
+    this.lastMove = null;
+    this.winner = null;
+    this.done = false;
+  }
+
+  play(startId, endId, rawPoints = null) {
+    const points = rawPoints ?? this.findPath(startId, endId);
+    if (!points) return null;
+    const validation = this.validatePath(startId, endId, points);
+    if (!validation.valid) return null;
+    const player = this.turn;
+    const start = this.spot(startId);
+    const end = this.spot(endId);
+    start.degree += 1;
+    end.degree += 1;
+    const newSpot = {
+      id: Math.max(-1, ...this.spots.map((spot) => spot.id)) + 1,
+      x: Math.round(validation.newSpot.x),
+      y: Math.round(validation.newSpot.y),
+      degree: 2,
+    };
+    this.spots.push(newSpot);
+    const curve = {
+      id: this.curves.length,
+      startId,
+      endId,
+      newSpotId: newSpot.id,
+      player,
+      points: validation.points.map((point) => ({
+        x: Math.round(point.x * 10) / 10,
+        y: Math.round(point.y * 10) / 10,
+      })),
+    };
+    this.curves.push(curve);
+    this.lastMove = curve.id;
+    this.turn = 1 - player;
+    if (!this.hasLegalMove()) {
+      this.done = true;
+      this.winner = player;
+      this.turn = player;
+    }
+    return { player, curve, newSpot, done: this.done, winner: this.winner };
+  }
+
+  restart() {
+    this.spots = this.initialSpots.map((spot) => ({ ...spot, degree: 0 }));
+    this.curves = [];
+    this.turn = this.first;
+    this.lastMove = null;
+    this.winner = null;
+    this.done = false;
+  }
+}
+
+export function hydrateGeometry(value, game) {
+  if (
+    !value ||
+    !sproutsSpotCounts.includes(value.spotCount) ||
+    !Array.isArray(value.players) ||
+    !Array.isArray(value.spots) ||
+    value.spots.length < value.spotCount ||
+    !value.spots.every(
+      (spot) =>
+        Number.isInteger(spot.id) &&
+        validPoint(spot) &&
+        Number.isInteger(spot.degree) &&
+        spot.degree >= 0 &&
+        spot.degree <= 3,
+    ) ||
+    !Array.isArray(value.curves) ||
+    !value.curves.every(
+      (curve) =>
+        Array.isArray(curve.points) && curve.points.length >= 3 && curve.points.every(validPoint),
+    )
+  ) {
+    return null;
+  }
+  Object.assign(game, value);
+  game.players = value.players.map((player) => ({ ...player }));
+  game.spots = value.spots.map((spot) => ({ ...spot }));
+  game.initialSpots = (
+    Array.isArray(value.initialSpots) ? value.initialSpots : value.spots.slice(0, value.spotCount)
+  ).map((spot) => ({ ...spot, degree: 0 }));
+  game.curves = value.curves.map((curve) => ({
+    ...curve,
+    points: curve.points.map((point) => ({ ...point })),
+  }));
+  return game;
+}

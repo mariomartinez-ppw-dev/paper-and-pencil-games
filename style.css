@@ -741,10 +741,17 @@ small,
   align-content: center;
   overflow: hidden;
 }
+.sprouts-canvas {
+  position: relative;
+  width: min(100%, 620px);
+  aspect-ratio: 10 / 7;
+  margin-inline: auto;
+  touch-action: none;
+}
 .sprouts-board {
   display: block;
-  width: min(100%, 620px);
-  max-height: min(51dvh, 520px);
+  width: 100%;
+  height: 100%;
   overflow: visible;
 }
 .sprouts-safe-area {
@@ -756,6 +763,73 @@ small,
 }
 .sprouts-spot {
   fill: var(--ink);
+  pointer-events: none;
+}
+.sprouts-curve,
+.sprouts-preview {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sprouts-curve.last {
+  filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 35%, transparent));
+}
+.sprouts-preview {
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-dasharray: 8 9;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.sprouts-preview:not([d]),
+.sprouts-preview[d=''] {
+  display: none;
+}
+.sprouts-hit-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sprouts-spot-hit {
+  position: absolute;
+  left: var(--spot-x);
+  top: var(--spot-y);
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.sprouts-spot-hit:hover,
+.sprouts-spot-hit:active,
+.sprouts-spot-hit:disabled {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+}
+.sprouts-spot-hit:focus-visible,
+.sprouts-spot-hit.selected {
+  outline: 3px dashed var(--note);
+  outline-offset: -4px;
+}
+.sprouts-spot-hit:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.sprouts-instructions {
+  min-height: 1.3em;
+  margin: 2px 0 0;
+  color: var(--note);
+  font-size: 14px;
+  text-align: center;
 }
 .sprouts-rule-diagram {
   display: block;
@@ -1591,8 +1665,10 @@ small,
     max-height: 70dvh;
   }
   .sprouts-board {
+    width: 100%;
+  }
+  .sprouts-canvas {
     width: min(76dvh, 600px);
-    max-height: 66dvh;
   }
   .hex-side-label {
     display: none;
@@ -1615,6 +1691,9 @@ small,
     font-size: 11px;
   }
   .sprouts-board {
+    width: 100%;
+  }
+  .sprouts-canvas {
     width: 100%;
     max-height: 46dvh;
   }

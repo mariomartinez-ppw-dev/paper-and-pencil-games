@@ -57,3 +57,106 @@ test('rejects malformed saved boards', () => {
     null,
   );
 });
+
+test('connects two spots with a curve and adds a degree-two spot on it', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const beforeTurn = game.turn;
+  const result = game.play(0, 1);
+
+  assert.ok(result);
+  assert.equal(game.curves.length, 1);
+  assert.equal(game.spot(0).degree, 1);
+  assert.equal(game.spot(1).degree, 1);
+  assert.equal(result.newSpot.degree, 2);
+  assert.equal(game.spots.length, 3);
+  assert.equal(game.turn, 1 - beforeTurn);
+  assert.equal(game.curves[0].newSpotId, result.newSpot.id);
+});
+
+test('accepts a valid freehand curve supplied by pointer input', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const result = game.play(0, 1, [
+    { x: 300, y: 350 },
+    { x: 390, y: 225 },
+    { x: 520, y: 205 },
+    { x: 630, y: 245 },
+    { x: 700, y: 350 },
+  ]);
+
+  assert.ok(result);
+  assert.equal(game.curves[0].points.length, 5);
+  assert.ok(Math.hypot(result.newSpot.x - 300, result.newSpot.y - 350) > 100);
+  assert.ok(Math.hypot(result.newSpot.x - 700, result.newSpot.y - 350) > 100);
+});
+
+test('connects a spot to itself only when it has two free connections', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const result = game.play(0, 0);
+
+  assert.ok(result);
+  assert.equal(game.spot(0).degree, 2);
+  assert.equal(result.newSpot.degree, 2);
+  assert.equal(game.play(0, 0), null);
+});
+
+test('rejects curves that cross a line or pass through another spot', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  game.spots = [
+    { id: 0, x: 200, y: 350, degree: 1 },
+    { id: 1, x: 800, y: 350, degree: 1 },
+    { id: 2, x: 500, y: 150, degree: 0 },
+    { id: 3, x: 500, y: 550, degree: 0 },
+    { id: 4, x: 500, y: 350, degree: 2 },
+  ];
+  game.curves = [
+    {
+      id: 0,
+      startId: 0,
+      endId: 1,
+      newSpotId: 4,
+      player: 0,
+      points: [
+        { x: 200, y: 350 },
+        { x: 500, y: 350 },
+        { x: 800, y: 350 },
+      ],
+    },
+  ];
+
+  const crossing = game.validatePath(2, 3, [
+    { x: 500, y: 150 },
+    { x: 500, y: 350 },
+    { x: 500, y: 550 },
+  ]);
+  assert.equal(crossing.valid, false);
+  assert.ok(['spot', 'crossing'].includes(crossing.reason));
+
+  game.curves = [];
+  const throughSpot = game.validatePath(0, 1, [
+    { x: 200, y: 350 },
+    { x: 500, y: 350 },
+    { x: 800, y: 350 },
+  ]);
+  assert.deepEqual(throughSpot, { valid: false, reason: 'spot' });
+});
+
+test('persists completed geometry, restores behavior, and restarts cleanly', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  game.hasLegalMove = () => false;
+  const result = game.play(0, 1);
+  assert.equal(result.done, true);
+  assert.equal(game.winner, result.player);
+
+  const hydrated = hydrateSproutsGame(JSON.parse(JSON.stringify(game)));
+  assert.ok(hydrated);
+  assert.equal(hydrated.done, true);
+  assert.equal(hydrated.curves.length, 1);
+  assert.equal(typeof hydrated.findPath, 'function');
+
+  hydrated.restart();
+  assert.equal(hydrated.done, false);
+  assert.equal(hydrated.winner, null);
+  assert.equal(hydrated.curves.length, 0);
+  assert.equal(hydrated.spots.length, 2);
+  assert.ok(hydrated.spots.every((spot) => spot.degree === 0));
+});

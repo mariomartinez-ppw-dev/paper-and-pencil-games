@@ -31,6 +31,7 @@ import {
 import {
   SproutsGame,
   hydrateSproutsGame,
+  pathData as sproutsPathData,
   renderSproutsGame,
   renderSproutsMenu,
   renderSproutsPlayerDetails,
@@ -84,6 +85,9 @@ let hexDraft = (hexStore.draft ?? hexStore.last).map((player) => ({ ...player })
 let hexGame = hydrateHexGame(hexStore.active);
 let sproutsDraft = (sproutsStore.draft ?? sproutsStore.last).map((player) => ({ ...player }));
 let sproutsGame = hydrateSproutsGame(sproutsStore.active);
+let sproutsSelectedSpot = null;
+let sproutsDrawing = null;
+let suppressSproutsClick = false;
 let finishTimer;
 let lastMoveTimer;
 let lastMoveFrameTimers = [];
@@ -427,12 +431,27 @@ function renderRoute() {
       show(renderSproutsSpotSetup());
       break;
     case 'sprouts-game':
-      sproutsGame = sproutsGame ?? hydrateSproutsGame(sproutsStore.active);
-      if (!sproutsGame) redirect('/games/sprouts');
-      else show(renderSproutsGame(sproutsGame, store.settings, openSproutsColorSelectors));
+      sproutsGame = sproutsGame?.done
+        ? null
+        : (sproutsGame ?? hydrateSproutsGame(sproutsStore.active));
+      if (!sproutsGame) {
+        redirect(sproutsStore.completed ? '/games/sprouts/game-over' : '/games/sprouts');
+      } else {
+        show(
+          renderSproutsGame(
+            sproutsGame,
+            store.settings,
+            openSproutsColorSelectors,
+            false,
+            sproutsSelectedSpot,
+          ),
+        );
+      }
       break;
     case 'sprouts-game-over':
-      redirect('/games/sprouts');
+      sproutsGame = sproutsGame?.done ? sproutsGame : hydrateSproutsGame(sproutsStore.completed);
+      if (!sproutsGame) redirect('/games/sprouts');
+      else showSproutsGameOver(sproutsGame);
       break;
     case 'sprouts-players':
       show(renderSproutsPlayers(store));
@@ -604,7 +623,15 @@ function changeSproutsPlayerColor(index, color) {
   openSproutsColorSelectors.delete(index);
   sproutsStore.active = sproutsGame;
   save();
-  show(renderSproutsGame(sproutsGame, store.settings, openSproutsColorSelectors));
+  show(
+    renderSproutsGame(
+      sproutsGame,
+      store.settings,
+      openSproutsColorSelectors,
+      false,
+      sproutsSelectedSpot,
+    ),
+  );
 }
 
 function showHexGameOver(currentGame) {
@@ -617,6 +644,17 @@ function showHexGameOver(currentGame) {
   openResultDialog(dialog);
 }
 
+function showSproutsGameOver(currentGame) {
+  openSproutsColorSelectors.clear();
+  sproutsSelectedSpot = null;
+  resultActionPending = false;
+  resultFocusSide = 0;
+  resultReturnFocus = null;
+  show(renderSproutsGame(currentGame, store.settings, new Set(), true));
+  const dialog = prepareResultDialog(document.querySelector('#game-result'));
+  openResultDialog(dialog);
+}
+
 function resetGameOptions(dialog) {
   restartApprovals.clear();
   const routeName = routeFromHash(location.hash).name;
@@ -624,17 +662,23 @@ function resetGameOptions(dialog) {
   const sprouts = routeName === 'sprouts-game';
   dialog.innerHTML = renderGameOptions(
     store.settings,
-    sprouts ? false : hex ? hexGame.firstMove !== null : Object.keys(game.edges).length > 0,
+    sprouts
+      ? sproutsGame.curves.length > 0
+      : hex
+        ? hexGame.firstMove !== null
+        : Object.keys(game.edges).length > 0,
     sprouts ? 'sprouts.menu' : hex ? 'hex.menu' : 'game.mainMenu',
   );
 }
 
 function showRestartConfirmation(dialog) {
-  const hex = routeFromHash(location.hash).name === 'hex-game';
+  const routeName = routeFromHash(location.hash).name;
+  const hex = routeName === 'hex-game';
+  const sprouts = routeName === 'sprouts-game';
   dialog.innerHTML = renderRestartConfirmation(
-    hex ? hexGame : game,
+    sprouts ? sproutsGame : hex ? hexGame : game,
     restartApprovals,
-    hex ? 'hex.restartWarning' : 'game.restartWarning',
+    sprouts ? 'sprouts.restartWarning' : hex ? 'hex.restartWarning' : 'game.restartWarning',
   );
   const nextPlayer = [0, 1].find((index) => !restartApprovals.has(index));
   const target = restartApprovals.size
@@ -818,6 +862,79 @@ function moveHex(cell) {
   }, revealDelay);
 }
 
+function moveSprouts(startId, endId, points = null) {
+  if (routeFromHash(location.hash).name !== 'sprouts-game' || !sproutsGame) return false;
+  const result = sproutsGame.play(startId, endId, points);
+  if (!result) return false;
+  sproutsSelectedSpot = null;
+  audio.playMove(result.done ? 1 : 0);
+  sproutsStore.active = sproutsGame;
+  save();
+  show(renderSproutsGame(sproutsGame, store.settings, openSproutsColorSelectors));
+  if (!result.done) return true;
+
+  completeGameStore(sproutsStore, sproutsGame, {
+    players: sproutsGame.players.map((player) => ({ ...player })),
+    winnerId: sproutsGame.players[sproutsGame.winner].id,
+    spotCount: sproutsGame.spotCount,
+    moves: sproutsGame.curves.length,
+    date: new Date().toISOString(),
+  });
+  save();
+  clearFinishTimer();
+  const completedGame = sproutsGame;
+  finishTimer = setTimeout(() => {
+    if (
+      routeFromHash(location.hash).name === 'sprouts-game' &&
+      sproutsStore.completed === completedGame
+    ) {
+      navigate('/games/sprouts/game-over');
+    }
+  }, resultRevealDelay);
+  return true;
+}
+
+function selectSproutsSpot(id) {
+  if (!sproutsGame?.available(id)) return;
+  if (sproutsSelectedSpot === null) {
+    sproutsSelectedSpot = id;
+  } else {
+    const start = sproutsSelectedSpot;
+    sproutsSelectedSpot = null;
+    if (moveSprouts(start, id)) return;
+    sproutsSelectedSpot = id;
+  }
+  show(
+    renderSproutsGame(
+      sproutsGame,
+      store.settings,
+      openSproutsColorSelectors,
+      false,
+      sproutsSelectedSpot,
+    ),
+  );
+  document.querySelector(`[data-sprouts-spot="${id}"]`)?.focus();
+}
+
+function sproutsCoordinates(event) {
+  const canvas = document.querySelector('.sprouts-canvas');
+  if (!canvas) return null;
+  const bounds = canvas.getBoundingClientRect();
+  return {
+    x: ((event.clientX - bounds.left) / bounds.width) * 1000,
+    y: ((event.clientY - bounds.top) / bounds.height) * 700,
+  };
+}
+
+function nearestSproutsSpot(point) {
+  if (!point || !sproutsGame) return null;
+  return sproutsGame.spots
+    .filter((spot) => spot.degree < 3)
+    .map((spot) => ({ spot, distance: Math.hypot(spot.x - point.x, spot.y - point.y) }))
+    .filter(({ distance }) => distance <= 70)
+    .sort((first, second) => first.distance - second.distance)[0]?.spot;
+}
+
 function exportData() {
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }),
@@ -828,6 +945,70 @@ function exportData() {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+app.addEventListener('pointerdown', (event) => {
+  const control = event.target.closest('[data-sprouts-spot]');
+  if (
+    !control ||
+    event.button !== 0 ||
+    routeFromHash(location.hash).name !== 'sprouts-game' ||
+    !sproutsGame
+  ) {
+    return;
+  }
+  const startId = +control.dataset.sproutsSpot;
+  const start = sproutsGame.spot(startId);
+  if (!start || !sproutsGame.available(startId)) return;
+  sproutsDrawing = {
+    pointerId: event.pointerId,
+    startId,
+    startClient: { x: event.clientX, y: event.clientY },
+    points: [{ x: start.x, y: start.y }],
+    moved: false,
+  };
+  control.setPointerCapture?.(event.pointerId);
+});
+
+app.addEventListener('pointermove', (event) => {
+  if (!sproutsDrawing || sproutsDrawing.pointerId !== event.pointerId) return;
+  const point = sproutsCoordinates(event);
+  if (!point) return;
+  const clientDistance = Math.hypot(
+    event.clientX - sproutsDrawing.startClient.x,
+    event.clientY - sproutsDrawing.startClient.y,
+  );
+  if (clientDistance < 8) return;
+  event.preventDefault();
+  sproutsDrawing.moved = true;
+  const previous = sproutsDrawing.points.at(-1);
+  if (Math.hypot(point.x - previous.x, point.y - previous.y) >= 8) {
+    sproutsDrawing.points.push(point);
+  }
+  document
+    .querySelector('[data-sprouts-preview]')
+    ?.setAttribute('d', sproutsPathData(sproutsDrawing.points));
+});
+
+app.addEventListener('pointerup', (event) => {
+  if (!sproutsDrawing || sproutsDrawing.pointerId !== event.pointerId) return;
+  const drawing = sproutsDrawing;
+  sproutsDrawing = null;
+  if (!drawing.moved) return;
+  event.preventDefault();
+  suppressSproutsClick = true;
+  setTimeout(() => (suppressSproutsClick = false));
+  const end = nearestSproutsSpot(sproutsCoordinates(event));
+  if (end) {
+    drawing.points.push({ x: end.x, y: end.y });
+    if (moveSprouts(drawing.startId, end.id, drawing.points)) return;
+  }
+  document.querySelector('[data-sprouts-preview]')?.setAttribute('d', '');
+});
+
+app.addEventListener('pointercancel', () => {
+  sproutsDrawing = null;
+  document.querySelector('[data-sprouts-preview]')?.setAttribute('d', '');
+});
 
 app.addEventListener('input', (event) => {
   if (event.target.id !== 'name') return;
@@ -862,6 +1043,17 @@ app.addEventListener('change', (event) => {
 });
 
 app.addEventListener('keydown', (event) => {
+  if (
+    event.key === 'Escape' &&
+    routeFromHash(location.hash).name === 'sprouts-game' &&
+    sproutsSelectedSpot !== null &&
+    !document.querySelector('dialog[open]')
+  ) {
+    event.preventDefault();
+    sproutsSelectedSpot = null;
+    show(renderSproutsGame(sproutsGame, store.settings, openSproutsColorSelectors));
+    return;
+  }
   if (event.target.dataset.edge && ['Enter', ' '].includes(event.key)) {
     event.preventDefault();
     move(event.target.dataset.edge);
@@ -869,6 +1061,10 @@ app.addEventListener('keydown', (event) => {
   if (event.target.dataset.hexCell && ['Enter', ' '].includes(event.key)) {
     event.preventDefault();
     moveHex(+event.target.dataset.hexCell);
+  }
+  if (event.target.dataset.sproutsSpot && ['Enter', ' '].includes(event.key)) {
+    event.preventDefault();
+    selectSproutsSpot(+event.target.dataset.sproutsSpot);
   }
 });
 
@@ -882,7 +1078,7 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-sprouts-player]',
+    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-sprouts-player]',
   );
   if (!element) return;
   const data = element.dataset;
@@ -897,6 +1093,10 @@ app.addEventListener('click', (event) => {
   if (data.edge) return move(data.edge);
   if (data.cell) return moveTicTacToe(+data.cell);
   if (data.hexCell) return moveHex(+data.hexCell);
+  if (data.sproutsSpot) {
+    if (suppressSproutsClick) return;
+    return selectSproutsSpot(+data.sproutsSpot);
+  }
   if (data.player) return navigate(playerPath(data.player));
   if (data.tttPlayer) return navigate(ticTacToePlayerPath(data.tttPlayer));
   if (data.hexPlayer) return navigate(hexPlayerPath(data.hexPlayer));
@@ -1023,7 +1223,15 @@ app.addEventListener('click', (event) => {
       const index = +data.i;
       if (openSproutsColorSelectors.has(index)) openSproutsColorSelectors.delete(index);
       else openSproutsColorSelectors.add(index);
-      show(renderSproutsGame(sproutsGame, store.settings, openSproutsColorSelectors));
+      show(
+        renderSproutsGame(
+          sproutsGame,
+          store.settings,
+          openSproutsColorSelectors,
+          false,
+          sproutsSelectedSpot,
+        ),
+      );
       document.querySelector(`[data-action="toggle-sprouts-color"][data-i="${index}"]`)?.focus();
       break;
     }
@@ -1045,6 +1253,8 @@ app.addEventListener('click', (event) => {
     case 'request-restart':
       if (routeFromHash(location.hash).name === 'hex-game') {
         if (hexGame.firstMove === null) break;
+      } else if (routeFromHash(location.hash).name === 'sprouts-game') {
+        if (!sproutsGame.curves.length) break;
       } else if (!Object.keys(game.edges).length) break;
       restartApprovals.clear();
       showRestartConfirmation(document.querySelector('#game-options'));
@@ -1062,6 +1272,10 @@ app.addEventListener('click', (event) => {
       if (routeFromHash(location.hash).name === 'hex-game') {
         hexGame.restart();
         hexStore.active = hexGame;
+      } else if (routeFromHash(location.hash).name === 'sprouts-game') {
+        sproutsGame.restart();
+        sproutsStore.active = sproutsGame;
+        sproutsSelectedSpot = null;
       } else {
         game.restart();
       }
@@ -1069,6 +1283,9 @@ app.addEventListener('click', (event) => {
       if (routeFromHash(location.hash).name === 'hex-game') {
         save();
         show(renderHexGame(hexGame, store.settings, false, openHexColorSelectors));
+      } else if (routeFromHash(location.hash).name === 'sprouts-game') {
+        save();
+        show(renderSproutsGame(sproutsGame, store.settings, openSproutsColorSelectors));
       } else {
         persistGame();
         show(renderGame(game, store.settings, '', 0, openColorSelectors));
@@ -1203,9 +1420,24 @@ app.addEventListener('click', (event) => {
       break;
     case 'sprouts-resume':
       openSproutsColorSelectors.clear();
+      sproutsSelectedSpot = null;
       sproutsGame = hydrateSproutsGame(sproutsStore.active);
       navigate('/games/sprouts/play');
       break;
+    case 'sprouts-rematch': {
+      clearFinishTimer();
+      const previous = sproutsGame ?? hydrateSproutsGame(sproutsStore.completed);
+      sproutsGame = new SproutsGame(previous.spotCount, previous.players);
+      sproutsGame.first = 1 - previous.first;
+      sproutsGame.turn = sproutsGame.first;
+      sproutsSelectedSpot = null;
+      openSproutsColorSelectors.clear();
+      delete sproutsStore.completed;
+      sproutsStore.active = sproutsGame;
+      save();
+      navigate('/games/sprouts/play');
+      break;
+    }
     case 'sprouts-menu':
       openSproutsColorSelectors.clear();
       navigate('/games/sprouts');

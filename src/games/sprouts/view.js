@@ -1,9 +1,10 @@
 import { renderGameOptions } from '../../game/view.js';
-import { renderPlayerPanel } from '../../game/shared-view.js';
+import { renderPlayerPanel, renderResultDialog } from '../../game/shared-view.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
 import { renderPaperDetails } from '../../screens/menu.js';
 import { rankedSproutsPlayers, sproutsPlayerStats } from '../../state/app-store.js';
 import { escapeHtml } from '../../utils.js';
+import { pathData } from './Game.js';
 
 const spotShapes = [
   'M-30-5Q-29-23-15-29Q1-35 17-25Q32-18 28 1Q33 18 17 27Q2 34-13 28Q-31 23-28 6Q-34-2-30-5Z',
@@ -11,8 +12,11 @@ const spotShapes = [
   'M-24-13Q-16-32 3-31Q22-30 27-12Q33 5 23 21Q12 35-7 30Q-27 27-29 8Q-31-5-24-13Z',
 ];
 
-function renderPanel(game, index, openColorSelectors) {
-  const active = game.turn === index;
+function renderPanel(game, index, openColorSelectors, showResultControl = false) {
+  const active = !game.done && game.turn === index;
+  const statusHtml = showResultControl
+    ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
+    : `<small>${t(game.done ? 'game.finalBoard' : active ? 'game.yourTurn' : 'game.waiting')}</small>`;
   return renderPlayerPanel({
     game,
     index,
@@ -20,26 +24,68 @@ function renderPanel(game, index, openColorSelectors) {
     toggleAction: 'toggle-sprouts-color',
     colorDataAttribute: 'data-sprouts-game-color',
     selectorId: `sprouts-color-selector-${index}`,
-    statusHtml: `<small>${t(active ? 'game.yourTurn' : 'game.waiting')}</small>`,
+    statusHtml,
     className: 'sprouts-player',
     activeStyle: active ? `--sprouts-player-color:${game.players[index].color}` : '',
   });
 }
 
-export function renderSproutsBoard(game) {
+export function renderSproutsBoard(game, selectedSpot = null) {
+  const curves = game.curves
+    .map(
+      (curve) =>
+        `<path class="sprouts-curve${curve.id === game.lastMove ? ' last' : ''}" d="${pathData(curve.points)}" stroke="${game.players[curve.player].color}"/>`,
+    )
+    .join('');
   const spots = game.spots
     .map((spot, index) => {
       const rotation = ((spot.x + spot.y + index * 13) % 24) - 12;
       const shape = spotShapes[index % spotShapes.length];
-      return `<path class="sprouts-spot" d="${shape}" transform="translate(${spot.x} ${spot.y}) rotate(${rotation})"/>`;
+      return `<path class="sprouts-spot" d="${shape}" transform="translate(${spot.x} ${spot.y}) rotate(${rotation}) scale(.43)"/>`;
     })
     .join('');
-  return `<svg class="sprouts-board" viewBox="0 0 1000 700" role="img" aria-label="${t('sprouts.board', { count: formatNumber(game.spotCount) })}"><path class="sprouts-safe-area" d="M130 105Q500 82 870 105L890 585Q505 617 110 585Z"/>${spots}</svg>`;
+  const controls = game.spots
+    .map((spot) => {
+      const available = spot.degree < 3 && !game.done;
+      const selected = selectedSpot === spot.id;
+      const label = t('sprouts.spotLabel', {
+        number: formatNumber(spot.id + 1),
+        remaining: formatNumber(3 - spot.degree),
+      });
+      return `<button class="sprouts-spot-hit${selected ? ' selected' : ''}" style="--spot-x:${spot.x / 10}%;--spot-y:${spot.y / 7}%" data-sprouts-spot="${spot.id}" aria-label="${escapeHtml(label)}" aria-pressed="${selected}" ${available ? '' : 'disabled'}></button>`;
+    })
+    .join('');
+  return `<div class="sprouts-canvas"><svg class="sprouts-board" viewBox="0 0 1000 700" role="img" aria-label="${t('sprouts.board', { count: formatNumber(game.spotCount) })}"><path class="sprouts-safe-area" d="M130 105Q500 82 870 105L890 585Q505 617 110 585Z"/>${curves}<path class="sprouts-preview" data-sprouts-preview/><g>${spots}</g></svg><div class="sprouts-hit-layer">${controls}</div></div>`;
 }
 
-export function renderSproutsGame(game, settings, openColorSelectors = new Set()) {
-  const options = `<div class="tools"><button class="game-options-trigger" data-action="open-sprouts-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, false, 'sprouts.menu')}</dialog>`;
-  return `<div class="game sprouts-game">${renderPanel(game, 1, openColorSelectors)}<div class="boardwrap sprouts-boardwrap">${renderSproutsBoard(game)}</div>${renderPanel(game, 0, openColorSelectors)}${options}</div>`;
+function renderResult(game) {
+  const faces = [1, 0].map((index) => ({
+    index,
+    resultKey: game.winner === index ? 'win' : 'loss',
+    scores: [{ label: t('sprouts.curvesPlayed'), value: formatNumber(game.curves.length) }],
+    actions: [
+      { action: 'view-final-board', label: t('game.viewFinalBoard') },
+      { action: 'sprouts-rematch', label: t('game.rematch') },
+      { action: 'sprouts-menu', label: t('common.menu') },
+    ],
+  }));
+  return renderResultDialog(faces);
+}
+
+export function renderSproutsGame(
+  game,
+  settings,
+  openColorSelectors = new Set(),
+  gameOver = false,
+  selectedSpot = null,
+) {
+  const options = game.done
+    ? ''
+    : `<div class="tools"><button class="game-options-trigger" data-action="open-sprouts-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, game.curves.length > 0, 'sprouts.menu')}</dialog>`;
+  const help = game.done
+    ? ''
+    : `<p class="sprouts-instructions" aria-live="polite">${t(selectedSpot === null ? 'sprouts.chooseStart' : 'sprouts.chooseEnd')}</p>`;
+  return `<div class="game sprouts-game">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap sprouts-boardwrap">${renderSproutsBoard(game, selectedSpot)}${help}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 
 export function renderSproutsMenu(hasActiveGame, random = Math.random) {

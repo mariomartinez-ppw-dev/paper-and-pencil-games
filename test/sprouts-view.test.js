@@ -30,6 +30,23 @@ test('renders the saved starting spots without drawing controls', () => {
   assert.doesNotMatch(html, /Board ready|sprouts-ready/);
   assert.match(html, /data-action="open-sprouts-options"/);
   assert.doesNotMatch(html, /data-edge|data-cell|tabindex="0" role="button"/);
+  assert.equal((html.match(/class="sprouts-spot-hit/g) ?? []).length, 3);
+  assert.match(html, /data-sprouts-spot="0"/);
+  assert.match(html, /aria-pressed="false"/);
+});
+
+test('renders played curves, independent spot controls, and final result actions', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  game.hasLegalMove = () => false;
+  game.play(0, 1);
+  const html = renderSproutsGame(game, { sound: true, ambient: false }, new Set(), true);
+
+  assert.match(html, /class="sprouts-curve last"/);
+  assert.equal((html.match(/class="sprouts-spot"/g) ?? []).length, 3);
+  assert.equal((html.match(/class="sprouts-spot-hit/g) ?? []).length, 3);
+  assert.match(html, /data-action="sprouts-rematch"/);
+  assert.match(html, /data-action="view-final-board"/);
+  assert.doesNotMatch(html, /open-sprouts-options/);
 });
 
 test('offers in-game color changes while preserving the opponent color', () => {
