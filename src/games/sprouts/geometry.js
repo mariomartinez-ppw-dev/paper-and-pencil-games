@@ -4,7 +4,11 @@ export const SPROUTS_BOARD = { width: 1000, height: 700 };
 const POINT_CLEARANCE = 42;
 // Keeps the independent 48 px controls usable even when the board is narrow.
 const NEW_SPOT_CLEARANCE = 105;
+const ENDPOINT_MEMBERSHIP_TOLERANCE = 12;
 const INTERSECTION_TOLERANCE = 7;
+const SELF_INTERSECTION_TOLERANCE = 0.5;
+const AUTO_PATH_CLEARANCE = 34;
+const DETOUR_WAYPOINT_CLEARANCE = 60;
 const spotZones = {
   2: [
     { x: 300, y: 350, jitterX: 55, jitterY: 90 },
@@ -65,6 +69,22 @@ function segmentsCross(firstStart, firstEnd, secondStart, secondEnd) {
     distanceToSegment(firstEnd, secondStart, secondEnd) < INTERSECTION_TOLERANCE ||
     distanceToSegment(secondStart, firstStart, firstEnd) < INTERSECTION_TOLERANCE ||
     distanceToSegment(secondEnd, firstStart, firstEnd) < INTERSECTION_TOLERANCE
+  );
+}
+
+function segmentsIntersect(firstStart, firstEnd, secondStart, secondEnd) {
+  const a = orientation(firstStart, firstEnd, secondStart);
+  const b = orientation(firstStart, firstEnd, secondEnd);
+  const c = orientation(secondStart, secondEnd, firstStart);
+  const d = orientation(secondStart, secondEnd, firstEnd);
+  if (((a > 0 && b < 0) || (a < 0 && b > 0)) && ((c > 0 && d < 0) || (c < 0 && d > 0))) {
+    return true;
+  }
+  return (
+    distanceToSegment(firstStart, secondStart, secondEnd) < SELF_INTERSECTION_TOLERANCE ||
+    distanceToSegment(firstEnd, secondStart, secondEnd) < SELF_INTERSECTION_TOLERANCE ||
+    distanceToSegment(secondStart, firstStart, firstEnd) < SELF_INTERSECTION_TOLERANCE ||
+    distanceToSegment(secondEnd, firstStart, firstEnd) < SELF_INTERSECTION_TOLERANCE
   );
 }
 
@@ -186,6 +206,157 @@ function segmentPairs(points) {
   return points.slice(1).map((point, index) => [points[index], point]);
 }
 
+function distanceBetweenSegments(first, second) {
+  return Math.min(
+    distanceToSegment(first[0], ...second),
+    distanceToSegment(first[1], ...second),
+    distanceToSegment(second[0], ...first),
+    distanceToSegment(second[1], ...first),
+  );
+}
+
+function segmentPartsOutsideCircle(segment, center, radius) {
+  const [start, end] = segment;
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const offsetX = start.x - center.x;
+  const offsetY = start.y - center.y;
+  const a = dx * dx + dy * dy;
+  if (!a) return distance(start, center) >= radius ? [segment] : [];
+
+  const b = 2 * (offsetX * dx + offsetY * dy);
+  const c = offsetX * offsetX + offsetY * offsetY - radius * radius;
+  const discriminant = b * b - 4 * a * c;
+  const cuts = [0, 1];
+  if (discriminant >= 0) {
+    const root = Math.sqrt(discriminant);
+    for (const amount of [(-b - root) / (2 * a), (-b + root) / (2 * a)]) {
+      if (amount > 0 && amount < 1) cuts.push(amount);
+    }
+  }
+  cuts.sort((first, second) => first - second);
+
+  const pointAt = (amount) => ({ x: start.x + dx * amount, y: start.y + dy * amount });
+  const parts = [];
+  for (let index = 0; index < cuts.length - 1; index += 1) {
+    const first = cuts[index];
+    const second = cuts[index + 1];
+    if (second - first < 0.0001 || distance(pointAt((first + second) / 2), center) < radius) {
+      continue;
+    }
+    parts.push([pointAt(first), pointAt(second)]);
+  }
+  return parts;
+}
+
+function segmentPartsOutsideEndpointJoins(proposed, existing, endpoints) {
+  const joins = endpoints.filter(
+    (spot) =>
+      distanceToSegment(spot, ...proposed) < ENDPOINT_MEMBERSHIP_TOLERANCE &&
+      distanceToSegment(spot, ...existing) < ENDPOINT_MEMBERSHIP_TOLERANCE,
+  );
+  let proposedParts = [proposed];
+  let existingParts = [existing];
+  for (const spot of joins) {
+    proposedParts = proposedParts.flatMap((part) =>
+      segmentPartsOutsideCircle(part, spot, ENDPOINT_MEMBERSHIP_TOLERANCE),
+    );
+    existingParts = existingParts.flatMap((part) =>
+      segmentPartsOutsideCircle(part, spot, ENDPOINT_MEMBERSHIP_TOLERANCE),
+    );
+  }
+  return { proposedParts, existingParts };
+}
+
+function segmentsCrossOutsideEndpointJoins(proposed, existing, endpoints) {
+  if (!segmentsCross(...proposed, ...existing)) return false;
+  const { proposedParts, existingParts } = segmentPartsOutsideEndpointJoins(
+    proposed,
+    existing,
+    endpoints,
+  );
+  return proposedParts.some((first) =>
+    existingParts.some((second) => segmentsCross(...first, ...second)),
+  );
+}
+
+function pathClearance(points, curves, endpoints) {
+  let clearance = Number.POSITIVE_INFINITY;
+  for (const proposed of segmentPairs(points)) {
+    for (const curve of curves) {
+      for (const existing of segmentPairs(curve.points)) {
+        const { proposedParts, existingParts } = segmentPartsOutsideEndpointJoins(
+          proposed,
+          existing,
+          endpoints,
+        );
+        for (const first of proposedParts) {
+          for (const second of existingParts) {
+            clearance = Math.min(clearance, distanceBetweenSegments(first, second));
+          }
+        }
+      }
+    }
+  }
+  return clearance;
+}
+
+function pathMetrics(points, curves, endpoints) {
+  const segments = segmentPairs(points);
+  const length = segments.reduce((sum, [start, end]) => sum + distance(start, end), 0);
+  const chord = [points[0], points.at(-1)];
+  const chordLength = distance(...chord);
+  const deviation = points.reduce(
+    (largest, point) => Math.max(largest, distanceToSegment(point, ...chord)),
+    0,
+  );
+  const turning = segments.slice(1).reduce((sum, [start, end], index) => {
+    const previous = segments[index];
+    const firstAngle = Math.atan2(previous[1].y - previous[0].y, previous[1].x - previous[0].x);
+    const secondAngle = Math.atan2(end.y - start.y, end.x - start.x);
+    const difference = Math.atan2(
+      Math.sin(secondAngle - firstAngle),
+      Math.cos(secondAngle - firstAngle),
+    );
+    return sum + Math.abs(difference);
+  }, 0);
+  return {
+    length,
+    deviation,
+    turning,
+    clearance: pathClearance(points, curves, endpoints),
+    naturalCurve: deviation >= Math.min(12, chordLength * 0.08),
+  };
+}
+
+function comparePaths(first, second) {
+  const firstHasRoom = first.metrics.clearance >= AUTO_PATH_CLEARANCE;
+  const secondHasRoom = second.metrics.clearance >= AUTO_PATH_CLEARANCE;
+  if (firstHasRoom !== secondHasRoom) return firstHasRoom ? -1 : 1;
+  if (!firstHasRoom && Math.abs(first.metrics.clearance - second.metrics.clearance) > 1) {
+    return second.metrics.clearance - first.metrics.clearance;
+  }
+  if (first.metrics.naturalCurve !== second.metrics.naturalCurve) {
+    return first.metrics.naturalCurve ? -1 : 1;
+  }
+  if (Math.abs(first.metrics.length - second.metrics.length) > 1) {
+    return first.metrics.length - second.metrics.length;
+  }
+  if (
+    first.metrics.clearance !== second.metrics.clearance &&
+    Math.abs(first.metrics.clearance - second.metrics.clearance) > 1
+  ) {
+    return second.metrics.clearance - first.metrics.clearance;
+  }
+  if (Math.abs(first.metrics.deviation - second.metrics.deviation) > 1) {
+    return first.metrics.deviation - second.metrics.deviation;
+  }
+  if (Math.abs(first.metrics.turning - second.metrics.turning) > 0.01) {
+    return first.metrics.turning - second.metrics.turning;
+  }
+  return first.index - second.index;
+}
+
 export function pathData(points) {
   if (!points.length) return '';
   return `M${points.map((point) => `${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' L')}`;
@@ -239,7 +410,7 @@ export class SproutsGeometry {
     for (let first = 0; first < proposedSegments.length; first += 1) {
       for (let second = first + 2; second < proposedSegments.length; second += 1) {
         if (first === 0 && second === proposedSegments.length - 1 && sameSpot) continue;
-        if (segmentsCross(...proposedSegments[first], ...proposedSegments[second])) {
+        if (segmentsIntersect(...proposedSegments[first], ...proposedSegments[second])) {
           return { valid: false, reason: 'crossing' };
         }
       }
@@ -259,12 +430,7 @@ export class SproutsGeometry {
     for (const curve of this.curves) {
       for (const proposed of proposedSegments) {
         for (const existing of segmentPairs(curve.points)) {
-          const nearEndpoint = [start, end].some(
-            (spot) =>
-              distanceToSegment(spot, ...proposed) < POINT_CLEARANCE &&
-              distanceToSegment(spot, ...existing) < POINT_CLEARANCE,
-          );
-          if (!nearEndpoint && segmentsCross(...proposed, ...existing)) {
+          if (segmentsCrossOutsideEndpointJoins(proposed, existing, [start, end])) {
             return { valid: false, reason: 'crossing' };
           }
         }
@@ -302,24 +468,24 @@ export class SproutsGeometry {
           ),
       );
     }
-    const dx = end.x - start.x;
-    const dy = end.y - start.y;
+    const reverse = startId > endId;
+    const canonicalStart = reverse ? end : start;
+    const canonicalEnd = reverse ? start : end;
+    const dx = canonicalEnd.x - canonicalStart.x;
+    const dy = canonicalEnd.y - canonicalStart.y;
     const length = Math.hypot(dx, dy);
     const normal = { x: -dy / length, y: dx / length };
-    const seed = startId * 31 + endId * 17 + this.curves.length * 11;
-    const arcs = [0.2, -0.2, 0.38, -0.38, 0.58, -0.58, 0.8, -0.8].map((amount, index) =>
+    const seed =
+      Math.min(startId, endId) * 31 + Math.max(startId, endId) * 17 + this.curves.length * 11;
+    const arcs = [0.2, -0.2, 0.38, -0.38, 0.58, -0.58, 0.8, -0.8, 0].map((amount, index) =>
       organic(
         quadratic(
-          start,
+          canonicalStart,
           {
-            x:
-              (start.x + end.x) / 2 +
-              normal.x * Math.max(90, length * Math.abs(amount)) * Math.sign(amount),
-            y:
-              (start.y + end.y) / 2 +
-              normal.y * Math.max(90, length * Math.abs(amount)) * Math.sign(amount),
+            x: (canonicalStart.x + canonicalEnd.x) / 2 + normal.x * length * amount,
+            y: (canonicalStart.y + canonicalEnd.y) / 2 + normal.y * length * amount,
           },
-          end,
+          canonicalEnd,
         ),
         seed + index,
       ),
@@ -335,27 +501,46 @@ export class SproutsGeometry {
       { x: 500, y: 610 },
       { x: 910, y: 610 },
     ];
-    const detours = waypoints.map((waypoint, index) =>
-      organic(smoothPath([start, waypoint, end]), seed + 20 + index, 4),
-    );
+    const detours = waypoints
+      .filter(
+        (waypoint) =>
+          distanceToSegment(waypoint, canonicalStart, canonicalEnd) >= DETOUR_WAYPOINT_CLEARANCE,
+      )
+      .map((waypoint, index) =>
+        organic(smoothPath([canonicalStart, waypoint, canonicalEnd]), seed + 20 + index, 4),
+      );
     const perimeterDetours = [
-      [start, { x: 90, y: 90 }, { x: 910, y: 90 }, end],
-      [start, { x: 910, y: 90 }, { x: 910, y: 610 }, end],
-      [start, { x: 910, y: 610 }, { x: 90, y: 610 }, end],
-      [start, { x: 90, y: 610 }, { x: 90, y: 90 }, end],
+      [canonicalStart, { x: 90, y: 90 }, { x: 910, y: 90 }, canonicalEnd],
+      [canonicalStart, { x: 910, y: 90 }, { x: 910, y: 610 }, canonicalEnd],
+      [canonicalStart, { x: 910, y: 610 }, { x: 90, y: 610 }, canonicalEnd],
+      [canonicalStart, { x: 90, y: 610 }, { x: 90, y: 90 }, canonicalEnd],
     ];
     const curvedPerimeterDetours = perimeterDetours.map((anchors, index) =>
       organic(smoothPath(anchors), seed + 40 + index, 4),
     );
-    return [...arcs, ...detours, ...curvedPerimeterDetours];
+    const candidates = [...arcs, ...detours, ...curvedPerimeterDetours];
+    return reverse ? candidates.map((points) => [...points].reverse()) : candidates;
   }
 
   findPath(startId, endId) {
-    return (
-      this.candidatePaths(startId, endId).find(
-        (points) => this.validatePath(startId, endId, points).valid,
-      ) ?? null
-    );
+    if (startId === endId) {
+      return (
+        this.candidatePaths(startId, endId).find(
+          (points) => this.validatePath(startId, endId, points).valid,
+        ) ?? null
+      );
+    }
+    const start = this.spot(startId);
+    const end = this.spot(endId);
+    const candidates = this.candidatePaths(startId, endId)
+      .map((points, index) => ({
+        points,
+        index,
+        metrics: pathMetrics(points, this.curves, [start, end]),
+      }))
+      .filter(({ points }) => this.validatePath(startId, endId, points).valid)
+      .sort(comparePaths);
+    return candidates[0]?.points ?? null;
   }
 
   prepareMove(startId, endId, rawPoints = null) {

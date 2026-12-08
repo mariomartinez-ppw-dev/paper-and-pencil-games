@@ -38,6 +38,7 @@ import {
   renderSproutsPlayers,
   renderSproutsRules,
 } from './games/sprouts/index.js';
+import { nearestAvailableSpot, snapDistanceForCanvas } from './games/sprouts/input.js';
 import { gameIds } from './games/registry.js';
 import { completeGameStore, syncPlayerColor } from './game/controller.js';
 import { resolveLocale, setLocale, t } from './i18n.js';
@@ -100,8 +101,6 @@ const openColorSelectors = new Set();
 const openTicTacToeColorSelectors = new Set();
 const openHexColorSelectors = new Set();
 const openSproutsColorSelectors = new Set();
-const sproutsSnapAcquireDistance = 100;
-const sproutsSnapReleaseDistance = 125;
 
 function save() {
   saveStore(store);
@@ -964,20 +963,18 @@ function sproutsCoordinates(event) {
   };
 }
 
-function nearestSproutsSpot(point, currentId = null) {
+function nearestSproutsSpot(point, currentId = null, pointerType = 'mouse') {
   if (!point || !sproutsGame) return null;
-  const current = currentId === null ? null : sproutsGame.spot(currentId);
-  if (
-    current?.degree < 3 &&
-    Math.hypot(current.x - point.x, current.y - point.y) <= sproutsSnapReleaseDistance
-  ) {
-    return current;
-  }
-  return sproutsGame.spots
-    .filter((spot) => spot.degree < 3)
-    .map((spot) => ({ spot, distance: Math.hypot(spot.x - point.x, spot.y - point.y) }))
-    .filter(({ distance }) => distance <= sproutsSnapAcquireDistance)
-    .sort((first, second) => first.distance - second.distance)[0]?.spot;
+  const canvas = document.querySelector('.sprouts-canvas');
+  if (!canvas) return null;
+  const width = canvas.getBoundingClientRect().width;
+  return nearestAvailableSpot(
+    sproutsGame.spots,
+    point,
+    snapDistanceForCanvas(width, pointerType),
+    currentId,
+    snapDistanceForCanvas(width, pointerType, true),
+  );
 }
 
 function setSproutsSnapTarget(id = null) {
@@ -1000,21 +997,21 @@ function exportData() {
 }
 
 app.addEventListener('pointerdown', (event) => {
-  const control = event.target.closest('[data-sprouts-spot]');
+  const canvas = event.target.closest('.sprouts-canvas');
   if (
-    !control ||
+    !canvas ||
     event.button !== 0 ||
     routeFromHash(location.hash).name !== 'sprouts-game' ||
     !sproutsGame
   ) {
     return;
   }
-  const startId = +control.dataset.sproutsSpot;
-  const start = sproutsGame.spot(startId);
-  if (!start || !sproutsGame.available(startId)) return;
+  const start = nearestSproutsSpot(sproutsCoordinates(event), null, event.pointerType);
+  if (!start || !sproutsGame.available(start.id)) return;
   sproutsDrawing = {
     pointerId: event.pointerId,
-    startId,
+    pointerType: event.pointerType,
+    startId: start.id,
     startClient: { x: event.clientX, y: event.clientY },
     points: [{ x: start.x, y: start.y }],
     moved: false,
@@ -1022,7 +1019,7 @@ app.addEventListener('pointerdown', (event) => {
   };
   sproutsFeedbackKey = null;
   updateSproutsInteraction();
-  control.setPointerCapture?.(event.pointerId);
+  canvas.setPointerCapture?.(event.pointerId);
 });
 
 app.addEventListener('pointermove', (event) => {
@@ -1040,7 +1037,7 @@ app.addEventListener('pointermove', (event) => {
     updateSproutsInteraction();
   }
   sproutsDrawing.moved = true;
-  const snapped = nearestSproutsSpot(point, sproutsDrawing.snapId);
+  const snapped = nearestSproutsSpot(point, sproutsDrawing.snapId, sproutsDrawing.pointerType);
   sproutsDrawing.snapId = snapped?.id ?? null;
   setSproutsSnapTarget(sproutsDrawing.snapId);
   const previous = sproutsDrawing.points.at(-1);
@@ -1060,13 +1057,16 @@ app.addEventListener('pointerup', (event) => {
   const drawing = sproutsDrawing;
   sproutsDrawing = null;
   setSproutsSnapTarget();
-  if (!drawing.moved) return;
   event.preventDefault();
   suppressSproutsClick = true;
   setTimeout(() => (suppressSproutsClick = false));
+  if (!drawing.moved) {
+    selectSproutsSpot(drawing.startId);
+    return;
+  }
   const end =
     (drawing.snapId === null ? null : sproutsGame.spot(drawing.snapId)) ??
-    nearestSproutsSpot(sproutsCoordinates(event));
+    nearestSproutsSpot(sproutsCoordinates(event), null, drawing.pointerType);
   if (end) {
     drawing.points.push({ x: end.x, y: end.y });
     if (moveSprouts(drawing.startId, end.id, drawing.points)) return;

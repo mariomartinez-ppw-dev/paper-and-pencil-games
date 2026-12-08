@@ -89,7 +89,7 @@ test('accepts a valid freehand curve supplied by pointer input', () => {
   assert.ok(Math.hypot(result.newSpot.x - 700, result.newSpot.y - 350) > 100);
 });
 
-test('creates deterministic organic paths for tap-to-tap play', () => {
+test('creates deterministic compact organic paths for tap-to-tap play', () => {
   const game = new SproutsGame(2, players, () => 0.5);
   const curve = game.findPath(0, 1);
   const repeated = game.findPath(0, 1);
@@ -97,7 +97,103 @@ test('creates deterministic organic paths for tap-to-tap play', () => {
   assert.deepEqual(curve, repeated);
   assert.ok(curve.length > 20);
   assert.ok(curve.slice(1, -1).some((point) => Math.abs(point.y - 350) > 20));
+  assert.ok(curve.every((point) => Math.abs(point.y - 350) < 60));
   assert.equal(game.validatePath(0, 1, curve).valid, true);
+});
+
+test('chooses a compact tap-to-tap path and mirrors it when endpoints are reversed', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const forward = game.findPath(0, 1);
+  const backward = game.findPath(1, 0);
+  const directDistance = Math.hypot(
+    game.spot(1).x - game.spot(0).x,
+    game.spot(1).y - game.spot(0).y,
+  );
+  const pathLength = forward
+    .slice(1)
+    .reduce(
+      (sum, point, index) =>
+        sum + Math.hypot(point.x - forward[index].x, point.y - forward[index].y),
+      0,
+    );
+
+  assert.ok(pathLength < directDistance * 1.08);
+  assert.deepEqual(backward, [...forward].reverse());
+});
+
+test('ranks all valid candidates but keeps a large detour when it is the only option', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const compact = [
+    { x: 300, y: 350 },
+    { x: 500, y: 390 },
+    { x: 700, y: 350 },
+  ];
+  const detour = [
+    { x: 300, y: 350 },
+    { x: 300, y: 150 },
+    { x: 700, y: 150 },
+    { x: 700, y: 350 },
+  ];
+
+  game.candidatePaths = () => [detour, compact];
+  assert.equal(game.findPath(0, 1), compact);
+
+  game.candidatePaths = () => [detour];
+  assert.equal(game.findPath(0, 1), detour);
+});
+
+test('prefers visual clearance from existing curves before a shorter cramped route', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  game.spots = [
+    { id: 0, x: 300, y: 250, degree: 0 },
+    { id: 1, x: 700, y: 250, degree: 0 },
+  ];
+  game.curves = [
+    {
+      id: 0,
+      startId: 2,
+      endId: 3,
+      newSpotId: 4,
+      player: 0,
+      points: [
+        { x: 200, y: 350 },
+        { x: 500, y: 350 },
+        { x: 800, y: 350 },
+      ],
+    },
+  ];
+  const cramped = [
+    { x: 300, y: 250 },
+    { x: 500, y: 320 },
+    { x: 700, y: 250 },
+  ];
+  const spacious = [
+    { x: 300, y: 250 },
+    { x: 300, y: 150 },
+    { x: 700, y: 150 },
+    { x: 700, y: 250 },
+  ];
+
+  game.candidatePaths = () => [cramped, spacious];
+  assert.equal(game.findPath(0, 1), spacious);
+
+  game.candidatePaths = () => [cramped];
+  assert.equal(game.findPath(0, 1), cramped);
+});
+
+test('keeps the new spot clear of both selected endpoint controls', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  game.spots = [
+    { id: 0, x: 440, y: 350, degree: 0 },
+    { id: 1, x: 560, y: 350, degree: 0 },
+  ];
+  const curve = game.findPath(0, 1);
+
+  assert.ok(curve);
+  const result = game.validatePath(0, 1, curve);
+  assert.equal(result.valid, true);
+  assert.ok(Math.hypot(result.newSpot.x - 440, result.newSpot.y - 350) >= 105);
+  assert.ok(Math.hypot(result.newSpot.x - 560, result.newSpot.y - 350) >= 105);
 });
 
 test('creates asymmetric non-circular loops for tap-to-tap play', () => {
@@ -125,6 +221,19 @@ test('reports why a prepared move cannot be played without changing the game', (
 
   assert.deepEqual(result, { valid: false, reason: 'bounds' });
   assert.deepEqual(JSON.parse(JSON.stringify(game)), before);
+});
+
+test('rejects a freehand path that touches or retraces itself', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const result = game.validatePath(0, 1, [
+    { x: 300, y: 350 },
+    { x: 500, y: 250 },
+    { x: 400, y: 250 },
+    { x: 500, y: 250 },
+    { x: 700, y: 350 },
+  ]);
+
+  assert.deepEqual(result, { valid: false, reason: 'crossing' });
 });
 
 test('connects a spot to itself only when it has two free connections', () => {
@@ -176,6 +285,97 @@ test('rejects curves that cross a line or pass through another spot', () => {
     { x: 800, y: 350 },
   ]);
   assert.deepEqual(throughSpot, { valid: false, reason: 'spot' });
+});
+
+test('allows a curve to leave an existing line at its endpoint join zone', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  game.spots = [
+    { id: 0, x: 200, y: 350, degree: 1 },
+    { id: 1, x: 800, y: 350, degree: 1 },
+    { id: 2, x: 500, y: 350, degree: 2 },
+    { id: 3, x: 500, y: 80, degree: 0 },
+  ];
+  game.curves = [
+    {
+      id: 0,
+      startId: 0,
+      endId: 1,
+      newSpotId: 2,
+      player: 0,
+      points: [
+        { x: 200, y: 350 },
+        { x: 500, y: 350 },
+        { x: 800, y: 350 },
+      ],
+    },
+  ];
+
+  const result = game.validatePath(2, 3, [
+    { x: 500, y: 350 },
+    { x: 500, y: 300 },
+    { x: 500, y: 180 },
+    { x: 500, y: 80 },
+  ]);
+
+  assert.equal(result.valid, true);
+});
+
+test('rejects escaping from inside a loop through its boundary', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  game.spots = [
+    { id: 0, x: 500, y: 350, degree: 2 },
+    { id: 1, x: 800, y: 350, degree: 0 },
+  ];
+  game.curves = [
+    {
+      id: 0,
+      startId: 2,
+      endId: 2,
+      newSpotId: 3,
+      player: 0,
+      points: [
+        { x: 400, y: 350 },
+        { x: 500, y: 250 },
+        { x: 600, y: 350 },
+        { x: 500, y: 450 },
+        { x: 400, y: 350 },
+      ],
+    },
+  ];
+
+  assert.deepEqual(game.prepareMove(0, 1), {
+    valid: false,
+    reason: 'no-path',
+  });
+});
+
+test('rejects retracing an incident curve outside the actual endpoint', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  game.spots = [
+    { id: 0, x: 500, y: 350, degree: 1 },
+    { id: 1, x: 500, y: 80, degree: 0 },
+  ];
+  game.curves = [
+    {
+      id: 0,
+      startId: 0,
+      endId: 2,
+      newSpotId: 3,
+      player: 0,
+      points: [
+        { x: 500, y: 350 },
+        { x: 700, y: 350 },
+      ],
+    },
+  ];
+  const result = game.validatePath(0, 1, [
+    { x: 500, y: 350 },
+    { x: 600, y: 350 },
+    { x: 600, y: 180 },
+    { x: 500, y: 80 },
+  ]);
+
+  assert.deepEqual(result, { valid: false, reason: 'crossing' });
 });
 
 test('persists completed geometry, restores behavior, and restarts cleanly', () => {
