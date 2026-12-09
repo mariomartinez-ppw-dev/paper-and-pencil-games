@@ -50,6 +50,19 @@ test('leaves player two in control of board size selection', () => {
   assert.match(html, /class="setup-actions"><button data-action="backsize"/);
 });
 
+test('hides the player two label when player setup is skipped', () => {
+  const dotsHtml = renderBoardSetup({ showPlayerLabel: false });
+  const hexHtml = renderBoardSetup({ game: 'hex', showPlayerLabel: false });
+  const sproutsHtml = renderSproutsSpotSetup({ showPlayerLabel: false });
+
+  assert.doesNotMatch(dotsHtml, /<span class="note">Player 2<\/span>/);
+  assert.doesNotMatch(hexHtml, /<span class="note">Player 2<\/span>/);
+  assert.doesNotMatch(sproutsHtml, /<span class="note">Player 2<\/span>/);
+  assert.match(dotsHtml, /Choose a page/);
+  assert.match(hexHtml, /Choose a board/);
+  assert.match(sproutsHtml, /Choose the starting spots/);
+});
+
 test('renders Hex board sizes and returns to player two without losing the draft', () => {
   const html = renderBoardSetup({ game: 'hex' });
   assert.match(html, /Choose a board/);

@@ -8,6 +8,7 @@ export function renderSettings(settings) {
     )
     .join('');
   const toggles = [
+    ['skipPlayerSetup', t('settings.skipPlayerSetup')],
     ['sound', t('settings.sound')],
     ['ambient', t('settings.ambient')],
     ['vibration', t('settings.vibration')],

@@ -317,7 +317,7 @@ function renderRoute() {
       show(renderPlayerSetup(draft, 1));
       break;
     case 'setup-board':
-      show(renderBoardSetup());
+      show(renderBoardSetup({ showPlayerLabel: !store.settings.skipPlayerSetup }));
       break;
     case 'game': {
       game = game?.done ? null : (game ?? hydrateGame(dotsStore.active));
@@ -395,7 +395,12 @@ function renderRoute() {
       show(renderPlayerSetup(hexDraft, 1));
       break;
     case 'hex-setup-board':
-      show(renderBoardSetup({ game: 'hex' }));
+      show(
+        renderBoardSetup({
+          game: 'hex',
+          showPlayerLabel: !store.settings.skipPlayerSetup,
+        }),
+      );
       break;
     case 'hex-game':
       hexGame = hexGame?.done ? null : (hexGame ?? hydrateHexGame(hexStore.active));
@@ -430,7 +435,7 @@ function renderRoute() {
       show(renderPlayerSetup(sproutsDraft, 1));
       break;
     case 'sprouts-setup-spots':
-      show(renderSproutsSpotSetup());
+      show(renderSproutsSpotSetup({ showPlayerLabel: !store.settings.skipPlayerSetup }));
       break;
     case 'sprouts-game':
       sproutsGame = sproutsGame?.done
@@ -1211,7 +1216,11 @@ app.addEventListener('click', (event) => {
       if (dotsStore.active && !confirm(t('game.replaceUnfinished'))) return;
       draft = dotsStore.last.map((player) => ({ ...player }));
       saveDraft();
-      navigate('/games/dots-and-boxes/setup/player-1');
+      navigate(
+        store.settings.skipPlayerSetup
+          ? '/games/dots-and-boxes/setup/board'
+          : '/games/dots-and-boxes/setup/player-1',
+      );
       break;
     case 'continue': {
       const context = setupContext();
@@ -1246,13 +1255,17 @@ app.addEventListener('click', (event) => {
       );
       break;
     case 'backsize':
-      navigate('/games/dots-and-boxes/setup/player-2');
+      navigate(
+        store.settings.skipPlayerSetup
+          ? '/games/dots-and-boxes'
+          : '/games/dots-and-boxes/setup/player-2',
+      );
       break;
     case 'hex-backsize':
-      navigate('/games/hex/setup/player-2');
+      navigate(store.settings.skipPlayerSetup ? '/games/hex' : '/games/hex/setup/player-2');
       break;
     case 'sprouts-backspots':
-      navigate('/games/sprouts/setup/player-2');
+      navigate(store.settings.skipPlayerSetup ? '/games/sprouts' : '/games/sprouts/setup/player-2');
       break;
     case 'open-game-options':
       clearLastMoveCue();
@@ -1424,7 +1437,8 @@ app.addEventListener('click', (event) => {
       ticTacToeDraft = ticTacToeStore.last.map((player) => ({ ...player }));
       openTicTacToeColorSelectors.clear();
       saveDraft(ticTacToeDraft, ticTacToeStore);
-      navigate('/games/tic-tac-toe/setup/player-1');
+      if (store.settings.skipPlayerSetup) startTicTacToeGame();
+      else navigate('/games/tic-tac-toe/setup/player-1');
       break;
     case 'tic-tac-toe-resume':
       openTicTacToeColorSelectors.clear();
@@ -1459,7 +1473,9 @@ app.addEventListener('click', (event) => {
       hexDraft = hexStore.last.map((player) => ({ ...player }));
       openHexColorSelectors.clear();
       saveDraft(hexDraft, hexStore);
-      navigate('/games/hex/setup/player-1');
+      navigate(
+        store.settings.skipPlayerSetup ? '/games/hex/setup/board' : '/games/hex/setup/player-1',
+      );
       break;
     case 'hex-resume':
       openHexColorSelectors.clear();
@@ -1493,7 +1509,11 @@ app.addEventListener('click', (event) => {
       sproutsDraft = sproutsStore.last.map((player) => ({ ...player }));
       openSproutsColorSelectors.clear();
       saveDraft(sproutsDraft, sproutsStore);
-      navigate('/games/sprouts/setup/player-1');
+      navigate(
+        store.settings.skipPlayerSetup
+          ? '/games/sprouts/setup/spots'
+          : '/games/sprouts/setup/player-1',
+      );
       break;
     case 'sprouts-resume':
       openSproutsColorSelectors.clear();

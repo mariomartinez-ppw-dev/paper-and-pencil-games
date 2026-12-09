@@ -47,6 +47,7 @@ function defaultSprouts() {
 const defaultSettings = {
   language: 'auto',
   theme: 'system',
+  skipPlayerSetup: false,
   sound: true,
   ambient: true,
   vibration: false,

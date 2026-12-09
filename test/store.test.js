@@ -36,6 +36,7 @@ test('starts a clean store with red and blue setup colors', () => {
   const store = loadStore({ getItem: () => null });
 
   assert.equal(store.version, 1);
+  assert.equal(store.settings.skipPlayerSetup, false);
   assert.equal(store.games.dotsAndBoxes.last[0].color, '#FF004D');
   assert.equal(store.games.dotsAndBoxes.last[1].color, '#29ADFF');
   assert.equal(store.games.ticTacToe.last[0].color, '#FF004D');
@@ -174,8 +175,19 @@ test('adds automatic language settings without reclassifying legacy player names
 
   assert.equal(store.settings.language, 'auto');
   assert.equal(store.settings.theme, 'dark');
+  assert.equal(store.settings.skipPlayerSetup, false);
   assert.deepEqual(store.players[0], legacyPlayer);
   assert.equal(store.players[0].autoPlayer, undefined);
+});
+
+test('keeps the saved player setup preference', () => {
+  const storage = {
+    getItem(key) {
+      return key === storageKey ? JSON.stringify({ settings: { skipPlayerSetup: true } }) : null;
+    },
+  };
+
+  assert.equal(loadStore(storage).settings.skipPlayerSetup, true);
 });
 
 test('infers legacy player colors from the last setup before history', () => {

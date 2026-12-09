@@ -36,9 +36,11 @@ test('translates automatic players without changing user names', () => {
 test('localizes messages, plural forms, and dates', () => {
   setLocale('es');
   assert.equal(t('menu.new'), 'Nueva partida');
+  assert.equal(t('settings.skipPlayerSetup'), 'Omitir selección de jugadores');
   assert.equal(plural('players.games', 1), '1 partida');
   assert.equal(plural('players.games', 2), '2 partidas');
   assert.match(formatDate('2026-12-03T12:00:00.000Z'), /2026/);
 
   setLocale('en');
+  assert.equal(t('settings.skipPlayerSetup'), 'Skip player setup');
 });
