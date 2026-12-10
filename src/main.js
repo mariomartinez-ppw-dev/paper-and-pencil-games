@@ -41,6 +41,7 @@ import {
 import { nearestAvailableSpot, snapDistanceForCanvas } from './games/sprouts/input.js';
 import { gameIds } from './games/registry.js';
 import { completeGameStore, syncPlayerColor } from './game/controller.js';
+import { hasReplay, replayFrame, replaySpeeds } from './game/replay.js';
 import { resolveLocale, setLocale, t } from './i18n.js';
 import {
   hexPlayerPath,
@@ -76,6 +77,8 @@ const lastMoveDelay = 5000;
 const lastMoveInterval = 5000;
 const resultRevealDelay = 1000;
 const hexWinningStepDuration = 160;
+const replayStartDelay = 600;
+const replayStepDelay = 1000;
 let draft = (dotsStore.draft ?? dotsStore.last).map((player) => ({ ...player }));
 let game = hydrateGame(dotsStore.active);
 let ticTacToeDraft = (ticTacToeStore.draft ?? ticTacToeStore.last).map((player) => ({
@@ -96,6 +99,8 @@ let lastMoveFrameTimers = [];
 let resultActionPending = false;
 let resultFocusSide = 0;
 let resultReturnFocus = null;
+let replayState = null;
+let replayTimer;
 const restartApprovals = new Set();
 const openColorSelectors = new Set();
 const openTicTacToeColorSelectors = new Set();
@@ -109,6 +114,103 @@ function save() {
 function clearFinishTimer() {
   clearTimeout(finishTimer);
   finishTimer = undefined;
+}
+
+function clearReplay() {
+  clearTimeout(replayTimer);
+  replayTimer = undefined;
+  replayState = null;
+}
+
+function replayViewState() {
+  return {
+    moveIndex: replayState.moveIndex,
+    totalMoves: replayState.source.moves.length,
+    playing: replayState.playing,
+    speed: replayState.speed,
+    viewerSide: replayState.viewerSide,
+  };
+}
+
+function renderReplay(focusAction = null) {
+  if (!replayState) return;
+  const activeAction = document.activeElement?.closest('.replay-controls [data-action]')?.dataset.action;
+  const frame = replayFrame(replayState.kind, replayState.source, replayState.moveIndex);
+  if (!frame) {
+    returnToReplayResults();
+    return;
+  }
+  const viewState = replayViewState();
+  if (replayState.kind === 'dots') {
+    show(renderGame(frame, store.settings, '', 0, new Set(), viewState));
+  } else if (replayState.kind === 'tic-tac-toe') {
+    show(renderTicTacToeGame(frame, ticTacToeStore.session, false, new Set(), viewState));
+  } else if (replayState.kind === 'hex') {
+    show(renderHexGame(frame, store.settings, false, new Set(), viewState));
+  } else {
+    show(renderSproutsGame(frame, store.settings, new Set(), false, null, null, viewState));
+  }
+  const actionToFocus = focusAction ?? activeAction;
+  if (actionToFocus) document.querySelector(`.replay-controls [data-action="${actionToFocus}"]`)?.focus();
+}
+
+function scheduleReplay(delay = null) {
+  clearTimeout(replayTimer);
+  if (!replayState?.playing) return;
+  const nextDelay = delay ?? replayStepDelay / replayState.speed;
+  replayTimer = setTimeout(() => {
+    if (!replayState?.playing) return;
+    replayState.moveIndex += 1;
+    if (replayState.moveIndex >= replayState.source.moves.length) {
+      replayState.moveIndex = replayState.source.moves.length;
+      replayState.playing = false;
+    }
+    renderReplay();
+    scheduleReplay();
+  }, nextDelay);
+}
+
+function startReplay(viewerSide) {
+  const routeName = routeFromHash(location.hash).name;
+  const contexts = {
+    'game-over': ['dots', game],
+    'tic-tac-toe-game-over': ['tic-tac-toe', ticTacToeGame],
+    'hex-game-over': ['hex', hexGame],
+    'sprouts-game-over': ['sprouts', sproutsGame],
+  };
+  const [kind, source] = contexts[routeName] ?? [];
+  if (!kind || !hasReplay(source)) return;
+  closeResultDialog(document.querySelector('#game-result'));
+  replayState = {
+    kind,
+    source,
+    moveIndex: 0,
+    playing: !reducedMotion.matches,
+    speed: 1,
+    viewerSide,
+  };
+  resultActionPending = false;
+  renderReplay('replay-toggle');
+  scheduleReplay(replayStartDelay);
+}
+
+function returnToReplayResults() {
+  if (!replayState) return;
+  const { kind, source, viewerSide } = replayState;
+  clearReplay();
+  if (kind === 'dots') showGameOver(source, viewerSide, 'replay-open');
+  else if (kind === 'tic-tac-toe') {
+    showTicTacToeGameOver(source, viewerSide, 'replay-open');
+  } else if (kind === 'hex') showHexGameOver(source, viewerSide, 'replay-open');
+  else showSproutsGameOver(source, viewerSide, 'replay-open');
+}
+
+function stepReplay(moveIndex, focusAction) {
+  if (!replayState) return;
+  clearTimeout(replayTimer);
+  replayState.playing = false;
+  replayState.moveIndex = Math.max(0, Math.min(replayState.source.moves.length, moveIndex));
+  renderReplay(focusAction);
 }
 
 function applyLanguage() {
@@ -270,24 +372,34 @@ function scheduleLastMoveCue() {
   lastMoveTimer = setTimeout(showLastMoveCue, lastMoveDelay);
 }
 
-function showGameOver(game) {
+function showGameOver(game, focusSide = 0, focusAction = null) {
   openColorSelectors.clear();
   resultActionPending = false;
-  resultFocusSide = 0;
+  resultFocusSide = focusSide;
   resultReturnFocus = null;
   show(renderGameOver(game));
   const dialog = prepareResultDialog(document.querySelector('#game-result'));
-  openResultDialog(dialog);
+  openResultDialog(
+    dialog,
+    focusAction
+      ? dialog.querySelector(`[data-action="${focusAction}"][data-i="${focusSide}"]`)
+      : dialog,
+  );
 }
 
-function showTicTacToeGameOver(currentGame) {
+function showTicTacToeGameOver(currentGame, focusSide = 0, focusAction = null) {
   openTicTacToeColorSelectors.clear();
   resultActionPending = false;
-  resultFocusSide = 0;
+  resultFocusSide = focusSide;
   resultReturnFocus = null;
   show(renderTicTacToeGame(currentGame, ticTacToeStore.session, true));
   const dialog = prepareResultDialog(document.querySelector('#game-result'));
-  openResultDialog(dialog);
+  openResultDialog(
+    dialog,
+    focusAction
+      ? dialog.querySelector(`[data-action="${focusAction}"][data-i="${focusSide}"]`)
+      : dialog,
+  );
 }
 
 function redirect(path) {
@@ -641,26 +753,36 @@ function changeSproutsPlayerColor(index, color) {
   );
 }
 
-function showHexGameOver(currentGame) {
+function showHexGameOver(currentGame, focusSide = 0, focusAction = null) {
   openHexColorSelectors.clear();
   resultActionPending = false;
-  resultFocusSide = 0;
+  resultFocusSide = focusSide;
   resultReturnFocus = null;
   show(renderHexGame(currentGame, store.settings, true));
   const dialog = prepareResultDialog(document.querySelector('#game-result'));
-  openResultDialog(dialog);
+  openResultDialog(
+    dialog,
+    focusAction
+      ? dialog.querySelector(`[data-action="${focusAction}"][data-i="${focusSide}"]`)
+      : dialog,
+  );
 }
 
-function showSproutsGameOver(currentGame) {
+function showSproutsGameOver(currentGame, focusSide = 0, focusAction = null) {
   openSproutsColorSelectors.clear();
   sproutsSelectedSpot = null;
   sproutsFeedbackKey = null;
   resultActionPending = false;
-  resultFocusSide = 0;
+  resultFocusSide = focusSide;
   resultReturnFocus = null;
   show(renderSproutsGame(currentGame, store.settings, new Set(), true));
   const dialog = prepareResultDialog(document.querySelector('#game-result'));
-  openResultDialog(dialog);
+  openResultDialog(
+    dialog,
+    focusAction
+      ? dialog.querySelector(`[data-action="${focusAction}"][data-i="${focusSide}"]`)
+      : dialog,
+  );
 }
 
 function resetGameOptions(dialog) {
@@ -1124,6 +1246,11 @@ app.addEventListener('change', (event) => {
 });
 
 app.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && replayState && !document.querySelector('dialog[open]')) {
+    event.preventDefault();
+    returnToReplayResults();
+    return;
+  }
   if (
     event.key === 'Escape' &&
     routeFromHash(location.hash).name === 'sprouts-game' &&
@@ -1381,6 +1508,35 @@ app.addEventListener('click', (event) => {
         show(renderGame(game, store.settings, '', 0, openColorSelectors));
       }
       break;
+    case 'replay-open':
+      startReplay(+data.i);
+      break;
+    case 'replay-start':
+      stepReplay(0, 'replay-start');
+      break;
+    case 'replay-previous':
+      stepReplay(replayState.moveIndex - 1, 'replay-previous');
+      break;
+    case 'replay-toggle':
+      if (!replayState || replayState.moveIndex >= replayState.source.moves.length) break;
+      replayState.playing = !replayState.playing;
+      renderReplay('replay-toggle');
+      scheduleReplay();
+      break;
+    case 'replay-next':
+      stepReplay(replayState.moveIndex + 1, 'replay-next');
+      break;
+    case 'replay-speed': {
+      if (!replayState) break;
+      const speedIndex = replaySpeeds.indexOf(replayState.speed);
+      replayState.speed = replaySpeeds[(speedIndex + 1) % replaySpeeds.length];
+      renderReplay('replay-speed');
+      scheduleReplay();
+      break;
+    }
+    case 'replay-results':
+      returnToReplayResults();
+      break;
     case 'view-final-board':
       closeResultDialog(document.querySelector('#game-result'));
       (resultReturnFocus?.isConnected
@@ -1585,18 +1741,32 @@ app.addEventListener('click', (event) => {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 reducedMotion.addEventListener('change', () => {
   clearLastMoveCue();
+  if (reducedMotion.matches && replayState?.playing) {
+    clearTimeout(replayTimer);
+    replayState.playing = false;
+    renderReplay();
+  }
   scheduleLastMoveCue();
 });
 document.addEventListener('visibilitychange', () => {
   clearLastMoveCue();
+  if (document.visibilityState !== 'visible' && replayState?.playing) {
+    clearTimeout(replayTimer);
+    replayState.playing = false;
+    renderReplay();
+  }
   if (document.visibilityState === 'visible') scheduleLastMoveCue();
 });
 window.addEventListener('languagechange', () => {
   if (store.settings.language !== 'auto') return;
   applyLanguage();
+  if (replayState) renderReplay();
+  else renderRoute();
+});
+window.addEventListener('hashchange', () => {
+  clearReplay();
   renderRoute();
 });
-window.addEventListener('hashchange', renderRoute);
 applyLanguage();
 applyTheme();
 if (!location.hash) redirect('/welcome');

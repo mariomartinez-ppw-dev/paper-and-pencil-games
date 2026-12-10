@@ -15,6 +15,7 @@ export default class TicTacToeGame {
     this.xPlayer = random() < 0.5 ? 0 : 1;
     this.turn = this.xPlayer;
     this.board = Array(9).fill(null);
+    this.moves = [];
     this.winner = null;
     this.winningLine = null;
     this.done = false;
@@ -33,6 +34,7 @@ export default class TicTacToeGame {
 
     const player = this.turn;
     this.board[cell] = player;
+    if (Array.isArray(this.moves)) this.moves.push({ cell });
     this.winningLine =
       winningLines.find((line) => line.every((position) => this.board[position] === player)) ??
       null;
@@ -58,5 +60,10 @@ export default class TicTacToeGame {
 
 export function hydrateTicTacToeGame(value) {
   if (!value) return null;
-  return Object.assign(new TicTacToeGame(value.players), value);
+  const game = Object.assign(new TicTacToeGame(value.players), value);
+  const validMoves =
+    Array.isArray(value.moves) &&
+    value.moves.every((move) => Number.isInteger(move?.cell) && move.cell >= 0 && move.cell < 9);
+  game.moves = validMoves ? value.moves.map((move) => ({ cell: move.cell })) : null;
+  return game;
 }

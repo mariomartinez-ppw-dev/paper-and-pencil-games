@@ -58,6 +58,7 @@ test('renders the winning line and mirrored result actions after a win', () => {
   assert.equal((html.match(/>Menu</g) ?? []).length, 2);
   assert.equal((html.match(/data-action="tic-tac-toe-rematch"/g) ?? []).length, 2);
   assert.equal((html.match(/data-action="view-final-board"/g) ?? []).length, 2);
+  assert.equal((html.match(/data-action="replay-open"/g) ?? []).length, 2);
   assert.equal((html.match(/class="ttt-cell"[^>]* disabled/g) ?? []).length, 9);
 });
 

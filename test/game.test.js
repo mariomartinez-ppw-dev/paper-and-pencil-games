@@ -19,6 +19,7 @@ test('starts with an empty board and zero scores', () => {
   const game = newGame();
 
   assert.deepEqual(game.edges, {});
+  assert.deepEqual(game.moves, []);
   assert.equal(game.lastMove, null);
   assert.deepEqual(game.boxes, {});
   assert.deepEqual(game.scores, [0, 0]);
@@ -32,6 +33,7 @@ test('accepts a valid edge and passes the turn when no box is completed', () => 
 
   assert.deepEqual(result, { count: 0, ended: 0, p: 0, done: false });
   assert.equal(game.edges['h-0-0'], 0);
+  assert.deepEqual(game.moves, [{ direction: 'h', row: 0, column: 0 }]);
   assert.equal(game.lastMove, 'h-0-0');
   assert.equal(game.turn, 1);
 });
@@ -139,6 +141,7 @@ test('restarts the board with the same setup and starting player', () => {
   assert.equal(game.first, 0);
   assert.equal(game.turn, 0);
   assert.deepEqual(game.edges, {});
+  assert.deepEqual(game.moves, []);
   assert.equal(game.lastMove, null);
   assert.deepEqual(game.boxes, {});
   assert.deepEqual(game.scores, [0, 0]);

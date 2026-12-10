@@ -36,6 +36,7 @@ test('alternates valid moves and rejects invalid or occupied cells', () => {
     done: false,
   });
   assert.equal(game.turn, 1);
+  assert.deepEqual(game.moves, [{ cell: 0 }]);
   assert.equal(game.play(0), null);
   assert.equal(game.play(-1), null);
   assert.equal(game.play(9), null);

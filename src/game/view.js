@@ -1,6 +1,6 @@
 import { displayPlayerInitials, displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
-import { renderPlayerPanel, renderResultDialog } from './shared-view.js';
+import { renderPlayerPanel, renderReplayControls, renderResultDialog } from './shared-view.js';
 
 const playerBorderPath =
   'M15.5 2h16.7c5 .2 12.7 1 19.1.7 4.3.5 8.6-.3 13 .3 6.1 0 12.3-1 18.4-.7 5.9.4 10.1.5 17.6.4 7.4-.5 10.7 0 10.2 7.3q-.3 9-.1 16c0 8.7 1.3 25-.6 27.6-3 3.8-10 1-14.3 1.2-4-.2-9.6 1-13.5 0-5-.7-8.3.7-13.2.3-5 0-9.7-.8-14.5.3a64 64 0 0 1-19.2-.5c-5.9-.9-10 0-15.9-.1-4.7 0-15 1.8-16.6 0S2.2 43 2.2 39.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4 0-10.2C4.7.5 11.6 2.5 15.5 2';
@@ -62,7 +62,7 @@ function renderBoard(game) {
         } else {
           svg += `<path d="${path}" stroke="${color}" stroke-width="${taken ? 6 : 1.5}" stroke-linecap="round" stroke-dasharray="${taken ? 'none' : '2 7'}" opacity="${taken ? 1 : 0.38}" fill="none"/>`;
         }
-        if (!taken && !game.done) {
+        if (!taken && !game.done && !game.replaying) {
           const hitArea =
             direction === 'h' ? `M${x + 16} ${y} H${x2 - 16}` : `M${x} ${y + 16} V${y2 - 16}`;
           const lineLabel = t(direction === 'h' ? 'game.horizontalLine' : 'game.verticalLine', {
@@ -89,7 +89,13 @@ function renderBoard(game) {
 function renderPanel(game, index, openColorSelectors, showResultControl = false) {
   const player = game.players[index];
   const status = t(
-    game.done ? 'game.finalScore' : game.turn === index ? 'game.yourTurn' : 'game.waiting',
+    game.replaying
+      ? 'replay.reviewing'
+      : game.done
+        ? 'game.finalScore'
+        : game.turn === index
+          ? 'game.yourTurn'
+          : 'game.waiting',
   );
   const resultControl = showResultControl
     ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
@@ -135,14 +141,17 @@ export function renderGame(
   message = '',
   player = 0,
   openColorSelectors = new Set(),
+  replayState = null,
 ) {
   const toast = message
     ? `<div class="toast" role="status" aria-live="polite"><div class="toast-message ${player ? 'top' : 'bottom'}">${escapeHtml(message)}</div></div>`
     : '';
-  const options = game.done
-    ? ''
-    : `<div class="tools"><button class="game-options-trigger" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, Object.keys(game.edges).length > 0)}</dialog>`;
-  return `<div class="game">${renderPanel(game, 1, openColorSelectors)}<div class="boardwrap">${renderBoard(game)}${toast}</div>${renderPanel(game, 0, openColorSelectors)}${options}</div>`;
+  const options =
+    game.done || game.replaying
+      ? ''
+      : `<div class="tools"><button class="game-options-trigger" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, Object.keys(game.edges).length > 0)}</dialog>`;
+  const replayControls = replayState ? renderReplayControls(replayState) : '';
+  return `<div class="game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors)}<div class="boardwrap">${renderBoard(game)}${toast}${replayControls}</div>${renderPanel(game, 0, openColorSelectors)}${options}</div>`;
 }
 
 export function renderGameOver(game) {
@@ -164,6 +173,9 @@ export function renderGameOver(game) {
       ],
       actions: [
         { action: 'view-final-board', label: t('game.viewFinalBoard') },
+        ...(Array.isArray(game.moves) && game.moves.length
+          ? [{ action: 'replay-open', label: t('replay.action') }]
+          : []),
         { action: 'rematch', label: t('game.rematch') },
         { action: 'menu', label: t('common.menu') },
       ],

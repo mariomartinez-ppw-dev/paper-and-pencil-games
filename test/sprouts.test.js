@@ -71,6 +71,13 @@ test('connects two spots with a curve and adds a degree-two spot on it', () => {
   assert.equal(game.spots.length, 3);
   assert.equal(game.turn, 1 - beforeTurn);
   assert.equal(game.curves[0].newSpotId, result.newSpot.id);
+  assert.deepEqual(game.moves, [
+    {
+      startId: 0,
+      endId: 1,
+      points: game.curves[0].points,
+    },
+  ]);
 });
 
 test('accepts a valid freehand curve supplied by pointer input', () => {
@@ -140,6 +147,26 @@ test('ranks all valid candidates but keeps a large detour when it is the only op
 
   game.candidatePaths = () => [detour];
   assert.equal(game.findPath(0, 1), detour);
+});
+
+test('generates ordered corridor detours in both endpoint directions', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  const forward = game.candidatePaths(0, 1);
+  const backward = game.candidatePaths(1, 0);
+  const bottomCorridor = forward.find(
+    (points) =>
+      points.some((point) => point.x < 350 && point.y > 540) &&
+      points.some((point) => point.x > 650 && point.y > 540),
+  );
+
+  assert.ok(bottomCorridor);
+  const validation = game.validatePath(0, 1, bottomCorridor);
+  assert.equal(validation.valid, true, validation.reason);
+  assert.ok(
+    backward.some(
+      (points) => JSON.stringify(points) === JSON.stringify([...bottomCorridor].reverse()),
+    ),
+  );
 });
 
 test('prefers visual clearance from existing curves before a shorter cramped route', () => {
@@ -395,6 +422,7 @@ test('persists completed geometry, restores behavior, and restarts cleanly', () 
   assert.equal(hydrated.done, false);
   assert.equal(hydrated.winner, null);
   assert.equal(hydrated.curves.length, 0);
+  assert.deepEqual(hydrated.moves, []);
   assert.equal(hydrated.spots.length, 2);
   assert.ok(hydrated.spots.every((spot) => spot.degree === 0));
 });

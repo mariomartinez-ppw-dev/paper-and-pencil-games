@@ -1,5 +1,9 @@
 import { renderGameOptions } from '../../game/view.js';
-import { renderPlayerPanel, renderResultDialog } from '../../game/shared-view.js';
+import {
+  renderPlayerPanel,
+  renderReplayControls,
+  renderResultDialog,
+} from '../../game/shared-view.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
 import { renderPaperDetails } from '../../screens/menu.js';
 import { hexPlayerStats, rankedHexPlayers } from '../../state/app-store.js';
@@ -7,10 +11,10 @@ import { escapeHtml } from '../../utils.js';
 
 function renderPanel(game, index, openColorSelectors, showResultControl = false) {
   const player = game.players[index];
-  const active = !game.done && game.turn === index;
+  const active = !game.done && !game.replaying && game.turn === index;
   const status = showResultControl
     ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
-    : `<small>${t(game.done ? 'game.finalBoard' : active ? 'game.yourTurn' : 'game.waiting')}</small>`;
+    : `<small>${t(game.replaying ? 'replay.reviewing' : game.done ? 'game.finalBoard' : active ? 'game.yourTurn' : 'game.waiting')}</small>`;
   const side = t(`hex.side.${game.sides[index]}`);
   return renderPlayerPanel({
     game,
@@ -83,8 +87,8 @@ export function renderHexBoard(game) {
       const column = cell % game.size;
       const { cx, cy } = centers[row][column];
       const swappable = game.swap.available && cell === game.firstMove;
-      const available = owner === null && !game.done;
-      const interactive = available || swappable;
+      const available = owner === null && !game.done && !game.replaying;
+      const interactive = available || (swappable && !game.replaying);
       const player = owner === null ? null : game.players[owner];
       const label = swappable
         ? t('hex.swap.firstStone', { player: displayPlayerName(player) })
@@ -128,6 +132,9 @@ function renderResult(game) {
       scores: [],
       actions: [
         { action: 'view-final-board', label: t('game.viewFinalBoard') },
+        ...(Array.isArray(game.moves) && game.moves.length
+          ? [{ action: 'replay-open', label: t('replay.action') }]
+          : []),
         { action: 'hex-rematch', label: t('game.rematch') },
         { action: 'hex-menu', label: t('common.menu') },
       ],
@@ -135,16 +142,27 @@ function renderResult(game) {
   );
 }
 
-export function renderHexGame(game, settings, gameOver = false, openColorSelectors = new Set()) {
+export function renderHexGame(
+  game,
+  settings,
+  gameOver = false,
+  openColorSelectors = new Set(),
+  replayState = null,
+) {
   const announcement = game.done
     ? t('hex.winAnnouncement', { player: displayPlayerName(game.players[game.winner]) })
     : game.swap.available
       ? t('hex.swap.announcement', { player: displayPlayerName(game.players[game.turn]) })
       : t('game.yourTurn');
-  const options = game.done
+  const options =
+    game.done || game.replaying
+      ? ''
+      : `<div class="tools"><button class="game-options-trigger" data-action="open-hex-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, game.firstMove !== null, 'hex.menu')}</dialog>`;
+  const replayControls = replayState ? renderReplayControls(replayState) : '';
+  const liveAnnouncement = replayState
     ? ''
-    : `<div class="tools"><button class="game-options-trigger" data-action="open-hex-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, game.firstMove !== null, 'hex.menu')}</dialog>`;
-  return `<div class="game hex-game">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap hex-boardwrap">${renderHexBoard(game)}<p class="sr-only" role="status" aria-live="polite">${announcement}</p></div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
+    : `<p class="sr-only" role="status" aria-live="polite">${announcement}</p>`;
+  return `<div class="game hex-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap hex-boardwrap">${renderHexBoard(game)}${liveAnnouncement}${replayControls}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 
 export function renderHexMenu(hasActiveGame, random = Math.random) {

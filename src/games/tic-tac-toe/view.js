@@ -1,7 +1,11 @@
 import { rankedTicTacToePlayers, ticTacToePlayerStats } from '../../state/app-store.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
-import { renderPlayerPanel, renderResultDialog } from '../../game/shared-view.js';
+import {
+  renderPlayerPanel,
+  renderReplayControls,
+  renderResultDialog,
+} from '../../game/shared-view.js';
 import { renderPaperDetails } from '../../screens/menu.js';
 
 const playerBorderPath =
@@ -35,8 +39,16 @@ function renderGrid() {
 
 function renderPanel(game, session, index, openColorSelectors, showResultControl = false) {
   const player = game.players[index];
-  const active = !game.done && game.turn === index;
-  const status = t(game.done ? 'ticTacToe.finalScore' : active ? 'game.yourTurn' : 'game.waiting');
+  const active = !game.done && !game.replaying && game.turn === index;
+  const status = t(
+    game.replaying
+      ? 'replay.reviewing'
+      : game.done
+        ? 'ticTacToe.finalScore'
+        : active
+          ? 'game.yourTurn'
+          : 'game.waiting',
+  );
   const resultControl = showResultControl
     ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
     : `<small>${status}</small>`;
@@ -71,7 +83,7 @@ function renderBoard(game) {
     .map((player, cell) => {
       const row = Math.floor(cell / 3) + 1;
       const column = (cell % 3) + 1;
-      const disabled = game.done || player !== null;
+      const disabled = game.done || game.replaying || player !== null;
       const label =
         player === null
           ? t('ticTacToe.emptyCell', { row: formatNumber(row), column: formatNumber(column) })
@@ -102,6 +114,9 @@ function renderResult(game, session) {
       ],
       actions: [
         { action: 'view-final-board', label: t('game.viewFinalBoard') },
+        ...(Array.isArray(game.moves) && game.moves.length
+          ? [{ action: 'replay-open', label: t('replay.action') }]
+          : []),
         { action: 'tic-tac-toe-rematch', label: t('game.rematch') },
         { action: 'tic-tac-toe-menu', label: t('common.menu') },
       ],
@@ -115,11 +130,14 @@ export function renderTicTacToeGame(
   session,
   gameOver = false,
   openColorSelectors = new Set(),
+  replayState = null,
 ) {
-  const options = game.done
-    ? ''
-    : `<div class="tools"><button class="game-options-trigger" data-action="tic-tac-toe-menu">${t('ticTacToe.menu')}</button></div>`;
-  return `<div class="game ttt-game">${renderPanel(game, session, 1, openColorSelectors, gameOver)}<div class="boardwrap ttt-boardwrap">${renderBoard(game)}<p class="ttt-draws">${t('ticTacToe.sessionDrawScore', { count: formatNumber(session.draws ?? 0) })}</p></div>${renderPanel(game, session, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game, session) : ''}</div>`;
+  const options =
+    game.done || game.replaying
+      ? ''
+      : `<div class="tools"><button class="game-options-trigger" data-action="tic-tac-toe-menu">${t('ticTacToe.menu')}</button></div>`;
+  const replayControls = replayState ? renderReplayControls(replayState) : '';
+  return `<div class="game ttt-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, session, 1, openColorSelectors, gameOver)}<div class="boardwrap ttt-boardwrap">${renderBoard(game)}<p class="ttt-draws">${t('ticTacToe.sessionDrawScore', { count: formatNumber(session.draws ?? 0) })}</p>${replayControls}</div>${renderPanel(game, session, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game, session) : ''}</div>`;
 }
 
 export function renderTicTacToeMenu(hasActiveGame, random = Math.random) {

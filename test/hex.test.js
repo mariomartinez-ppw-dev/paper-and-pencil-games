@@ -16,6 +16,7 @@ test('accepts one empty cell, alternates turns, and rejects invalid moves', () =
   const game = newGame();
   assert.equal(game.turn, 0);
   assert.equal(game.play(0).swapAvailable, true);
+  assert.deepEqual(game.moves, [{ type: 'place', cell: 0 }]);
   assert.equal(game.turn, 1);
   assert.equal(game.play(1).player, 1, 'playing an empty cell keeps the original sides');
   assert.deepEqual(game.swap, { available: false, decided: true, decision: 'keep' });
@@ -66,6 +67,10 @@ test('swaps by replaying the first cell and transfers its stone without changing
   const identities = game.players.map((player) => player.id);
 
   assert.equal(game.play(8).swapped, true);
+  assert.deepEqual(game.moves, [
+    { type: 'place', cell: 8 },
+    { type: 'swap', cell: 8 },
+  ]);
   assert.equal(game.board[8], 1);
   assert.deepEqual(game.sides, ['vertical', 'horizontal']);
   assert.equal(game.turn, 0);
@@ -100,4 +105,5 @@ test('restart retains players and size while clearing board and swap state', () 
   assert.equal(game.players, players);
   assert.ok(game.board.every((cell) => cell === null));
   assert.deepEqual(game.swap, { available: false, decided: false, decision: null });
+  assert.deepEqual(game.moves, []);
 });

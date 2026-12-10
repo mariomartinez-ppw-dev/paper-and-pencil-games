@@ -149,6 +149,26 @@ function smoothPath(anchors, steps = 12) {
   return result;
 }
 
+function corridorPaths(start, end, seed) {
+  const horizontalInsets = [110, 190, 510, 590];
+  const verticalInsets = [110, 190, 810, 890];
+  const paths = [
+    ...horizontalInsets.map((y) => [start, { x: start.x, y }, { x: end.x, y }, end]),
+    ...verticalInsets.map((x) => [start, { x, y: start.y }, { x, y: end.y }, end]),
+  ];
+  return paths.map((anchors, index) =>
+    organic(
+      smoothPath(
+        anchors.filter(
+          (point, pointIndex) => !pointIndex || distance(point, anchors[pointIndex - 1]) >= 5,
+        ),
+      ),
+      seed + index,
+      4,
+    ),
+  );
+}
+
 function loop(spot, radius, angle, seed) {
   const steps = 40;
   const crossRadius = radius * (0.78 + (seed % 4) * 0.035);
@@ -518,7 +538,8 @@ export class SproutsGeometry {
     const curvedPerimeterDetours = perimeterDetours.map((anchors, index) =>
       organic(smoothPath(anchors), seed + 40 + index, 4),
     );
-    const candidates = [...arcs, ...detours, ...curvedPerimeterDetours];
+    const orderedCorridorDetours = corridorPaths(canonicalStart, canonicalEnd, seed + 50);
+    const candidates = [...arcs, ...detours, ...orderedCorridorDetours, ...curvedPerimeterDetours];
     return reverse ? candidates.map((points) => [...points].reverse()) : candidates;
   }
 
@@ -574,6 +595,7 @@ export default class SproutsGame extends SproutsGeometry {
     this.spots = createInitialSpots(spotCount, random);
     this.initialSpots = this.spots.map((spot) => ({ ...spot }));
     this.curves = [];
+    this.moves = [];
     this.lastMove = null;
     this.winner = null;
     this.done = false;
@@ -606,6 +628,13 @@ export default class SproutsGame extends SproutsGeometry {
       })),
     };
     this.curves.push(curve);
+    if (Array.isArray(this.moves)) {
+      this.moves.push({
+        startId,
+        endId,
+        points: curve.points.map((point) => ({ ...point })),
+      });
+    }
     this.lastMove = curve.id;
     this.turn = 1 - player;
     if (!this.hasLegalMove()) {
@@ -619,6 +648,7 @@ export default class SproutsGame extends SproutsGeometry {
   restart() {
     this.spots = this.initialSpots.map((spot) => ({ ...spot, degree: 0 }));
     this.curves = [];
+    this.moves = [];
     this.turn = this.first;
     this.lastMove = null;
     this.winner = null;
@@ -659,5 +689,22 @@ export function hydrateGeometry(value, game) {
     ...curve,
     points: curve.points.map((point) => ({ ...point })),
   }));
+  const validMoves =
+    Array.isArray(value.moves) &&
+    value.moves.every(
+      (move) =>
+        Number.isInteger(move?.startId) &&
+        Number.isInteger(move?.endId) &&
+        Array.isArray(move?.points) &&
+        move.points.length >= 3 &&
+        move.points.every(validPoint),
+    );
+  game.moves = validMoves
+    ? value.moves.map((move) => ({
+        startId: move.startId,
+        endId: move.endId,
+        points: move.points.map((point) => ({ ...point })),
+      }))
+    : null;
   return game;
 }

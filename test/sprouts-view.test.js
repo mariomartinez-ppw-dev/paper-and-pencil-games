@@ -46,6 +46,7 @@ test('renders played curves, independent spot controls, and final result actions
   assert.equal((html.match(/class="sprouts-spot-hit/g) ?? []).length, 3);
   assert.match(html, /data-action="sprouts-rematch"/);
   assert.match(html, /data-action="view-final-board"/);
+  assert.match(html, /data-action="replay-open"/);
   assert.doesNotMatch(html, /open-sprouts-options/);
 });
 

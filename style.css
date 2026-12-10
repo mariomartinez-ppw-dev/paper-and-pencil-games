@@ -581,6 +581,86 @@ small,
   flex: 1;
   min-height: 0;
 }
+.replay-mode .boardwrap {
+  padding-block: 92px;
+}
+.replay-controls {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  display: grid;
+  width: min(360px, calc(100% - 12px));
+  gap: 9px;
+  padding: 10px 12px 12px;
+  transform: translateX(-50%);
+}
+.replay-controls.top {
+  top: 0;
+  transform: translateX(-50%) rotate(180deg);
+}
+.replay-controls.bottom {
+  bottom: 0;
+}
+.replay-header {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.replay-header strong {
+  font-size: 18px;
+}
+.replay-results {
+  min-height: 34px;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+.replay-progress {
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--note);
+  border-radius: 999px;
+  background: var(--card);
+}
+.replay-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #00e436;
+  transition: width 0.18s ease-out;
+}
+.replay-actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  gap: 7px;
+}
+.replay-actions button {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 5px 4px 6px 3px / 4px 6px 3px 5px;
+  font-size: 22px;
+  line-height: 1;
+}
+.replay-actions button span {
+  display: block;
+  transform: translateX(1px);
+}
+.replay-actions button[data-action='replay-start'] span {
+  transform: translateX(0);
+  font-size: 19px;
+}
+.replay-actions button:last-child {
+  font-size: 17px;
+}
+.replay-toggle:not(:disabled) {
+  border-color: #00e436;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #00e436 38%, transparent);
+}
 .board {
   width: 100%;
   max-height: min(55dvh, 490px);
@@ -1484,6 +1564,9 @@ small,
 .game-result-actions button:first-child {
   grid-column: 1 / -1;
 }
+.game-result-actions .replay-result-action {
+  grid-column: 1 / -1;
+}
 .game-result-actions button {
   min-height: 40px;
   padding-block: 2px;
@@ -1593,6 +1676,24 @@ small,
     display: grid;
     grid-template-columns: 1fr 2fr 1fr;
     align-items: center;
+  }
+  .replay-mode .boardwrap {
+    padding: 0 72px;
+  }
+  .replay-controls {
+    top: 50%;
+    bottom: auto;
+    width: 300px;
+    transform-origin: center;
+  }
+  .replay-controls.top {
+    left: 0;
+    transform: translate(-46%, -50%) rotate(90deg) scale(0.82);
+  }
+  .replay-controls.bottom {
+    right: 0;
+    left: auto;
+    transform: translate(46%, -50%) rotate(-90deg) scale(0.82);
   }
   .player.top {
     transform: rotate(90deg);

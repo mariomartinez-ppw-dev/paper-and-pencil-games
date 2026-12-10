@@ -167,6 +167,12 @@ test('shows complementary, mirrored results and actions over the completed board
   game.boxes = { '0-0': 0 };
   game.scores = [1, 0];
   game.done = true;
+  game.moves = [
+    { direction: 'h', row: 0, column: 0 },
+    { direction: 'h', row: 1, column: 0 },
+    { direction: 'v', row: 0, column: 0 },
+    { direction: 'v', row: 0, column: 1 },
+  ];
 
   const html = renderGameOver(game);
 
@@ -184,6 +190,7 @@ test('shows complementary, mirrored results and actions over the completed board
   assert.match(html, /Linus's score[\s\S]*0/);
   assert.equal(html.match(/data-action="show-result"/g)?.length, 2);
   assert.equal(html.match(/data-action="view-final-board"/g)?.length, 2);
+  assert.equal(html.match(/data-action="replay-open"/g)?.length, 2);
   assert.equal(html.match(/data-action="rematch"/g)?.length, 2);
   assert.equal(html.match(/data-action="menu"/g)?.length, 2);
   assert.doesNotMatch(html, /<Ada>/);

@@ -5,6 +5,7 @@ export default class Game {
     this.turn = Math.random() < 0.5 ? 0 : 1;
     this.first = this.turn;
     this.edges = {};
+    this.moves = [];
     this.lastMove = null;
     this.boxes = {};
     this.scores = [0, 0];
@@ -19,6 +20,7 @@ export default class Game {
   restart() {
     this.turn = this.first;
     this.edges = {};
+    this.moves = [];
     this.lastMove = null;
     this.boxes = {};
     this.scores = [0, 0];
@@ -45,6 +47,7 @@ export default class Game {
 
     const player = this.turn;
     this.edges[edge] = player;
+    if (Array.isArray(this.moves)) this.moves.push({ direction, row, column });
     this.lastMove = edge;
     let count = 0;
     for (let y = 0; y < n - 1; y++) {
@@ -79,6 +82,15 @@ export default class Game {
 export function hydrateGame(value) {
   if (!value) return null;
   const game = Object.assign(new Game(value.n, value.players), value);
+  const validMoves =
+    Array.isArray(value.moves) &&
+    value.moves.every(
+      (move) =>
+        ['h', 'v'].includes(move?.direction) &&
+        Number.isInteger(move?.row) &&
+        Number.isInteger(move?.column),
+    );
+  game.moves = validMoves ? value.moves.map((move) => ({ ...move })) : null;
   const storedLastMove = Object.hasOwn(value, 'lastMove')
     ? value.lastMove
     : Object.keys(game.edges ?? {}).at(-1);

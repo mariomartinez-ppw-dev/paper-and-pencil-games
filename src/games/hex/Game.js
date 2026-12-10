@@ -18,6 +18,7 @@ export default class HexGame {
     this.first = random() < 0.5 ? 0 : 1;
     this.turn = this.first;
     this.board = Array(size * size).fill(null);
+    this.moves = [];
     this.sides = ['horizontal', 'vertical'];
     this.swap = { available: false, decided: false, decision: null };
     this.firstMove = null;
@@ -81,6 +82,7 @@ export default class HexGame {
       if (cell === this.firstMove) {
         const player = this.turn;
         this.decideSwap('swap');
+        if (Array.isArray(this.moves)) this.moves.push({ type: 'swap', cell });
         return { player, cell, done: false, swapped: true };
       }
       if (this.board[cell] !== null) return null;
@@ -91,6 +93,7 @@ export default class HexGame {
 
     const player = this.turn;
     this.board[cell] = player;
+    if (Array.isArray(this.moves)) this.moves.push({ type: 'place', cell });
     this.lastMove = cell;
     if (this.firstMove === null) {
       this.firstMove = cell;
@@ -127,6 +130,7 @@ export default class HexGame {
   restart() {
     this.turn = this.first;
     this.board = Array(this.size * this.size).fill(null);
+    this.moves = [];
     this.sides = ['horizontal', 'vertical'];
     this.swap = { available: false, decided: false, decision: null };
     this.firstMove = null;
@@ -148,5 +152,17 @@ export function hydrateHexGame(value) {
     decision: value.swap?.decision ?? null,
   };
   game.winningPath = Array.isArray(value.winningPath) ? value.winningPath.slice() : [];
+  const validMoves =
+    Array.isArray(value.moves) &&
+    value.moves.every(
+      (move) =>
+        ['place', 'swap'].includes(move?.type) &&
+        Number.isInteger(move?.cell) &&
+        move.cell >= 0 &&
+        move.cell < game.board.length,
+    );
+  game.moves = validMoves
+    ? value.moves.map((move) => ({ type: move.type, cell: move.cell }))
+    : null;
   return game;
 }
