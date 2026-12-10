@@ -134,7 +134,8 @@ function replayViewState() {
 
 function renderReplay(focusAction = null) {
   if (!replayState) return;
-  const activeAction = document.activeElement?.closest('.replay-controls [data-action]')?.dataset.action;
+  const activeAction = document.activeElement?.closest('.replay-controls [data-action]')?.dataset
+    .action;
   const frame = replayFrame(replayState.kind, replayState.source, replayState.moveIndex);
   if (!frame) {
     returnToReplayResults();
@@ -151,7 +152,8 @@ function renderReplay(focusAction = null) {
     show(renderSproutsGame(frame, store.settings, new Set(), false, null, null, viewState));
   }
   const actionToFocus = focusAction ?? activeAction;
-  if (actionToFocus) document.querySelector(`.replay-controls [data-action="${actionToFocus}"]`)?.focus();
+  if (actionToFocus)
+    document.querySelector(`.replay-controls [data-action="${actionToFocus}"]`)?.focus();
 }
 
 function scheduleReplay(delay = null) {
