@@ -44,6 +44,15 @@ function defaultSprouts() {
   };
 }
 
+function defaultHangman() {
+  return {
+    last: [
+      { name: '', color: palette[7] },
+      { name: '', color: palette[11] },
+    ],
+  };
+}
+
 const defaultSettings = {
   language: 'auto',
   theme: 'system',
@@ -108,6 +117,7 @@ function legacyToCurrent(stored) {
       ticTacToe: defaultTicTacToe(),
       hex: defaultHex(),
       sprouts: defaultSprouts(),
+      hangman: defaultHangman(),
     },
   };
 }
@@ -124,6 +134,7 @@ function normalizeStore(stored = {}) {
   const hexHistory = Array.isArray(hex.history) ? hex.history : [];
   const hexLast = Array.isArray(hex.last) ? hex.last : defaultHex().last;
   const sprouts = { ...defaultSprouts(), ...stored.games?.sprouts };
+  const hangman = { ...defaultHangman(), ...stored.games?.hangman };
   const sproutsHistory = Array.isArray(sprouts.history) ? sprouts.history : [];
   const sproutsLast = Array.isArray(sprouts.last) ? sprouts.last : defaultSprouts().last;
   const players = savedPlayers.map((player) => {
@@ -146,6 +157,7 @@ function normalizeStore(stored = {}) {
       ticTacToe: { ...ticTacToe, history: ticTacToeHistory, last: ticTacToeLast },
       hex: { ...hex, history: hexHistory, last: hexLast },
       sprouts: { ...sprouts, history: sproutsHistory, last: sproutsLast },
+      hangman,
     },
   };
 }

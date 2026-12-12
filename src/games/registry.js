@@ -3,6 +3,7 @@ export const gameIds = {
   ticTacToe: 'tic-tac-toe',
   hex: 'hex',
   sprouts: 'sprouts',
+  hangman: 'hangman',
 };
 
 export const games = [
@@ -33,6 +34,13 @@ export const games = [
     subtitleKey: 'catalog.sprouts.subtitle',
     status: 'available',
     entryPath: '/games/sprouts',
+  },
+  {
+    id: gameIds.hangman,
+    title: 'Hangman',
+    subtitleKey: 'catalog.hangman.subtitle',
+    status: 'available',
+    entryPath: '/games/hangman',
   },
 ];
 

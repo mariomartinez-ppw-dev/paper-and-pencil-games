@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import HangmanGame, { hydrateHangmanGame } from '../src/games/hangman/Game.js';
+
+const players = [{ name: 'Uno' }, { name: 'Dos' }];
+
+test('accepts Spanish words and treats accents as their base vowels while preserving Ñ', () => {
+  const game = new HangmanGame('PINGÜINO', players);
+  for (const letter of 'PINGUINO') game.guess(letter);
+  assert.equal(game.done, true);
+  assert.equal(game.winner, 1);
+
+  const eneGame = new HangmanGame('NIÑO', players);
+  eneGame.guess('N');
+  assert.equal(eneGame.guessed.includes('N'), true);
+  assert.equal(eneGame.guessed.includes('Ñ'), false);
+  eneGame.guess('Ñ');
+  assert.equal(eneGame.errors, 0);
+
+  const distinctLetters = new HangmanGame('ÑUBE', players);
+  distinctLetters.guess('N');
+  assert.equal(distinctLetters.errors, 1);
+  assert.equal(distinctLetters.done, false);
+  distinctLetters.guess('Ñ');
+  distinctLetters.guess('U');
+  distinctLetters.guess('B');
+  distinctLetters.guess('E');
+  assert.equal(distinctLetters.winner, 1);
+});
+
+test('wins on all letters, rejects repeated guesses and ends after six mistakes', () => {
+  const game = new HangmanGame('CASA', players);
+  assert.ok(game.guess('C'));
+  assert.equal(game.guess('C'), null);
+  game.guess('A');
+  game.guess('S');
+  assert.equal(game.done, true);
+  assert.equal(game.winner, 1);
+  assert.equal(game.guess('Z'), null);
+
+  const failed = new HangmanGame('SOL', players);
+  for (const letter of 'BCDEFG') failed.guess(letter);
+  assert.equal(failed.errors, 6);
+  assert.equal(failed.winner, 0);
+});
+
+test('validates word length and restores saved games', () => {
+  assert.throws(() => new HangmanGame('AB', players));
+  assert.throws(() => new HangmanGame('NO HAY', players));
+  const game = new HangmanGame('CASA', players);
+  game.guess('C');
+  assert.deepEqual(hydrateHangmanGame(JSON.parse(JSON.stringify(game))).guessed, ['C']);
+});

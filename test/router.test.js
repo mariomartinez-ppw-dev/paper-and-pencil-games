@@ -50,6 +50,10 @@ test('recognizes static application routes', () => {
     name: 'sprouts-game-over',
     path: '/games/sprouts/game-over',
   });
+  assert.deepEqual(routeFromHash('#/games/hangman/play'), {
+    name: 'hangman-game',
+    path: '/games/hangman/play',
+  });
 });
 
 test('round-trips Sprouts player identifiers', () => {

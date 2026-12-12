@@ -39,6 +39,14 @@ import {
   renderSproutsRules,
 } from './games/sprouts/index.js';
 import { nearestAvailableSpot, snapDistanceForCanvas } from './games/sprouts/input.js';
+import HangmanGame, { hydrateHangmanGame } from './games/hangman/Game.js';
+import {
+  renderHangmanGame,
+  renderHangmanMenu,
+  renderHangmanResult,
+  renderHangmanRules,
+  renderHangmanWordEntry,
+} from './games/hangman/view.js';
 import { gameIds } from './games/registry.js';
 import { completeGameStore, syncPlayerColor } from './game/controller.js';
 import { hasReplay, replayFrame, replaySpeeds } from './game/replay.js';
@@ -71,6 +79,7 @@ const dotsStore = store.games.dotsAndBoxes;
 const ticTacToeStore = store.games.ticTacToe;
 const hexStore = store.games.hex;
 const sproutsStore = store.games.sprouts;
+const hangmanStore = store.games.hangman;
 const audio = createAudioService(store.settings);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lastMoveDelay = 5000;
@@ -89,6 +98,7 @@ let hexDraft = (hexStore.draft ?? hexStore.last).map((player) => ({ ...player })
 let hexGame = hydrateHexGame(hexStore.active);
 let sproutsDraft = (sproutsStore.draft ?? sproutsStore.last).map((player) => ({ ...player }));
 let sproutsGame = hydrateSproutsGame(sproutsStore.active);
+let hangmanGame = hydrateHangmanGame(hangmanStore.active ?? hangmanStore.completed);
 let sproutsSelectedSpot = null;
 let sproutsFeedbackKey = null;
 let sproutsDrawing = null;
@@ -585,6 +595,25 @@ function renderRoute() {
     }
     case 'sprouts-rules':
       show(renderSproutsRules());
+      break;
+    case 'hangman-menu':
+      show(renderHangmanMenu(Boolean(hangmanStore.active)));
+      break;
+    case 'hangman-enter':
+      show(renderHangmanWordEntry(hangmanStore.last[hangmanStore.proposer ?? 0]));
+      break;
+    case 'hangman-game':
+      hangmanGame = hydrateHangmanGame(hangmanStore.active);
+      if (!hangmanGame) redirect('/games/hangman');
+      else show(renderHangmanGame(hangmanGame));
+      break;
+    case 'hangman-game-over':
+      hangmanGame = hydrateHangmanGame(hangmanStore.completed);
+      if (!hangmanGame) redirect('/games/hangman');
+      else show(renderHangmanResult(hangmanGame));
+      break;
+    case 'hangman-rules':
+      show(renderHangmanRules());
       break;
     case 'settings':
       show(renderSettings(store.settings));
@@ -1216,12 +1245,29 @@ app.addEventListener('contextmenu', (event) => {
 });
 
 app.addEventListener('input', (event) => {
+  if (event.target.id === 'hangman-word') event.target.setCustomValidity('');
   if (event.target.id !== 'name') return;
   const context = setupContext();
   context.draft[context.index].name = event.target.value;
   if (event.target.value) delete context.draft[context.index].autoPlayer;
   else context.draft[context.index].autoPlayer = context.index + 1;
   saveDraft(context.draft, context.gameStore);
+});
+
+app.addEventListener('submit', (event) => {
+  if (event.target.dataset.form !== 'hangman-word') return;
+  event.preventDefault();
+  const word = new FormData(event.target).get('word');
+  try {
+    const players = hangmanStore.last.map((player) => ({ ...player }));
+    hangmanGame = new HangmanGame(word, players, hangmanStore.proposer ?? 0);
+    hangmanStore.active = hangmanGame;
+    save();
+    navigate('/games/hangman/play');
+  } catch {
+    document.querySelector('#hangman-word')?.setCustomValidity(t('hangman.invalidWord'));
+    document.querySelector('#hangman-word')?.reportValidity();
+  }
 });
 
 app.addEventListener('change', (event) => {
@@ -1288,10 +1334,36 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-sprouts-player]',
+    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-sprouts-player],[data-hangman-letter],[data-hangman-key]',
   );
   if (!element) return;
   const data = element.dataset;
+
+  if (data.hangmanKey) {
+    const input = document.querySelector('#hangman-word');
+    if (!input) return;
+    if (data.hangmanKey === 'backspace') input.value = input.value.slice(0, -1);
+    else if (input.value.length < 12) input.value += data.hangmanKey;
+    input.setCustomValidity('');
+    return;
+  }
+
+  if (data.hangmanLetter) {
+    if (!hangmanGame || hangmanGame.done) return;
+    const outcome = hangmanGame.guess(data.hangmanLetter);
+    if (!outcome) return;
+    if (outcome.done) {
+      hangmanStore.completed = hangmanGame;
+      delete hangmanStore.active;
+      save();
+      navigate('/games/hangman/game-over');
+    } else {
+      hangmanStore.active = hangmanGame;
+      save();
+      show(renderHangmanGame(hangmanGame));
+    }
+    return;
+  }
 
   if (element.hasAttribute('data-result-action')) {
     if (resultActionPending) return;
@@ -1575,6 +1647,33 @@ app.addEventListener('click', (event) => {
       else if (data.game === gameIds.ticTacToe) navigate('/games/tic-tac-toe');
       else if (data.game === gameIds.hex) navigate('/games/hex');
       else if (data.game === gameIds.sprouts) navigate('/games/sprouts');
+      else if (data.game === gameIds.hangman) navigate('/games/hangman');
+      break;
+    case 'hangman-new':
+      if (hangmanStore.active && !confirm(t('game.replaceUnfinished'))) return;
+      hangmanStore.proposer ??= 0;
+      delete hangmanStore.active;
+      delete hangmanStore.completed;
+      hangmanGame = null;
+      save();
+      navigate('/games/hangman/enter');
+      break;
+    case 'hangman-resume':
+      hangmanGame = hydrateHangmanGame(hangmanStore.active);
+      navigate(hangmanGame?.word ? '/games/hangman/play' : '/games/hangman/enter');
+      break;
+    case 'hangman-rematch':
+      hangmanStore.proposer = 1 - (hangmanGame?.proposer ?? 0);
+      delete hangmanStore.completed;
+      hangmanGame = null;
+      save();
+      navigate('/games/hangman/enter');
+      break;
+    case 'hangman-menu':
+      navigate('/games/hangman');
+      break;
+    case 'hangman-rules':
+      navigate('/games/hangman/how-to-play');
       break;
     case 'resume':
       game = hydrateGame(dotsStore.active);
