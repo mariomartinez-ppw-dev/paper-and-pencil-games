@@ -12,9 +12,9 @@ Open http://localhost:5173 (or the URL Vite prints). Edit the source in VS Code;
 The app uses hash routes such as `#/games`, `#/games/dots-and-boxes/play`, and
 `#/games/tic-tac-toe/play`. Hash routing keeps refreshes and deep links working on static hosting
 without server-side rewrite rules. Application code is organized under `src/`: global screens render
-the catalog and application settings, `games/` registers the Dots & Boxes and Tic-Tac-Toe modules,
-`state/` owns persistence, `services/` contains browser integrations, and `game/` retains the
-Dots & Boxes model and board rendering compatibility paths.
+the catalog and application settings, `games/` registers the Dots & Boxes, Tic-Tac-Toe, Hex, and
+Sprouts modules, `state/` owns persistence, `services/` contains browser integrations, and `game/`
+retains the Dots & Boxes model and board rendering compatibility paths.
 
 ```sh
 npm run build
