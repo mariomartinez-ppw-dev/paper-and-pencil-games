@@ -45,7 +45,6 @@ import {
   renderHangmanMenu,
   renderHangmanPlayerDetails,
   renderHangmanPlayers,
-  renderHangmanResult,
   renderHangmanRules,
   renderHangmanWordEntry,
 } from './games/hangman/view.js';
@@ -422,6 +421,20 @@ function showTicTacToeGameOver(currentGame, focusSide = 0, focusAction = null) {
   );
 }
 
+function showHangmanGameOver(currentGame, focusSide = currentGame.guesser, focusAction = null) {
+  resultActionPending = false;
+  resultFocusSide = focusSide;
+  resultReturnFocus = null;
+  show(renderHangmanGame(currentGame, true));
+  const dialog = prepareResultDialog(document.querySelector('#game-result'));
+  openResultDialog(
+    dialog,
+    focusAction
+      ? dialog.querySelector(`[data-action="${focusAction}"][data-i="${focusSide}"]`)
+      : dialog,
+  );
+}
+
 function redirect(path) {
   navigate(path, { replace: true });
 }
@@ -629,7 +642,7 @@ function renderRoute() {
     case 'hangman-game-over':
       hangmanGame = hydrateHangmanGame(hangmanStore.completed);
       if (!hangmanGame) redirect('/games/hangman');
-      else show(renderHangmanResult(hangmanGame));
+      else showHangmanGameOver(hangmanGame);
       break;
     case 'hangman-players':
       show(renderHangmanPlayers(store));
@@ -1482,7 +1495,17 @@ app.addEventListener('click', (event) => {
       });
       hangmanStore.proposer = 1 - hangmanGame.proposer;
       save();
-      navigate('/games/hangman/game-over');
+      show(renderHangmanGame(hangmanGame));
+      clearFinishTimer();
+      const completedGame = hangmanGame;
+      finishTimer = setTimeout(() => {
+        if (
+          routeFromHash(location.hash).name === 'hangman-game' &&
+          hangmanStore.completed === completedGame
+        ) {
+          navigate('/games/hangman/game-over');
+        }
+      }, resultRevealDelay);
     } else {
       hangmanStore.active = hangmanGame;
       save();

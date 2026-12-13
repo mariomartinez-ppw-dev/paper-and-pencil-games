@@ -31,7 +31,7 @@ test('accepts Spanish words and treats accents as their base vowels while preser
   assert.equal(distinctLetters.winner, 1);
 });
 
-test('wins on all letters, rejects repeated guesses and ends after six mistakes', () => {
+test('wins on all letters, rejects repeated guesses and ends after eight mistakes', () => {
   const game = new HangmanGame('CASA', players);
   assert.ok(game.guess('C'));
   assert.equal(game.guess('C'), null);
@@ -42,8 +42,10 @@ test('wins on all letters, rejects repeated guesses and ends after six mistakes'
   assert.equal(game.guess('Z'), null);
 
   const failed = new HangmanGame('SOL', players);
-  for (const letter of 'BCDEFG') failed.guess(letter);
-  assert.equal(failed.errors, 6);
+  for (const letter of 'BCDEFGH') failed.guess(letter);
+  assert.equal(failed.done, false);
+  failed.guess('J');
+  assert.equal(failed.errors, 8);
   assert.equal(failed.winner, 0);
 });
 
@@ -53,6 +55,26 @@ test('validates word length and restores saved games', () => {
   const game = new HangmanGame('CASA', players);
   game.guess('C');
   assert.deepEqual(hydrateHangmanGame(JSON.parse(JSON.stringify(game))).guessed, ['C']);
+});
+
+test('preserves the six-error limit for legacy saved rounds', () => {
+  const game = hydrateHangmanGame({
+    word: 'SOL',
+    players,
+    proposer: 0,
+    guesser: 1,
+    guessed: ['B', 'C', 'D', 'E', 'F'],
+    errors: 5,
+    done: false,
+    winner: null,
+    turn: 1,
+  });
+
+  assert.equal(game.maxErrors, 6);
+  game.guess('G');
+  assert.equal(game.done, true);
+  assert.equal(game.errors, 6);
+  assert.equal(game.winner, 0);
 });
 
 test('restores legacy unnamed players with visible automatic names', () => {

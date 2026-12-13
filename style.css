@@ -2000,6 +2000,30 @@ small,
   cursor: not-allowed;
   opacity: 0.45;
 }
+.hangman-play-surface {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  width: 100%;
+}
+.hangman-play-surface.top {
+  transform: rotate(180deg);
+}
+.hangman-turn-header {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.hangman-turn-header.has-result h2 {
+  margin-bottom: 0;
+}
+.hangman-turn-header .result-summary {
+  margin-top: 4px;
+}
+.hangman-play-surface.game-over .hangman-keyboard {
+  margin-block: 0.5rem;
+}
 .hangman-word {
   display: flex;
   justify-content: center;
@@ -2029,6 +2053,10 @@ small,
 }
 .hangman-keyboard button:disabled {
   opacity: 0.45;
+}
+.result-face[data-hangman-result] .result-scores div:first-child dd {
+  overflow-wrap: anywhere;
+  font-size: clamp(16px, 5vw, 25px);
 }
 @media (max-width: 394px) {
   .hangman-keyboard {

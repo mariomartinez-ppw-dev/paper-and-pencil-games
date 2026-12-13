@@ -1,4 +1,9 @@
-const maxErrors = 6;
+const maxErrors = 8;
+const legacyMaxErrors = 6;
+
+export function hangmanErrorLimit(game) {
+  return Number.isInteger(game?.maxErrors) && game.maxErrors > 0 ? game.maxErrors : legacyMaxErrors;
+}
 
 export function normalizeLetter(letter) {
   const uppercase = letter.toLocaleUpperCase();
@@ -22,6 +27,7 @@ export default class HangmanGame {
     this.guesser = 1 - proposer;
     this.guessed = [];
     this.errors = 0;
+    this.maxErrors = maxErrors;
     this.done = false;
     this.winner = null;
     this.turn = this.guesser;
@@ -38,7 +44,7 @@ export default class HangmanGame {
     const solved = [...this.word].every((character) =>
       this.guessed.includes(normalizeLetter(character)),
     );
-    if (solved || this.errors >= maxErrors) {
+    if (solved || this.errors >= hangmanErrorLimit(this)) {
       this.done = true;
       this.winner = solved ? this.guesser : this.proposer;
     }
@@ -55,5 +61,6 @@ export function hydrateHangmanGame(value) {
     player.name || player.autoPlayer ? player : { ...player, autoPlayer: index + 1 },
   );
   game.guessed = Array.isArray(value.guessed) ? value.guessed : [];
+  game.maxErrors = hangmanErrorLimit(value);
   return game;
 }

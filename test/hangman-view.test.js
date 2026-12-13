@@ -4,10 +4,12 @@ import test from 'node:test';
 import { setLocale } from '../src/i18n.js';
 import {
   renderHangmanMenu,
+  renderHangmanGame,
   renderHangmanPlayerDetails,
   renderHangmanPlayers,
   renderHangmanWordEntry,
 } from '../src/games/hangman/view.js';
+import HangmanGame, { hydrateHangmanGame } from '../src/games/hangman/Game.js';
 
 test('renders the same complete menu structure as the other games', () => {
   setLocale('en');
@@ -41,6 +43,70 @@ test('orients a rematch word entry toward player two', () => {
 
   assert.match(html, /Player 2, enter a secret word/);
   assert.match(html, /class="static-page hangman-entry top"/);
+});
+
+test('orients play toward the guesser and renders clean hidden letter slots', () => {
+  setLocale('en');
+  const players = [
+    { name: 'One', autoPlayer: 1 },
+    { name: 'Two', autoPlayer: 2 },
+  ];
+  const topHtml = renderHangmanGame(new HangmanGame('SOL', players, 0));
+  const bottomHtml = renderHangmanGame(new HangmanGame('SOL', players, 1));
+
+  assert.match(topHtml, /class="hangman-play-surface top"/);
+  assert.match(bottomHtml, /class="hangman-play-surface bottom"/);
+  assert.doesNotMatch(topHtml, />_<\/span>/);
+  assert.equal(topHtml.match(/aria-label="Hidden letter"><\/span>/g)?.length, 3);
+  assert.match(topHtml, /Mistakes: 0 · Remaining: 8/);
+});
+
+test('reveals a completed word and renders mirrored result actions over the final board', () => {
+  setLocale('en');
+  const players = [
+    { name: 'One', autoPlayer: 1 },
+    { name: 'Two', autoPlayer: 2 },
+  ];
+  const game = new HangmanGame('SOL', players, 0);
+  for (const letter of 'BCDEFGH') game.guess(letter);
+  game.guess('J');
+
+  const html = renderHangmanGame(game, true);
+  assert.match(html, /<span class="hangman-letter" aria-label="S">S<\/span>/);
+  assert.equal(html.match(/data-hangman-result/g)?.length, 2);
+  assert.equal(html.match(/data-action="view-final-board"/g)?.length, 2);
+  assert.equal(html.match(/data-action="hangman-rematch"/g)?.length, 2);
+  assert.match(html, /Mistakes[\s\S]*8\/8/);
+  assert.match(
+    html,
+    /class="hangman-turn-header has-result"[\s\S]*Show result[\s\S]*class="hangman-drawing"/,
+  );
+  assert.match(html, /Rematch/);
+  assert.doesNotMatch(html, /Another round/);
+});
+
+test('renders a legacy completed loss against its original six-error limit', () => {
+  setLocale('en');
+  const game = hydrateHangmanGame({
+    word: 'SOL',
+    players: [
+      { name: 'One', autoPlayer: 1 },
+      { name: 'Two', autoPlayer: 2 },
+    ],
+    proposer: 0,
+    guesser: 1,
+    guessed: ['B', 'C', 'D', 'E', 'F', 'G'],
+    errors: 6,
+    done: true,
+    winner: 0,
+    turn: 1,
+  });
+
+  const html = renderHangmanGame(game, true);
+  assert.match(html, /Mistakes: 6 · Remaining: 0/);
+  assert.match(html, /Mistakes[\s\S]*6\/6/);
+  assert.match(html, /m90 73-13 18m13-18 13 18/);
+  assert.doesNotMatch(html, /6\/8/);
 });
 
 test('renders Hangman scores without exposing secret words', () => {

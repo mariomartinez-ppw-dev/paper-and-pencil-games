@@ -1,8 +1,9 @@
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
+import { renderResultDialog } from '../../game/shared-view.js';
 import { renderPaperDetails } from '../../screens/menu.js';
 import { hangmanPlayerStats, rankedHangmanPlayers } from '../../state/app-store.js';
 import { escapeHtml } from '../../utils.js';
-import { maxErrors, normalizeLetter } from './Game.js';
+import { hangmanErrorLimit, normalizeLetter } from './Game.js';
 
 const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
 
@@ -23,12 +24,36 @@ export function renderHangmanWordEntry(proposer, proposerIndex = 0) {
   return `<section class="static-page hangman-entry${orientation}"><h2>${t('hangman.enterTitle', { player: escapeHtml(displayPlayerName(proposer)) })}</h2><form data-form="hangman-word" novalidate><div class="hangman-entry-content"><label for="hangman-word">${t('hangman.wordLabel')}</label><div class="hangman-secret-field"><input id="hangman-word" name="word" type="password" maxlength="12" autocomplete="off" aria-describedby="hangman-word-error" readonly required><button class="hangman-reveal" type="button" data-hangman-reveal aria-label="${t('hangman.revealHold')}" aria-controls="hangman-word" aria-pressed="false">${visibilityIcon}</button></div><p id="hangman-word-error" class="hangman-word-error" role="status" aria-live="polite" hidden></p><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}<button type="button" data-hangman-key="backspace" aria-label="${t('hangman.backspace')}">⌫</button></div></div><button class="hangman-confirm" type="submit" disabled>${t('hangman.confirm')}</button></form></section>`;
 }
 
-export function renderHangmanGame(game) {
+function renderResult(game) {
+  const errorLimit = hangmanErrorLimit(game);
+  const faces = [1, 0].map((index) => ({
+    index,
+    resultKey: game.winner === index ? 'win' : 'loss',
+    scores: [
+      { label: t('hangman.result.word'), value: escapeHtml(game.word) },
+      {
+        label: t('hangman.result.errors'),
+        value: `${formatNumber(game.errors)}/${formatNumber(errorLimit)}`,
+      },
+    ],
+    actions: [
+      { action: 'view-final-board', label: t('game.viewFinalBoard') },
+      { action: 'hangman-rematch', label: t('game.rematch') },
+      { action: 'hangman-menu', label: t('common.menu') },
+    ],
+    dataAttribute: ' data-hangman-result',
+  }));
+  return renderResultDialog(faces);
+}
+
+export function renderHangmanGame(game, gameOver = false) {
   const guesser = escapeHtml(displayPlayerName(game.players[game.guesser]));
+  const orientation = game.guesser === 1 ? ' top' : ' bottom';
+  const errorLimit = hangmanErrorLimit(game);
   const chars = [...game.word]
     .map((character) => {
-      const shown = game.guessed.includes(normalizeLetter(character));
-      return `<span class="hangman-letter" aria-label="${shown ? escapeHtml(character) : t('hangman.hiddenLetter')}">${shown ? escapeHtml(character) : '_'}</span>`;
+      const shown = game.done || game.guessed.includes(normalizeLetter(character));
+      return `<span class="hangman-letter" aria-label="${shown ? escapeHtml(character) : t('hangman.hiddenLetter')}">${shown ? escapeHtml(character) : ''}</span>`;
     })
     .join('');
   const keys = alphabet
@@ -37,22 +62,34 @@ export function renderHangmanGame(game) {
       return `<button type="button" data-hangman-letter="${letter}" ${disabled ? 'disabled' : ''} aria-label="${t('hangman.guessLetter', { letter })}">${letter}</button>`;
     })
     .join('');
-  const parts = [
-    '<path d="M24 94h76M42 94V12h48v12"/>',
-    '<circle cx="90" cy="38" r="12"/>',
-    '<path d="M90 50v23"/>',
-    '<path d="M90 56 76 68"/>',
-    '<path d="m90 56 14 12"/>',
-    '<path d="m90 73-13 18m13-18 13 18"/>',
-  ]
+  const parts = (
+    errorLimit === 6
+      ? [
+          '<path d="M24 94h76M42 94V12h48v12"/>',
+          '<circle cx="90" cy="38" r="12"/>',
+          '<path d="M90 50v23"/>',
+          '<path d="M90 56 76 68"/>',
+          '<path d="m90 56 14 12"/>',
+          '<path d="m90 73-13 18m13-18 13 18"/>',
+        ]
+      : [
+          '<path d="M24 94h76"/>',
+          '<path d="M42 94V12h48v12"/>',
+          '<circle cx="90" cy="38" r="12"/>',
+          '<path d="M90 50v23"/>',
+          '<path d="M90 56 76 68"/>',
+          '<path d="m90 56 14 12"/>',
+          '<path d="m90 73-13 18"/>',
+          '<path d="m90 73 13 18"/>',
+        ]
+  )
     .slice(0, game.errors)
     .join('');
-  return `<section class="static-page hangman-game"><h2>${t('hangman.guesserTurn', { player: guesser })}</h2><svg class="hangman-drawing" viewBox="0 0 120 108" role="img" aria-label="${t('hangman.errors', { count: game.errors, remaining: maxErrors - game.errors })}"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${parts}</g></svg><p class="hangman-word" aria-label="${t('hangman.wordProgress')}">${chars}</p><p aria-live="polite">${t('hangman.errors', { count: game.errors, remaining: maxErrors - game.errors })}</p><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}</div></section>`;
-}
-
-export function renderHangmanResult(game) {
-  const winner = escapeHtml(displayPlayerName(game.players[game.winner]));
-  return `<section class="static-page hangman-result"><h2>${t('hangman.winner', { player: winner })}</h2><p>${t('hangman.answer', { word: escapeHtml(game.word) })}</p><button data-action="hangman-rematch">${t('game.rematch')}</button><button data-action="hangman-menu">${t('common.back')}</button></section>`;
+  const remaining = Math.max(0, errorLimit - game.errors);
+  const resultControl = gameOver
+    ? `<button class="result-summary" data-action="show-result" data-i="${game.guesser}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
+    : '';
+  return `<section class="static-page hangman-game"><div class="hangman-play-surface${orientation}${gameOver ? ' game-over' : ''}"><header class="hangman-turn-header${gameOver ? ' has-result' : ''}"><h2>${t('hangman.guesserTurn', { player: guesser })}</h2>${resultControl}</header><svg class="hangman-drawing" viewBox="0 0 120 108" role="img" aria-label="${t('hangman.errors', { count: game.errors, remaining })}"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${parts}</g></svg><p class="hangman-word" aria-label="${t('hangman.wordProgress')}">${chars}</p><p aria-live="polite">${t('hangman.errors', { count: game.errors, remaining })}</p><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}</div></div>${gameOver ? renderResult(game) : ''}</section>`;
 }
 
 export function renderHangmanPlayers(store) {
