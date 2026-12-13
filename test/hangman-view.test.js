@@ -27,6 +27,20 @@ test('renders a complete word-entry title for automatic players', () => {
 
   assert.match(html, /Player 1, enter a secret word/);
   assert.doesNotMatch(html, /<h2>,/);
+  assert.match(html, /class="static-page hangman-entry bottom"/);
+  assert.match(html, /class="hangman-confirm" type="submit" disabled/);
+  assert.match(html, /data-hangman-reveal/);
+  assert.match(html, /aria-label="Press and hold to show word"/);
+  assert.match(html, /class="hangman-reveal-icon"/);
+  assert.doesNotMatch(html, /cover the screen/i);
+});
+
+test('orients a rematch word entry toward player two', () => {
+  setLocale('en');
+  const html = renderHangmanWordEntry({ name: '', autoPlayer: 2 }, 1);
+
+  assert.match(html, /Player 2, enter a secret word/);
+  assert.match(html, /class="static-page hangman-entry top"/);
 });
 
 test('renders Hangman scores without exposing secret words', () => {

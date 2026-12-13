@@ -614,7 +614,12 @@ function renderRoute() {
       show(renderPlayerSetup(hangmanDraft, 1));
       break;
     case 'hangman-enter':
-      show(renderHangmanWordEntry(hangmanStore.last[hangmanStore.proposer ?? 0]));
+      show(
+        renderHangmanWordEntry(
+          hangmanStore.last[hangmanStore.proposer ?? 0],
+          hangmanStore.proposer ?? 0,
+        ),
+      );
       break;
     case 'hangman-game':
       hangmanGame = hydrateHangmanGame(hangmanStore.active);
@@ -1207,7 +1212,21 @@ function exportData() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function setHangmanWordRevealed(revealed) {
+  const input = document.querySelector('#hangman-word');
+  const control = document.querySelector('[data-hangman-reveal]');
+  if (!input || !control) return;
+  input.type = revealed ? 'text' : 'password';
+  control.setAttribute('aria-pressed', String(revealed));
+}
+
 app.addEventListener('pointerdown', (event) => {
+  const revealControl = event.target.closest('[data-hangman-reveal]');
+  if (revealControl && event.button === 0) {
+    setHangmanWordRevealed(true);
+    revealControl.setPointerCapture?.(event.pointerId);
+    return;
+  }
   const canvas = event.target.closest('.sprouts-canvas');
   if (
     !canvas ||
@@ -1264,6 +1283,9 @@ app.addEventListener('pointermove', (event) => {
 });
 
 app.addEventListener('pointerup', (event) => {
+  if (document.querySelector('[data-hangman-reveal][aria-pressed="true"]')) {
+    setHangmanWordRevealed(false);
+  }
   if (!sproutsDrawing || sproutsDrawing.pointerId !== event.pointerId) return;
   const drawing = sproutsDrawing;
   sproutsDrawing = null;
@@ -1288,6 +1310,7 @@ app.addEventListener('pointerup', (event) => {
 });
 
 app.addEventListener('pointercancel', () => {
+  setHangmanWordRevealed(false);
   sproutsDrawing = null;
   setSproutsSnapTarget();
   document.querySelector('[data-sprouts-preview]')?.setAttribute('d', '');
@@ -1297,8 +1320,23 @@ app.addEventListener('contextmenu', (event) => {
   if (event.target.closest('.sprouts-canvas')) event.preventDefault();
 });
 
+function updateHangmanWordEntry(feedbackKey = '') {
+  const input = document.querySelector('#hangman-word');
+  const submit = document.querySelector('.hangman-confirm');
+  const feedback = document.querySelector('#hangman-word-error');
+  if (!input || !submit || !feedback) return;
+  const length = [...input.value].length;
+  const valid = length >= 3 && length <= 12;
+  submit.disabled = !valid;
+  input.setAttribute('aria-invalid', String(Boolean(feedbackKey)));
+  feedback.hidden = !feedbackKey;
+  feedback.textContent = feedbackKey ? t(feedbackKey) : '';
+}
+
 app.addEventListener('input', (event) => {
-  if (event.target.id === 'hangman-word') event.target.setCustomValidity('');
+  if (event.target.id === 'hangman-word') {
+    updateHangmanWordEntry(event.target.value.length < 3 ? 'hangman.tooShort' : '');
+  }
   if (event.target.id !== 'name') return;
   const context = setupContext();
   context.draft[context.index].name = event.target.value;
@@ -1318,8 +1356,7 @@ app.addEventListener('submit', (event) => {
     save();
     navigate('/games/hangman/play');
   } catch {
-    document.querySelector('#hangman-word')?.setCustomValidity(t('hangman.invalidWord'));
-    document.querySelector('#hangman-word')?.reportValidity();
+    updateHangmanWordEntry('hangman.invalidWord');
   }
 });
 
@@ -1347,6 +1384,11 @@ app.addEventListener('change', (event) => {
 });
 
 app.addEventListener('keydown', (event) => {
+  if (event.target.dataset.hangmanReveal !== undefined && ['Enter', ' '].includes(event.key)) {
+    event.preventDefault();
+    if (!event.repeat) setHangmanWordRevealed(true);
+    return;
+  }
   if (event.key === 'Escape' && replayState && !document.querySelector('dialog[open]')) {
     event.preventDefault();
     returnToReplayResults();
@@ -1377,6 +1419,23 @@ app.addEventListener('keydown', (event) => {
   }
 });
 
+app.addEventListener('keyup', (event) => {
+  if (event.target.dataset.hangmanReveal === undefined || !['Enter', ' '].includes(event.key)) {
+    return;
+  }
+  event.preventDefault();
+  setHangmanWordRevealed(false);
+});
+
+app.addEventListener('focusout', (event) => {
+  if (event.target.dataset.hangmanReveal !== undefined) setHangmanWordRevealed(false);
+});
+
+window.addEventListener('blur', () => setHangmanWordRevealed(false));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) setHangmanWordRevealed(false);
+});
+
 app.addEventListener('click', (event) => {
   if (event.target.matches('dialog.game-options')) {
     const dialog = event.target;
@@ -1395,9 +1454,15 @@ app.addEventListener('click', (event) => {
   if (data.hangmanKey) {
     const input = document.querySelector('#hangman-word');
     if (!input) return;
-    if (data.hangmanKey === 'backspace') input.value = input.value.slice(0, -1);
-    else if (input.value.length < 12) input.value += data.hangmanKey;
-    input.setCustomValidity('');
+    if (data.hangmanKey === 'backspace') {
+      input.value = input.value.slice(0, -1);
+      updateHangmanWordEntry(input.value.length < 3 ? 'hangman.tooShort' : '');
+    } else if (input.value.length < 12) {
+      input.value += data.hangmanKey;
+      updateHangmanWordEntry(input.value.length < 3 ? 'hangman.tooShort' : '');
+    } else {
+      updateHangmanWordEntry('hangman.tooLong');
+    }
     return;
   }
 

@@ -14,11 +14,13 @@ export function renderHangmanRules() {
   return `<section class="static-page"><h2>${t('hangman.rules.title')}</h2><p>${t('hangman.rules.body')}</p><button data-action="hangman-menu">${t('common.back')}</button></section>`;
 }
 
-export function renderHangmanWordEntry(proposer) {
+export function renderHangmanWordEntry(proposer, proposerIndex = 0) {
   const keys = alphabet
     .map((letter) => `<button type="button" data-hangman-key="${letter}">${letter}</button>`)
     .join('');
-  return `<section class="static-page hangman-entry"><h2>${t('hangman.enterTitle', { player: escapeHtml(displayPlayerName(proposer)) })}</h2><p>${t('hangman.coverHint')}</p><form data-form="hangman-word"><label for="hangman-word">${t('hangman.wordLabel')}</label><input id="hangman-word" name="word" type="password" maxlength="12" autocomplete="off" readonly required><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}<button type="button" data-hangman-key="backspace" aria-label="${t('hangman.backspace')}">⌫</button></div><button type="submit">${t('hangman.confirm')}</button></form></section>`;
+  const visibilityIcon = `<svg class="hangman-reveal-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.75"/><path class="hangman-reveal-slash" d="m4 4 16 16"/></svg>`;
+  const orientation = proposerIndex === 1 ? ' top' : ' bottom';
+  return `<section class="static-page hangman-entry${orientation}"><h2>${t('hangman.enterTitle', { player: escapeHtml(displayPlayerName(proposer)) })}</h2><form data-form="hangman-word" novalidate><div class="hangman-entry-content"><label for="hangman-word">${t('hangman.wordLabel')}</label><div class="hangman-secret-field"><input id="hangman-word" name="word" type="password" maxlength="12" autocomplete="off" aria-describedby="hangman-word-error" readonly required><button class="hangman-reveal" type="button" data-hangman-reveal aria-label="${t('hangman.revealHold')}" aria-controls="hangman-word" aria-pressed="false">${visibilityIcon}</button></div><p id="hangman-word-error" class="hangman-word-error" role="status" aria-live="polite" hidden></p><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}<button type="button" data-hangman-key="backspace" aria-label="${t('hangman.backspace')}">⌫</button></div></div><button class="hangman-confirm" type="submit" disabled>${t('hangman.confirm')}</button></form></section>`;
 }
 
 export function renderHangmanGame(game) {

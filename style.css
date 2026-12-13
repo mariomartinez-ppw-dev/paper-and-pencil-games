@@ -1915,26 +1915,90 @@ small,
   }
 }
 .hangman-entry form {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 0.8rem;
   min-width: 0;
   width: min(100%, 30rem);
-  margin: 1rem auto;
+  margin: 0 auto;
 }
-.hangman-entry > h2,
-.hangman-entry > p {
+.hangman-entry > h2 {
   align-self: center;
   width: min(100%, 30rem);
   text-align: center;
 }
+.hangman-entry.top {
+  transform: rotate(180deg);
+}
+.hangman-entry-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-block: auto;
+}
+.hangman-secret-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: stretch;
+}
 .hangman-entry input {
   min-width: 0;
   width: 100%;
+  border-style: solid;
+  border-width: 6px;
+  border-image: var(--button-border) 10 10 10 10 stretch stretch;
+  border-radius: 4px;
+  background: var(--card);
+  background-clip: padding-box;
   font: inherit;
   font-size: 1.4rem;
   letter-spacing: 0.2em;
   padding: 0.7rem;
   text-transform: uppercase;
+}
+.hangman-reveal {
+  display: grid;
+  width: 3.5rem;
+  min-width: 48px;
+  padding: 0.55rem;
+  place-items: center;
+}
+.hangman-reveal-icon {
+  width: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hangman-reveal-slash {
+  opacity: 0;
+}
+.hangman-reveal[aria-pressed='true'] .hangman-reveal-slash {
+  opacity: 1;
+}
+.hangman-word-error {
+  min-height: 1.4em;
+  margin: 0;
+  color: #a52c38;
+  font-size: 0.82rem;
+  font-weight: bold;
+}
+.hangman-word-error[hidden] {
+  display: none;
+}
+:root[data-theme='dark'] .hangman-word-error {
+  color: #ff9da7;
+}
+.hangman-confirm {
+  flex-shrink: 0;
+  margin-top: auto;
+}
+.hangman-confirm:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 .hangman-word {
   display: flex;
