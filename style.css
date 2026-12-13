@@ -2061,6 +2061,37 @@ small,
   width: 100%;
   max-height: min(9rem, 22dvh);
 }
+.hangman-loss-head,
+.hangman-loss-face {
+  transform: translateY(3px);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hangman-head-drop 180ms 380ms ease-in-out backwards;
+}
+.hangman-loss-eyes {
+  opacity: 1;
+  animation: hangman-face-appear 110ms ease-out backwards;
+}
+.hangman-loss-mouth {
+  opacity: 1;
+  animation: hangman-face-appear 120ms 180ms ease-out backwards;
+}
+.hangman-play-surface.game-over .hangman-loss-head,
+.hangman-play-surface.game-over .hangman-loss-face,
+.hangman-play-surface.game-over .hangman-loss-eyes,
+.hangman-play-surface.game-over .hangman-loss-mouth {
+  animation: none;
+}
+@keyframes hangman-face-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hangman-head-drop {
+  from {
+    transform: translateY(0);
+  }
+}
 .hangman-word {
   display: flex;
   flex-wrap: wrap;

@@ -79,12 +79,32 @@ test('reveals a completed word and renders mirrored result actions over the fina
   assert.equal(html.match(/data-action="view-final-board"/g)?.length, 2);
   assert.equal(html.match(/data-action="hangman-rematch"/g)?.length, 2);
   assert.match(html, /Mistakes[\s\S]*8\/8/);
+  assert.match(html, /class="hangman-loss-head"/);
+  assert.match(html, /class="hangman-loss-eyes"/);
+  assert.match(html, /class="hangman-loss-mouth"/);
+  assert.ok(html.indexOf('hangman-loss-eyes') < html.indexOf('hangman-loss-mouth'));
   assert.match(
     html,
     /class="hangman-turn-header has-result"[\s\S]*Show result[\s\S]*class="hangman-drawing"/,
   );
   assert.match(html, /Rematch/);
   assert.doesNotMatch(html, /Another round/);
+});
+
+test('does not render the loss expression after guessing the word', () => {
+  setLocale('en');
+  const game = new HangmanGame(
+    'SOL',
+    [
+      { name: 'One', autoPlayer: 1 },
+      { name: 'Two', autoPlayer: 2 },
+    ],
+    0,
+  );
+  for (const letter of 'SOL') game.guess(letter);
+
+  const html = renderHangmanGame(game, true);
+  assert.doesNotMatch(html, /hangman-loss-(?:head|face|eyes|mouth)/);
 });
 
 test('renders a legacy completed loss against its original six-error limit', () => {
