@@ -2000,6 +2000,13 @@ small,
   cursor: not-allowed;
   opacity: 0.45;
 }
+#app:has(.hangman-game) {
+  height: 100dvh;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .hangman-play-surface {
   display: flex;
   flex: 1;
@@ -2008,12 +2015,35 @@ small,
   width: 100%;
 }
 .hangman-play-surface.top {
+  transform: none;
+}
+.hangman-play-surface.top > * {
   transform: rotate(180deg);
+}
+.hangman-play-surface.top .hangman-turn-header {
+  order: 5;
+}
+.hangman-play-surface.top .hangman-drawing {
+  order: 4;
+}
+.hangman-play-surface.top .hangman-word {
+  order: 3;
+}
+.hangman-play-surface.top .hangman-status {
+  order: 2;
+}
+.hangman-play-surface.top .hangman-keyboard {
+  order: 1;
 }
 .hangman-turn-header {
   display: grid;
   justify-items: center;
   text-align: center;
+}
+.hangman-turn-header h2 {
+  margin-bottom: clamp(0.35rem, 1.5dvh, 1rem);
+  font-size: clamp(1.5rem, 4.5dvh, 2rem);
+  line-height: 1.15;
 }
 .hangman-turn-header.has-result h2 {
   margin-bottom: 0;
@@ -2024,11 +2054,22 @@ small,
 .hangman-play-surface.game-over .hangman-keyboard {
   margin-block: 0.5rem;
 }
+.hangman-drawing {
+  display: block;
+  flex: 1 1 108px;
+  min-height: 0;
+  width: 100%;
+  max-height: min(9rem, 22dvh);
+}
 .hangman-word {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(0.25rem, 2vw, 0.8rem);
+  gap: clamp(0.2rem, 1dvh, 0.45rem) clamp(0.25rem, 2vw, 0.8rem);
+  max-width: 100%;
+  margin-bottom: clamp(0.35rem, 1.5dvh, 1rem);
   font-size: clamp(1.5rem, 7vw, 3rem);
+  line-height: 1.15;
   letter-spacing: 0.08em;
   overflow-wrap: anywhere;
 }
@@ -2037,14 +2078,19 @@ small,
   border-bottom: 0.12em solid currentColor;
   text-align: center;
 }
+.hangman-status {
+  margin-bottom: clamp(0.35rem, 1.5dvh, 1rem);
+  text-align: center;
+}
 .hangman-keyboard {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.4rem;
+  flex-shrink: 0;
+  gap: clamp(0.25rem, 1dvh, 0.4rem);
   min-width: 0;
   width: 100%;
   max-width: 30rem;
-  margin: 1rem auto;
+  margin: 0 auto;
 }
 .hangman-keyboard button {
   min-width: 0;
@@ -2071,5 +2117,15 @@ small,
 @media (max-width: 299px) {
   .hangman-keyboard {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-height: 700px) {
+  .hangman-keyboard {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .hangman-keyboard {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
   }
 }

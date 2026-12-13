@@ -34,6 +34,7 @@ test('renders a complete word-entry title for automatic players', () => {
   assert.match(html, /data-hangman-reveal/);
   assert.match(html, /aria-label="Press and hold to show word"/);
   assert.match(html, /class="hangman-reveal-icon"/);
+  assert.doesNotMatch(html, /hangman-word-count|0\/12 letters/);
   assert.doesNotMatch(html, /cover the screen/i);
 });
 
@@ -58,6 +59,7 @@ test('orients play toward the guesser and renders clean hidden letter slots', ()
   assert.match(bottomHtml, /class="hangman-play-surface bottom"/);
   assert.doesNotMatch(topHtml, />_<\/span>/);
   assert.equal(topHtml.match(/aria-label="Hidden letter"><\/span>/g)?.length, 3);
+  assert.match(topHtml, /class="hangman-status"[^>]*>3 letters · Mistakes: 0 · Remaining: 8/);
   assert.match(topHtml, /Mistakes: 0 · Remaining: 8/);
 });
 
