@@ -1,11 +1,13 @@
-import { t, displayPlayerName } from '../../i18n.js';
+import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
+import { renderPaperDetails } from '../../screens/menu.js';
+import { hangmanPlayerStats, rankedHangmanPlayers } from '../../state/app-store.js';
 import { escapeHtml } from '../../utils.js';
 import { maxErrors, normalizeLetter } from './Game.js';
 
 const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
 
 export function renderHangmanMenu(active) {
-  return `<section class="static-page hangman-menu"><h1>${t('hangman.title')}</h1><p>${t('hangman.tagline')}</p><button data-action="hangman-new">${t('hangman.play')}</button>${active ? `<button data-action="hangman-resume">${t('menu.resume')}</button>` : ''}<button data-action="hangman-rules">${t('hangman.rules.title')}</button><button data-action="catalog">${t('common.back')}</button></section>`;
+  return `<div class="center menu-page hangman-menu">${renderPaperDetails()}<h1>${t('hangman.title')}</h1><p class="game-alias">${t('catalog.hangman.subtitle')}</p><p class="note">${t('hangman.tagline')}</p><div class="menu">${active ? `<button data-action="hangman-resume">${t('menu.resume')}</button>` : ''}<button data-action="hangman-new">${t('menu.new')}</button><button data-action="hangman-players">${t('menu.players')}</button><button data-action="hangman-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
 }
 
 export function renderHangmanRules() {
@@ -49,4 +51,34 @@ export function renderHangmanGame(game) {
 export function renderHangmanResult(game) {
   const winner = escapeHtml(displayPlayerName(game.players[game.winner]));
   return `<section class="static-page hangman-result"><h2>${t('hangman.winner', { player: winner })}</h2><p>${t('hangman.answer', { word: escapeHtml(game.word) })}</p><button data-action="hangman-rematch">${t('game.rematch')}</button><button data-action="hangman-menu">${t('common.back')}</button></section>`;
+}
+
+export function renderHangmanPlayers(store) {
+  const ranked = rankedHangmanPlayers(store, getLocale());
+  const content = ranked.length
+    ? ranked
+        .map(
+          ({ player, stats }) =>
+            `<button data-hangman-player="${escapeHtml(player.id)}">${escapeHtml(displayPlayerName(player))}<br><small>${plural('players.wins', stats.wins)} · ${plural('players.games', stats.rows.length)}</small></button>`,
+        )
+        .join('')
+    : `<p>${t('players.empty')}</p>`;
+  return `<h2>${t('players.title')}</h2><div class="history">${content}</div><button data-action="hangman-menu">${t('common.back')}</button>`;
+}
+
+export function renderHangmanPlayerDetails(store, id) {
+  const player = store.players.find((candidate) => candidate.id === id);
+  if (!player) return null;
+  const stats = hangmanPlayerStats(store, id);
+  const rows = stats.rows
+    .slice()
+    .reverse()
+    .map((entry) => {
+      const opponent = entry.players.find((candidate) => candidate.id !== id);
+      const result = entry.winnerId === id ? 'win' : 'loss';
+      return `<article>${escapeHtml(displayPlayerName(opponent))} · ${t(`players.result.${result}`)}<br><small>${formatDate(entry.date)} · ${t('hangman.history.round', { length: formatNumber(entry.wordLength), errors: formatNumber(entry.errors) })}</small></article>`;
+    })
+    .join('');
+  const rate = stats.rows.length ? Math.round((stats.wins / stats.rows.length) * 100) : 0;
+  return `<h2>${escapeHtml(displayPlayerName(player))}</h2><p>${plural('players.wins', stats.wins)} · ${plural('players.losses', stats.losses)}<br>${t('players.winRate', { value: formatNumber(rate) })}</p><div class="history">${rows}</div><button data-action="hangman-players">${t('common.back')}</button>`;
 }

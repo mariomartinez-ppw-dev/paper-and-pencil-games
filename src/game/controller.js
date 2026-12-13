@@ -18,3 +18,15 @@ export function completeGameStore(gameStore, game, historyEntry) {
   gameStore.completed = game;
   gameStore.active = null;
 }
+
+export function ensureRegisteredGamePlayers(game, registeredPlayers, registerPlayer) {
+  const players = game.players.map((player) => ({ ...player }));
+  for (let index = 0; index < players.length; index += 1) {
+    const player = players[index];
+    const registered =
+      player.id && registeredPlayers.some((candidate) => candidate.id === player.id);
+    if (!registered) players[index] = registerPlayer(player, index, players);
+  }
+  game.players = players;
+  return players;
+}

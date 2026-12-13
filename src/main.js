@@ -43,16 +43,23 @@ import HangmanGame, { hydrateHangmanGame } from './games/hangman/Game.js';
 import {
   renderHangmanGame,
   renderHangmanMenu,
+  renderHangmanPlayerDetails,
+  renderHangmanPlayers,
   renderHangmanResult,
   renderHangmanRules,
   renderHangmanWordEntry,
 } from './games/hangman/view.js';
 import { gameIds } from './games/registry.js';
-import { completeGameStore, syncPlayerColor } from './game/controller.js';
+import {
+  completeGameStore,
+  ensureRegisteredGamePlayers,
+  syncPlayerColor,
+} from './game/controller.js';
 import { hasReplay, replayFrame, replaySpeeds } from './game/replay.js';
 import { resolveLocale, setLocale, t } from './i18n.js';
 import {
   hexPlayerPath,
+  hangmanPlayerPath,
   navigate,
   playerPath,
   routeFromHash,
@@ -98,6 +105,7 @@ let hexDraft = (hexStore.draft ?? hexStore.last).map((player) => ({ ...player })
 let hexGame = hydrateHexGame(hexStore.active);
 let sproutsDraft = (sproutsStore.draft ?? sproutsStore.last).map((player) => ({ ...player }));
 let sproutsGame = hydrateSproutsGame(sproutsStore.active);
+let hangmanDraft = (hangmanStore.draft ?? hangmanStore.last).map((player) => ({ ...player }));
 let hangmanGame = hydrateHangmanGame(hangmanStore.active ?? hangmanStore.completed);
 let sproutsSelectedSpot = null;
 let sproutsFeedbackKey = null;
@@ -599,6 +607,12 @@ function renderRoute() {
     case 'hangman-menu':
       show(renderHangmanMenu(Boolean(hangmanStore.active)));
       break;
+    case 'hangman-setup-player-1':
+      show(renderPlayerSetup(hangmanDraft, 0, 'hangman-menu'));
+      break;
+    case 'hangman-setup-player-2':
+      show(renderPlayerSetup(hangmanDraft, 1));
+      break;
     case 'hangman-enter':
       show(renderHangmanWordEntry(hangmanStore.last[hangmanStore.proposer ?? 0]));
       break;
@@ -612,6 +626,15 @@ function renderRoute() {
       if (!hangmanGame) redirect('/games/hangman');
       else show(renderHangmanResult(hangmanGame));
       break;
+    case 'hangman-players':
+      show(renderHangmanPlayers(store));
+      break;
+    case 'hangman-player-details': {
+      const html = renderHangmanPlayerDetails(store, route.playerId);
+      if (!html) redirect('/games/hangman/players');
+      else show(html);
+      break;
+    }
     case 'hangman-rules':
       show(renderHangmanRules());
       break;
@@ -641,6 +664,10 @@ function isSproutsSetup(route = routeFromHash(location.hash)) {
   return route.name.startsWith('sprouts-setup-player-');
 }
 
+function isHangmanSetup(route = routeFromHash(location.hash)) {
+  return route.name.startsWith('hangman-setup-player-');
+}
+
 function setupContext(route = routeFromHash(location.hash)) {
   if (isTicTacToeSetup(route)) {
     return {
@@ -661,6 +688,13 @@ function setupContext(route = routeFromHash(location.hash)) {
       draft: sproutsDraft,
       gameStore: sproutsStore,
       index: route.name === 'sprouts-setup-player-2' ? 1 : 0,
+    };
+  }
+  if (isHangmanSetup(route)) {
+    return {
+      draft: hangmanDraft,
+      gameStore: hangmanStore,
+      index: route.name === 'hangman-setup-player-2' ? 1 : 0,
     };
   }
   return { draft, gameStore: dotsStore, index: route.name === 'setup-player-2' ? 1 : 0 };
@@ -912,6 +946,25 @@ function startSproutsGame(spotCount) {
   sproutsStore.active = sproutsGame;
   save();
   navigate('/games/sprouts/play');
+}
+
+function prepareHangmanRound() {
+  hangmanDraft[0] = registerPlayer(hangmanDraft[0], 0, hangmanDraft);
+  hangmanDraft[1] = registerPlayer(hangmanDraft[1], 1, hangmanDraft);
+  hangmanStore.last = hangmanDraft.map((player) => ({ ...player }));
+  delete hangmanStore.draft;
+  delete hangmanStore.active;
+  delete hangmanStore.completed;
+  hangmanGame = null;
+  save();
+  navigate('/games/hangman/enter');
+}
+
+function registerHangmanGamePlayers(currentGame) {
+  const players = ensureRegisteredGamePlayers(currentGame, store.players, registerPlayer);
+  hangmanStore.last = players.map((player) => ({ ...player }));
+  hangmanDraft = players.map((player) => ({ ...player }));
+  return players;
 }
 
 function move(edge) {
@@ -1334,7 +1387,7 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-sprouts-player],[data-hangman-letter],[data-hangman-key]',
+    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-sprouts-player],[data-hangman-player],[data-hangman-letter],[data-hangman-key]',
   );
   if (!element) return;
   const data = element.dataset;
@@ -1353,8 +1406,16 @@ app.addEventListener('click', (event) => {
     const outcome = hangmanGame.guess(data.hangmanLetter);
     if (!outcome) return;
     if (outcome.done) {
-      hangmanStore.completed = hangmanGame;
-      delete hangmanStore.active;
+      registerHangmanGamePlayers(hangmanGame);
+      completeGameStore(hangmanStore, hangmanGame, {
+        date: new Date().toISOString(),
+        players: hangmanGame.players.map((player) => ({ ...player })),
+        winnerId: hangmanGame.players[hangmanGame.winner].id,
+        proposerId: hangmanGame.players[hangmanGame.proposer].id,
+        errors: hangmanGame.errors,
+        wordLength: [...hangmanGame.word].length,
+      });
+      hangmanStore.proposer = 1 - hangmanGame.proposer;
       save();
       navigate('/games/hangman/game-over');
     } else {
@@ -1383,6 +1444,7 @@ app.addEventListener('click', (event) => {
   if (data.tttPlayer) return navigate(ticTacToePlayerPath(data.tttPlayer));
   if (data.hexPlayer) return navigate(hexPlayerPath(data.hexPlayer));
   if (data.sproutsPlayer) return navigate(sproutsPlayerPath(data.sproutsPlayer));
+  if (data.hangmanPlayer) return navigate(hangmanPlayerPath(data.hangmanPlayer));
   if (data.gameColor) return changePlayerColor(+data.i, data.gameColor);
   if (data.tttGameColor) return changeTicTacToePlayerColor(+data.i, data.tttGameColor);
   if (data.hexGameColor) return changeHexPlayerColor(+data.i, data.hexGameColor);
@@ -1437,6 +1499,9 @@ app.addEventListener('click', (event) => {
         navigate(index ? '/games/hex/setup/board' : '/games/hex/setup/player-2');
       } else if (isSproutsSetup()) {
         navigate(index ? '/games/sprouts/setup/spots' : '/games/sprouts/setup/player-2');
+      } else if (isHangmanSetup()) {
+        if (index) prepareHangmanRound();
+        else navigate('/games/hangman/setup/player-2');
       } else {
         navigate(
           index ? '/games/dots-and-boxes/setup/board' : '/games/dots-and-boxes/setup/player-2',
@@ -1452,7 +1517,9 @@ app.addEventListener('click', (event) => {
             ? '/games/hex/setup/player-1'
             : isSproutsSetup()
               ? '/games/sprouts/setup/player-1'
-              : '/games/dots-and-boxes/setup/player-1',
+              : isHangmanSetup()
+                ? '/games/hangman/setup/player-1'
+                : '/games/dots-and-boxes/setup/player-1',
       );
       break;
     case 'backsize':
@@ -1652,22 +1719,27 @@ app.addEventListener('click', (event) => {
     case 'hangman-new':
       if (hangmanStore.active && !confirm(t('game.replaceUnfinished'))) return;
       hangmanStore.proposer ??= 0;
-      delete hangmanStore.active;
-      delete hangmanStore.completed;
-      hangmanGame = null;
-      save();
-      navigate('/games/hangman/enter');
+      hangmanDraft = hangmanStore.last.map((player) => ({ ...player }));
+      saveDraft(hangmanDraft, hangmanStore);
+      if (store.settings.skipPlayerSetup) prepareHangmanRound();
+      else navigate('/games/hangman/setup/player-1');
       break;
     case 'hangman-resume':
       hangmanGame = hydrateHangmanGame(hangmanStore.active);
       navigate(hangmanGame?.word ? '/games/hangman/play' : '/games/hangman/enter');
       break;
     case 'hangman-rematch':
-      hangmanStore.proposer = 1 - (hangmanGame?.proposer ?? 0);
+      if (hangmanGame) registerHangmanGamePlayers(hangmanGame);
+      if (hangmanStore.proposer === (hangmanGame?.proposer ?? 0)) {
+        hangmanStore.proposer = 1 - hangmanStore.proposer;
+      }
       delete hangmanStore.completed;
       hangmanGame = null;
       save();
       navigate('/games/hangman/enter');
+      break;
+    case 'hangman-players':
+      navigate('/games/hangman/players');
       break;
     case 'hangman-menu':
       navigate('/games/hangman');

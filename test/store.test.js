@@ -3,7 +3,9 @@ import test from 'node:test';
 
 import {
   legacyStorageKey,
+  hangmanPlayerStats,
   loadStore,
+  rankedHangmanPlayers,
   rankedPlayers,
   rankedTicTacToePlayers,
   rankedHexPlayers,
@@ -48,6 +50,57 @@ test('starts a clean store with red and blue setup colors', () => {
   assert.equal(store.games.sprouts.last[0].color, '#FF004D');
   assert.equal(store.games.sprouts.last[1].color, '#29ADFF');
   assert.deepEqual(store.games.sprouts.history, []);
+  assert.equal(store.games.hangman.last[0].autoPlayer, 1);
+  assert.equal(store.games.hangman.last[1].autoPlayer, 2);
+  assert.deepEqual(store.games.hangman.history, []);
+});
+
+test('keeps Hangman statistics separate and ranks participating players', () => {
+  const players = [
+    { id: 'one', name: 'One' },
+    { id: 'two', name: 'Two' },
+    { id: 'three', name: 'Three' },
+  ];
+  const history = [
+    { players: players.slice(0, 2), winnerId: 'two', wordLength: 4, errors: 1 },
+    { players: players.slice(0, 2), winnerId: 'two', wordLength: 5, errors: 2 },
+    { players: players.slice(0, 2), winnerId: 'one', wordLength: 3, errors: 0 },
+  ];
+  const store = { players, games: { hangman: { history } } };
+
+  assert.deepEqual(hangmanPlayerStats(store, 'one'), { rows: history, wins: 1, losses: 2 });
+  assert.deepEqual(
+    rankedHangmanPlayers(store).map(({ player }) => player.id),
+    ['two', 'one'],
+  );
+  assert.equal(
+    history.some((entry) => Object.hasOwn(entry, 'word')),
+    false,
+  );
+});
+
+test('normalizes legacy unnamed Hangman players and missing history', () => {
+  const storage = {
+    getItem(key) {
+      return key === storageKey
+        ? JSON.stringify({
+            games: {
+              hangman: {
+                last: [
+                  { name: '', color: '#FF004D' },
+                  { name: '', color: '#29ADFF' },
+                ],
+              },
+            },
+          })
+        : null;
+    },
+  };
+
+  const store = loadStore(storage);
+  assert.deepEqual(store.games.hangman.history, []);
+  assert.equal(store.games.hangman.last[0].autoPlayer, 1);
+  assert.equal(store.games.hangman.last[1].autoPlayer, 2);
 });
 
 test('keeps Sprouts statistics separate and ranks participating players', () => {

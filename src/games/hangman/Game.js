@@ -51,6 +51,9 @@ export { maxErrors };
 export function hydrateHangmanGame(value) {
   if (!value || typeof value.word !== 'string' || !Array.isArray(value.players)) return null;
   const game = Object.assign(Object.create(HangmanGame.prototype), value);
+  game.players = value.players.map((player, index) =>
+    player.name || player.autoPlayer ? player : { ...player, autoPlayer: index + 1 },
+  );
   game.guessed = Array.isArray(value.guessed) ? value.guessed : [];
   return game;
 }

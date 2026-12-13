@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   hexPlayerPath,
+  hangmanPlayerPath,
   playerPath,
   routeFromHash,
   sproutsPlayerPath,
@@ -53,6 +54,21 @@ test('recognizes static application routes', () => {
   assert.deepEqual(routeFromHash('#/games/hangman/play'), {
     name: 'hangman-game',
     path: '/games/hangman/play',
+  });
+  assert.deepEqual(routeFromHash('#/games/hangman/setup/player-2'), {
+    name: 'hangman-setup-player-2',
+    path: '/games/hangman/setup/player-2',
+  });
+});
+
+test('round-trips Hangman player identifiers', () => {
+  const id = 'hangman/player';
+  const path = hangmanPlayerPath(id);
+  assert.equal(path, '/games/hangman/players/hangman%2Fplayer');
+  assert.deepEqual(routeFromHash(`#${path}`), {
+    name: 'hangman-player-details',
+    path,
+    playerId: id,
   });
 });
 

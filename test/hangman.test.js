@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import HangmanGame, { hydrateHangmanGame } from '../src/games/hangman/Game.js';
+import { completeGameStore, ensureRegisteredGamePlayers } from '../src/game/controller.js';
+import { hangmanPlayerStats } from '../src/state/app-store.js';
 
 const players = [{ name: 'Uno' }, { name: 'Dos' }];
 
@@ -51,4 +53,49 @@ test('validates word length and restores saved games', () => {
   const game = new HangmanGame('CASA', players);
   game.guess('C');
   assert.deepEqual(hydrateHangmanGame(JSON.parse(JSON.stringify(game))).guessed, ['C']);
+});
+
+test('restores legacy unnamed players with visible automatic names', () => {
+  const game = new HangmanGame('CASA', [{ name: '' }, { name: '' }]);
+  const restored = hydrateHangmanGame(JSON.parse(JSON.stringify(game)));
+
+  assert.equal(restored.players[0].autoPlayer, 1);
+  assert.equal(restored.players[1].autoPlayer, 2);
+});
+
+test('registers legacy players before storing a completed round', () => {
+  const game = hydrateHangmanGame({
+    word: 'SOL',
+    players: [
+      { name: '', color: '#FF004D' },
+      { name: '', color: '#29ADFF' },
+    ],
+    proposer: 0,
+    guesser: 1,
+    guessed: ['S', 'O'],
+    errors: 0,
+    done: false,
+    winner: null,
+    turn: 1,
+  });
+  const registeredPlayers = [];
+  ensureRegisteredGamePlayers(game, registeredPlayers, (player, index) => {
+    const registered = { ...player, id: `player-${index + 1}` };
+    registeredPlayers.push(registered);
+    return registered;
+  });
+  game.guess('L');
+
+  const gameStore = { history: [], active: game };
+  completeGameStore(gameStore, game, {
+    players: game.players,
+    winnerId: game.players[game.winner].id,
+  });
+  const store = { players: registeredPlayers, games: { hangman: gameStore } };
+
+  assert.deepEqual(
+    game.players.map((player) => player.id),
+    ['player-1', 'player-2'],
+  );
+  assert.equal(hangmanPlayerStats(store, 'player-2').wins, 1);
 });
