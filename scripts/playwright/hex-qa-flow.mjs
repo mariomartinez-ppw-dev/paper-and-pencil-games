@@ -21,17 +21,45 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     assert(actual === expected, `${label}: expected ${expected}, received ${actual}`);
   }
 
-  async function waitForAnimationCount(selector, minimum) {
-    await page.waitForFunction(
-      ({ selector, minimum }) => {
-        const element = document.querySelector(selector);
-        return element?.getAnimations({ subtree: true }).length >= minimum;
+  async function triggerAndCountAnimations({ trigger, container, animationName, minimum }) {
+    return page.evaluate(
+      ({ trigger, container, animationName, minimum }) => {
+        const button = document.querySelector(trigger);
+        const element = document.querySelector(container);
+        if (!button || !element) {
+          throw new Error(`Unable to observe ${animationName}: trigger or container is missing`);
+        }
+
+        return new Promise((resolvePromise, reject) => {
+          let count = 0;
+          const timeout = setTimeout(() => {
+            element.removeEventListener('animationstart', handleAnimationStart, true);
+            const active = element
+              .getAnimations({ subtree: true })
+              .map((animation) => `${animation.animationName}:${animation.playState}`);
+            reject(
+              new Error(
+                `Expected ${minimum} ${animationName} starts, observed ${count}; ` +
+                  `container classes: ${element.className.baseVal}; active: ${active.join(', ')}`,
+              ),
+            );
+          }, 5000);
+
+          function handleAnimationStart(event) {
+            if (event.animationName !== animationName) return;
+            count += 1;
+            if (count < minimum) return;
+            clearTimeout(timeout);
+            element.removeEventListener('animationstart', handleAnimationStart, true);
+            resolvePromise(count);
+          }
+
+          element.addEventListener('animationstart', handleAnimationStart, true);
+          button.click();
+        });
       },
-      { selector, minimum },
+      { trigger, container, animationName, minimum },
     );
-    return page
-      .locator(selector)
-      .evaluate((element) => element.getAnimations({ subtree: true }).length);
   }
 
   async function readStore() {
@@ -223,7 +251,12 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     );
     await screenshot('completed-result-dialog');
     const openBoardBox = await page.locator('.hex-board').boundingBox();
-    await page.locator('[data-action="view-final-board"][data-i="0"]').click();
+    const traceAnimations = await triggerAndCountAnimations({
+      trigger: '[data-action="view-final-board"][data-i="0"]',
+      container: '.hex-board',
+      animationName: 'hex-winning-fill',
+      minimum: 7,
+    });
     await page.locator('.hex-board.trace-winning').waitFor();
     assert(
       !(await page.locator('#game-result').evaluate((dialog) => dialog.open)),
@@ -244,7 +277,6 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
         .evaluate((board) => board.classList.contains('trace-winning')),
       'final board replays the winning trace',
     );
-    const traceAnimations = await waitForAnimationCount('.hex-board', 7);
     assert(traceAnimations >= 7, 'winning trace animates each path cell');
     const traceDelays = await page
       .locator('.winning-space')
@@ -318,13 +350,17 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     );
     await page.waitForTimeout(160);
     await screenshot('desktop-reopened-result-dialog');
-    await page.locator('[data-action="view-final-board"][data-i="0"]').click();
+    const replayedTraceAnimations = await triggerAndCountAnimations({
+      trigger: '[data-action="view-final-board"][data-i="0"]',
+      container: '.hex-board',
+      animationName: 'hex-winning-fill',
+      minimum: 7,
+    });
     await page.locator('.hex-board.trace-winning').waitFor();
     assert(
       !(await page.locator('#game-result').evaluate((dialog) => dialog.open)),
       'final board is visible after closing reopened results',
     );
-    const replayedTraceAnimations = await waitForAnimationCount('.hex-board', 7);
     assert(
       replayedTraceAnimations >= 7,
       `each final-board request replays the winning trace (${replayedTraceAnimations} animations)`,
