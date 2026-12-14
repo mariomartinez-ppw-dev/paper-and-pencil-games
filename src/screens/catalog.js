@@ -3,12 +3,12 @@ import { t } from '../i18n.js';
 import { renderPaperDetails } from './menu.js';
 
 function renderGameCard(game) {
-  const subtitle = t(game.subtitleKey);
+  const description = t(game.descriptionKey);
   if (game.status === 'coming-soon') {
-    return `<article class="game-card coming-soon" aria-labelledby="game-${game.id}"><span class="game-status">${t('catalog.comingSoon')}</span><h2 id="game-${game.id}">${game.title}</h2><p>${subtitle}</p></article>`;
+    return `<article class="game-card coming-soon" aria-labelledby="game-${game.id}"><span class="game-status">${t('catalog.comingSoon')}</span><h2 id="game-${game.id}">${game.title}</h2><p>${description}</p></article>`;
   }
 
-  return `<button class="game-card" data-action="open-game" data-game="${game.id}"><span class="game-card-title">${game.title}</span><span class="game-card-subtitle">${subtitle}</span></button>`;
+  return `<button class="game-card" data-action="open-game" data-game="${game.id}"><span class="game-card-title">${game.title}</span><span class="game-card-subtitle">${description}</span></button>`;
 }
 
 export function renderCatalog(random = Math.random) {

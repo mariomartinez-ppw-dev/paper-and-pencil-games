@@ -11,6 +11,9 @@
   --paper-highlight: #fffdf3;
   --paper-stain: #997b4e;
   --button-border: url('./src/assets/button-border-dark.svg');
+  --button-border-loose: url('./src/assets/button-border-loose-dark.svg');
+  --button-border-open: url('./src/assets/button-border-open-dark.svg');
+  --button-border-skewed: url('./src/assets/button-border-skewed-dark.svg');
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -25,6 +28,9 @@
   --paper-highlight: #72808d;
   --paper-stain: #817052;
   --button-border: url('./src/assets/button-border-light.svg');
+  --button-border-loose: url('./src/assets/button-border-loose-light.svg');
+  --button-border-open: url('./src/assets/button-border-open-light.svg');
+  --button-border-skewed: url('./src/assets/button-border-skewed-light.svg');
 }
 * {
   box-sizing: border-box;
@@ -252,6 +258,19 @@ small,
   justify-content: center;
   gap: 7px;
   overflow: hidden;
+}
+.game-card:nth-child(2) {
+  border-image-source: var(--button-border-loose);
+}
+.game-card:nth-child(3) {
+  border-image-source: var(--button-border-open);
+}
+.game-card:nth-child(4) {
+  border-image-source: var(--button-border-skewed);
+}
+.game-card:nth-child(5) {
+  border-image-source: var(--button-border-loose);
+  border-image-slice: 11 9 9 12;
 }
 .game-card-title,
 .game-card h2 {
