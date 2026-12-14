@@ -1529,6 +1529,14 @@ small,
 .result-dealing .result-face {
   animation: result-card-deal 0.58s 0.08s cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
+.result-dismissing .result-face {
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: result-card-deal 0.58s cubic-bezier(0.2, 0.8, 0.25, 1) reverse both;
+}
+.game-result.result-dismissing::backdrop {
+  animation: result-backdrop-dismiss 0.58s ease both;
+}
 .result-face.top {
   --result-rotation: 180deg;
   --result-entry-y: -45dvh;
@@ -1585,6 +1593,11 @@ small,
   to {
     opacity: 1;
     transform: translateY(0) rotate(calc(var(--result-rotation) + var(--result-tilt)));
+  }
+}
+@keyframes result-backdrop-dismiss {
+  to {
+    background: transparent;
   }
 }
 .game-options {

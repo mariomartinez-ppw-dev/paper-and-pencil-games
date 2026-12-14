@@ -189,7 +189,7 @@ function scheduleReplay(delay = null) {
   }, nextDelay);
 }
 
-function startReplay(viewerSide) {
+async function startReplay(viewerSide) {
   const routeName = routeFromHash(location.hash).name;
   const contexts = {
     'game-over': ['dots', game],
@@ -199,7 +199,8 @@ function startReplay(viewerSide) {
   };
   const [kind, source] = contexts[routeName] ?? [];
   if (!kind || !hasReplay(source)) return;
-  closeResultDialog(document.querySelector('#game-result'));
+  const closed = await closeResultDialog(document.querySelector('#game-result'));
+  if (!closed || routeFromHash(location.hash).name !== routeName) return;
   replayState = {
     kind,
     source,
@@ -261,7 +262,7 @@ function cancelResultDialogAnimation(dialog) {
   const animationCycle = Number(dialog.dataset.resultAnimationCycle ?? 0) + 1;
   dialog.dataset.resultAnimationCycle = String(animationCycle);
   dialog.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
-  dialog.classList.remove('result-preparing', 'result-dealing');
+  dialog.classList.remove('result-preparing', 'result-dealing', 'result-dismissing');
   return animationCycle;
 }
 
@@ -303,15 +304,34 @@ function openResultDialog(dialog, focusTarget = dialog) {
   });
 }
 
-function closeResultDialog(dialog) {
-  cancelResultDialogAnimation(dialog);
+async function closeResultDialog(dialog) {
+  if (!dialog?.open) return true;
+  const animationCycle = cancelResultDialogAnimation(dialog);
+
+  if (!reducedMotion.matches) {
+    dialog.classList.add('result-dismissing');
+    const animations = dialog.getAnimations({ subtree: true });
+    await Promise.allSettled(animations.map((animation) => animation.finished));
+  }
+
+  if (
+    !dialog.isConnected ||
+    !dialog.open ||
+    Number(dialog.dataset.resultAnimationCycle) !== animationCycle
+  )
+    return false;
+
+  dialog.classList.remove('result-dismissing');
   dialog.close();
+  return true;
 }
 
 function handleResultDialogCancel(event) {
   event.preventDefault();
-  closeResultDialog(event.currentTarget);
-  document.querySelector(`[data-action="show-result"][data-i="${resultFocusSide}"]`)?.focus();
+  void closeResultDialog(event.currentTarget).then((closed) => {
+    if (closed)
+      document.querySelector(`[data-action="show-result"][data-i="${resultFocusSide}"]`)?.focus();
+  });
 }
 
 function prepareResultDialog(dialog) {
@@ -1767,12 +1787,14 @@ app.addEventListener('click', (event) => {
       returnToReplayResults();
       break;
     case 'view-final-board':
-      closeResultDialog(document.querySelector('#game-result'));
-      (resultReturnFocus?.isConnected
-        ? resultReturnFocus
-        : document.querySelector(`[data-action="show-result"][data-i="${resultFocusSide}"]`)
-      )?.focus();
-      playHexWinningTrace();
+      void closeResultDialog(document.querySelector('#game-result')).then((closed) => {
+        if (!closed) return;
+        (resultReturnFocus?.isConnected
+          ? resultReturnFocus
+          : document.querySelector(`[data-action="show-result"][data-i="${resultFocusSide}"]`)
+        )?.focus();
+        playHexWinningTrace();
+      });
       break;
     case 'show-result': {
       const dialog = document.querySelector('#game-result');
