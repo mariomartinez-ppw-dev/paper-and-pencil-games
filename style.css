@@ -2026,11 +2026,8 @@ small,
 .hangman-play-surface.top .hangman-drawing {
   order: 4;
 }
-.hangman-play-surface.top .hangman-word {
+.hangman-play-surface.top .hangman-guess-summary {
   order: 3;
-}
-.hangman-play-surface.top .hangman-status {
-  order: 2;
 }
 .hangman-play-surface.top .hangman-keyboard {
   order: 1;
@@ -2045,21 +2042,27 @@ small,
   font-size: clamp(1.5rem, 4.5dvh, 2rem);
   line-height: 1.15;
 }
-.hangman-turn-header.has-result h2 {
-  margin-bottom: 0;
-}
-.hangman-turn-header .result-summary {
-  margin-top: 4px;
-}
 .hangman-play-surface.game-over .hangman-keyboard {
   margin-block: 0.5rem;
 }
 .hangman-drawing {
   display: block;
-  flex: 1 1 108px;
+  flex: 1 1 220px;
   min-height: 0;
   width: 100%;
-  max-height: min(9rem, 22dvh);
+  max-height: min(20rem, 40dvh);
+  margin-block: auto;
+}
+.hangman-result-summary {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.hangman-play-surface.top .hangman-result-summary {
+  order: 0;
+  align-self: flex-end;
+  margin-top: 0;
+  margin-bottom: 4px;
 }
 .hangman-loss-head,
 .hangman-loss-face {
@@ -2092,13 +2095,20 @@ small,
     transform: translateY(0);
   }
 }
+.hangman-guess-summary {
+  margin-bottom: clamp(0.75rem, 2dvh, 1.25rem);
+}
+.hangman-play-surface.top .hangman-guess-summary {
+  margin-top: clamp(0.75rem, 2dvh, 1.25rem);
+  margin-bottom: 0;
+}
 .hangman-word {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: clamp(0.2rem, 1dvh, 0.45rem) clamp(0.25rem, 2vw, 0.8rem);
   max-width: 100%;
-  margin-bottom: clamp(0.35rem, 1.5dvh, 1rem);
+  margin-bottom: clamp(0.35rem, 1dvh, 0.65rem);
   font-size: clamp(1.5rem, 7vw, 3rem);
   line-height: 1.15;
   letter-spacing: 0.08em;
@@ -2110,7 +2120,7 @@ small,
   text-align: center;
 }
 .hangman-status {
-  margin-bottom: clamp(0.35rem, 1.5dvh, 1rem);
+  margin-bottom: 0;
   text-align: center;
 }
 .hangman-keyboard {
@@ -2123,7 +2133,13 @@ small,
   max-width: 30rem;
   margin: 0 auto;
 }
-.hangman-keyboard button {
+.hangman-play-surface .hangman-keyboard button {
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.35rem;
+  font-size: 1.1rem;
+}
+.hangman-entry .hangman-keyboard button {
   min-width: 0;
   min-height: 2.75rem;
   padding: 0.3rem;
@@ -2138,6 +2154,9 @@ small,
 @media (max-width: 394px) {
   .hangman-keyboard {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .hangman-entry .hangman-keyboard [data-hangman-key='backspace'] {
+    grid-column: span 3;
   }
 }
 @media (max-width: 339px) {
@@ -2154,9 +2173,20 @@ small,
   .hangman-keyboard {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+  .hangman-entry .hangman-keyboard [data-hangman-key='backspace'] {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 299px) {
+  .hangman-entry .hangman-keyboard [data-hangman-key='backspace'] {
+    grid-column: span 1;
+  }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .hangman-keyboard {
     grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+  .hangman-entry .hangman-keyboard [data-hangman-key='backspace'] {
+    grid-column: span 9;
   }
 }

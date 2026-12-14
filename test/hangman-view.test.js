@@ -57,6 +57,12 @@ test('orients play toward the guesser and renders clean hidden letter slots', ()
 
   assert.match(topHtml, /class="hangman-play-surface top"/);
   assert.match(bottomHtml, /class="hangman-play-surface bottom"/);
+  assert.match(topHtml, /<h2 aria-label="Player 2, guess the word">P2, guess the word<\/h2>/);
+  assert.match(bottomHtml, /<h2 aria-label="Player 1, guess the word">P1, guess the word<\/h2>/);
+  assert.match(
+    topHtml,
+    /class="hangman-guess-summary">[\s\S]*class="hangman-word"[\s\S]*class="hangman-status"/,
+  );
   assert.doesNotMatch(topHtml, />_<\/span>/);
   assert.equal(topHtml.match(/aria-label="Hidden letter"><\/span>/g)?.length, 3);
   assert.match(topHtml, /class="hangman-status"[^>]*>3 letters · Mistakes: 0 · Remaining: 8/);
@@ -85,8 +91,9 @@ test('reveals a completed word and renders mirrored result actions over the fina
   assert.ok(html.indexOf('hangman-loss-eyes') < html.indexOf('hangman-loss-mouth'));
   assert.match(
     html,
-    /class="hangman-turn-header has-result"[\s\S]*Show result[\s\S]*class="hangman-drawing"/,
+    /class="hangman-keyboard"[\s\S]*class="result-summary hangman-result-summary"[\s\S]*Show result/,
   );
+  assert.equal(html.match(/data-action="show-result"/g)?.length, 1);
   assert.match(html, /Rematch/);
   assert.doesNotMatch(html, /Another round/);
 });
