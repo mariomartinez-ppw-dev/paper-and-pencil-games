@@ -1,10 +1,13 @@
 export function createAudioService(settings) {
+  const ambienceVolume = 0.065;
+  const ambienceFadeSeconds = 1.6;
   let context;
   let audioUnlocked = false;
   let ambienceStarting = false;
   let classroomBuffer;
   let classroomSource;
   let classroomGain;
+  let classroomStopTimer;
   let pencilBuffers;
   let pencilLoading;
   let lastPencilIndex = -1;
@@ -46,16 +49,38 @@ export function createAudioService(settings) {
     return pencilLoading;
   }
 
+  function fadeAmbienceTo(value) {
+    if (!classroomGain || !context) return;
+    const now = context.currentTime;
+    if (classroomGain.gain.cancelAndHoldAtTime) {
+      classroomGain.gain.cancelAndHoldAtTime(now);
+    } else {
+      classroomGain.gain.cancelScheduledValues(now);
+      classroomGain.gain.setValueAtTime(classroomGain.gain.value, now);
+    }
+    classroomGain.gain.linearRampToValueAtTime(value, now + ambienceFadeSeconds);
+  }
+
   function stopAmbience() {
     if (!classroomSource) return;
-    classroomSource.onended = null;
-    try {
-      classroomSource.stop();
-    } catch {
-      // The source may already have stopped while the page was hidden.
-    }
-    classroomSource.disconnect();
-    classroomSource = null;
+    if (classroomStopTimer) return;
+    const source = classroomSource;
+    fadeAmbienceTo(0);
+    classroomStopTimer = setTimeout(
+      () => {
+        if (classroomSource !== source) return;
+        source.onended = null;
+        try {
+          source.stop();
+        } catch {
+          // The source may already have stopped while the page was hidden.
+        }
+        source.disconnect();
+        classroomSource = null;
+        classroomStopTimer = undefined;
+      },
+      ambienceFadeSeconds * 1000 + 50,
+    );
   }
 
   function ambience() {
@@ -64,7 +89,13 @@ export function createAudioService(settings) {
       stopAmbience();
       return;
     }
-    if (classroomSource || ambienceStarting) return;
+    if (classroomSource) {
+      clearTimeout(classroomStopTimer);
+      classroomStopTimer = undefined;
+      fadeAmbienceTo(ambienceVolume);
+      return;
+    }
+    if (ambienceStarting) return;
 
     const current = audio();
     if (!current) return;
@@ -77,14 +108,15 @@ export function createAudioService(settings) {
 
         if (!classroomGain) {
           classroomGain = current.createGain();
-          classroomGain.gain.value = 0.15;
+          classroomGain.gain.value = 0;
           classroomGain.connect(current.destination);
         }
         classroomSource = current.createBufferSource();
         classroomSource.buffer = classroomBuffer;
         classroomSource.loop = true;
         classroomSource.connect(classroomGain);
-        classroomSource.start();
+        classroomSource.start(0, Math.random() * classroomBuffer.duration);
+        fadeAmbienceTo(ambienceVolume);
       })
       .catch(() => {
         audioUnlocked = false;

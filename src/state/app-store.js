@@ -59,7 +59,7 @@ const defaultSettings = {
   theme: 'system',
   skipPlayerSetup: false,
   sound: true,
-  ambient: true,
+  ambient: false,
   vibration: false,
 };
 

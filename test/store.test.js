@@ -39,6 +39,7 @@ test('starts a clean store with red and blue setup colors', () => {
 
   assert.equal(store.version, 1);
   assert.equal(store.settings.skipPlayerSetup, false);
+  assert.equal(store.settings.ambient, false);
   assert.equal(store.games.dotsAndBoxes.last[0].color, '#FF004D');
   assert.equal(store.games.dotsAndBoxes.last[1].color, '#29ADFF');
   assert.equal(store.games.ticTacToe.last[0].color, '#FF004D');

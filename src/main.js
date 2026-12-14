@@ -1581,7 +1581,10 @@ app.addEventListener('click', (event) => {
       save();
       if (store.settings.ambient) audio.unlock();
       else audio.ambience();
-      renderRoute();
+      element.setAttribute('aria-pressed', String(store.settings.ambient));
+      element.textContent = t(
+        store.settings.ambient ? 'welcome.quietClassroom' : 'welcome.hearClassroom',
+      );
       break;
     case 'new':
       if (dotsStore.active && !confirm(t('game.replaceUnfinished'))) return;

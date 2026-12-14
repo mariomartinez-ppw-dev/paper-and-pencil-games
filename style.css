@@ -41,9 +41,13 @@ body {
     linear-gradient(90deg, var(--margin) 1px, transparent 1px),
     repeating-linear-gradient(0deg, transparent 0 23px, var(--grid) 23px 24px),
     repeating-linear-gradient(90deg, transparent 0 23px, var(--grid) 23px 24px),
+    radial-gradient(ellipse at 82% 76%, #272c3808, transparent 13%),
+    radial-gradient(ellipse at 18% 34%, #ffffff26, transparent 16%),
     radial-gradient(ellipse at 95% 5%, #9b80551c, transparent 45%);
   background-position:
     27px 0,
+    0 0,
+    0 0,
     0 0,
     0 0,
     0 0;
@@ -131,16 +135,64 @@ small,
 .d1 {
   top: 7%;
   left: 8%;
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  line-height: 1.08;
+  transform: rotate(-7deg);
+}
+.d1 span:nth-child(2) {
+  margin-left: 3px;
+  transform: rotate(1deg);
+}
+.d1 span:nth-child(3) {
+  margin-left: -2px;
+  transform: rotate(-1deg);
+}
+.d1 u {
+  position: relative;
+  text-decoration: none;
+}
+.d1 u::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  left: -1px;
+  height: 1px;
+  background: currentColor;
+  transform: rotate(-4deg);
 }
 .d2 {
-  right: 6%;
-  bottom: 5%;
-  transform: rotate(8deg);
+  right: 5%;
+  bottom: 4%;
+  width: 82px;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  transform: rotate(7deg);
+}
+.d2 circle {
+  fill: currentColor;
+  stroke: none;
+}
+.doodle-faint {
+  opacity: 0.58;
+  stroke-width: 1.25;
 }
 .d3 {
   top: 24%;
-  right: 6%;
-  font-size: 29px;
+  right: 7%;
+  width: 54px;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.7;
+  transform: rotate(-7deg);
 }
 .menu-page > h1,
 .menu-page > p,
@@ -1839,6 +1891,53 @@ small,
 .splash-page {
   gap: 22px;
 }
+.splash-page > .splash-title,
+.splash-page > .splash-memory,
+.splash-page > button {
+  position: relative;
+  z-index: 1;
+}
+.welcome-paper-details .corner-fold {
+  top: auto;
+  right: -1px;
+  bottom: -1px;
+  width: 38px;
+  height: 42px;
+  opacity: 0.58;
+  background:
+    linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--paper-shadow) 18%, transparent),
+      transparent 49%
+    ),
+    linear-gradient(
+      225deg,
+      color-mix(in srgb, var(--paper-highlight) 42%, transparent),
+      transparent 54%
+    );
+  clip-path: polygon(32% 100%, 100% 25%, 100% 100%);
+}
+.welcome-paper-details .erased-smudge {
+  bottom: 17%;
+  left: 13%;
+  width: 96px;
+  height: 23px;
+  opacity: 0.5;
+  background:
+    repeating-linear-gradient(
+      168deg,
+      transparent 0 5px,
+      color-mix(in srgb, var(--paper-shadow) 13%, transparent) 6px 7px
+    ),
+    radial-gradient(
+      ellipse,
+      color-mix(in srgb, var(--paper-shadow) 15%, transparent),
+      transparent 68%
+    );
+  box-shadow: 8px 2px 8px color-mix(in srgb, var(--paper-highlight) 28%, transparent);
+  filter: blur(1.6px);
+  transform: rotate(-6deg);
+}
 .splash-title {
   width: min(100%, 380px);
   margin: 0;
@@ -1880,6 +1979,15 @@ small,
   line-height: 0.88;
   animation-delay: 0.22s;
 }
+.splash-memory {
+  width: min(88%, 330px);
+  margin: -4px 0 2px;
+  color: var(--note);
+  font-size: 15px;
+  line-height: 1.45;
+  opacity: 0.82;
+  transform: rotate(-0.6deg);
+}
 @media (max-width: 420px) {
   .game-catalog {
     grid-template-columns: 1fr;
@@ -1916,6 +2024,16 @@ small,
   background: none;
   font-size: 14px;
   color: var(--note);
+}
+.splash-audio::before {
+  content: '♫';
+  display: inline-block;
+  margin-right: 0.45em;
+  font-size: 0.9em;
+  opacity: 0.7;
+}
+.splash-audio[aria-pressed='true']::before {
+  content: '♫♪';
 }
 @media (prefers-reduced-motion: reduce) {
   .splash-title-line {
