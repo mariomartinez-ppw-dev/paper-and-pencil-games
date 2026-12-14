@@ -176,7 +176,7 @@ const catalogs = {
     'credits.title': 'Credits',
     'credits.prototype': 'Paper & Pencil Games · Prototype 0.4',
     'credits.body':
-      'A collection inspired by traditional pencil-and-paper games, beginning with Dots & Boxes. Colors inspired by the PICO-8 palette. Pencil sounds recorded by Mario Martinez and played with Web Audio. Classroom ambience: Ambient Classroom Chatter by doom.blu (Freesound #636033).',
+      'A collection inspired by traditional pencil-and-paper games, beginning with Dots & Boxes. Colors inspired by the PICO-8 palette. Pencil sounds recorded by Mario Martinez and played with Web Audio. Classroom ambience: Ambient Classroom Chatter by doom.blu (Freesound #636033). Paper texture: Paper 001 by ambientCG (CC0).',
     'players.title': 'Players & Scores',
     'players.empty': 'No players yet.',
     'players.wins.one': '{count} win',
@@ -444,7 +444,7 @@ const catalogs = {
     'credits.title': 'Créditos',
     'credits.prototype': 'Paper & Pencil Games · Prototipo 0.4',
     'credits.body':
-      'Una colección inspirada en los juegos tradicionales de lápiz y papel, comenzando por Dots & Boxes. Colores inspirados en la paleta PICO-8. Sonidos de lápiz grabados por Mario Martinez y reproducidos con Web Audio. Ambiente de aula: Ambient Classroom Chatter de doom.blu (Freesound #636033).',
+      'Una colección inspirada en los juegos tradicionales de lápiz y papel, comenzando por Dots & Boxes. Colores inspirados en la paleta PICO-8. Sonidos de lápiz grabados por Mario Martinez y reproducidos con Web Audio. Ambiente de aula: Ambient Classroom Chatter de doom.blu (Freesound #636033). Textura de papel: Paper 001 de ambientCG (CC0).',
     'players.title': 'Jugadores y puntuaciones',
     'players.empty': 'Aún no hay jugadores.',
     'players.wins.one': '{count} victoria',

@@ -43,14 +43,25 @@ body {
     repeating-linear-gradient(90deg, transparent 0 23px, var(--grid) 23px 24px),
     radial-gradient(ellipse at 82% 76%, #272c3808, transparent 13%),
     radial-gradient(ellipse at 18% 34%, #ffffff26, transparent 16%),
-    radial-gradient(ellipse at 95% 5%, #9b80551c, transparent 45%);
+    radial-gradient(ellipse at 95% 5%, #9b80551c, transparent 45%),
+    url('/assets/textures/paper-fibers.webp');
+  background-blend-mode: normal, normal, normal, normal, normal, normal, multiply;
   background-position:
     27px 0,
     0 0,
     0 0,
     0 0,
     0 0,
+    0 0,
     0 0;
+  background-size:
+    auto,
+    auto,
+    auto,
+    auto,
+    auto,
+    auto,
+    512px auto;
 }
 button,
 input,
