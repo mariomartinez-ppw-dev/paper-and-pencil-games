@@ -166,7 +166,7 @@ export function renderHexGame(
 }
 
 export function renderHexMenu(hasActiveGame, random = Math.random) {
-  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Hex</h1><p class="game-alias">${t('catalog.hex.subtitle')}</p><p class="note">${t('hex.tagline')}</p><div class="menu">${hasActiveGame ? `<button data-action="hex-resume">${t('menu.resume')}</button>` : ''}<button data-action="hex-new">${t('menu.new')}</button><button data-action="hex-players">${t('menu.players')}</button><button data-action="hex-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
+  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Hex</h1><p class="note">${t('catalog.hex.description')}</p><div class="menu">${hasActiveGame ? `<button data-action="hex-resume">${t('menu.resume')}</button>` : ''}<button data-action="hex-new">${t('menu.new')}</button><button data-action="hex-players">${t('menu.players')}</button><button data-action="hex-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
 }
 
 export function renderHexPlayers(store) {

@@ -13,5 +13,5 @@ function renderGameCard(game) {
 
 export function renderCatalog(random = Math.random) {
   const cards = games.map((game) => renderGameCard(game)).join('');
-  return `<div class="center catalog-page">${renderPaperDetails(random)}<header><h1>Paper &amp; Pencil Games</h1><p class="note">${t('catalog.tagline')}</p></header><div class="game-catalog">${cards}</div><nav class="catalog-links" aria-label="${t('catalog.more')}"><button data-action="settings">${t('menu.settings')}</button><button data-action="credits">${t('menu.credits')}</button></nav></div>`;
+  return `<div class="center catalog-page">${renderPaperDetails(random)}<header><h1>Paper &amp; Pencil Games</h1></header><div class="game-catalog">${cards}</div><nav class="catalog-links" aria-label="${t('catalog.more')}"><button data-action="settings">${t('menu.settings')}</button><button data-action="credits">${t('menu.credits')}</button></nav></div>`;
 }

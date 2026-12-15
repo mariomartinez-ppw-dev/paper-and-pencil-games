@@ -217,12 +217,6 @@ small,
   position: relative;
   z-index: 1;
 }
-.game-alias {
-  margin-top: -8px;
-  color: var(--note);
-  font-size: 18px;
-  transform: rotate(-2deg);
-}
 .catalog-page {
   justify-content: flex-start;
   padding-block: clamp(54px, 12dvh, 110px) 38px;

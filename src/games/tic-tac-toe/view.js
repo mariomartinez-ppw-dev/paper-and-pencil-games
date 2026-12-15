@@ -141,7 +141,7 @@ export function renderTicTacToeGame(
 }
 
 export function renderTicTacToeMenu(hasActiveGame, random = Math.random) {
-  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Tic-Tac-Toe</h1><p class="game-alias">${t('catalog.ticTacToe.subtitle')}</p><p class="note">${t('ticTacToe.tagline')}</p><div class="menu">${hasActiveGame ? `<button data-action="tic-tac-toe-resume">${t('menu.resume')}</button>` : ''}<button data-action="tic-tac-toe-new">${t('menu.new')}</button><button data-action="tic-tac-toe-players">${t('menu.players')}</button><button data-action="tic-tac-toe-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
+  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Tic-Tac-Toe</h1><p class="note">${t('catalog.ticTacToe.description')}</p><div class="menu">${hasActiveGame ? `<button data-action="tic-tac-toe-resume">${t('menu.resume')}</button>` : ''}<button data-action="tic-tac-toe-new">${t('menu.new')}</button><button data-action="tic-tac-toe-players">${t('menu.players')}</button><button data-action="tic-tac-toe-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
 }
 
 export function renderTicTacToePlayers(store) {

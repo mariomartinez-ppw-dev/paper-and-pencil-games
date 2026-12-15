@@ -16,7 +16,7 @@ import { hangmanErrorLimit, normalizeLetter } from './Game.js';
 const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
 
 export function renderHangmanMenu(active) {
-  return `<div class="center menu-page hangman-menu">${renderPaperDetails()}<h1>${t('hangman.title')}</h1><p class="game-alias">${t('catalog.hangman.subtitle')}</p><p class="note">${t('hangman.tagline')}</p><div class="menu">${active ? `<button data-action="hangman-resume">${t('menu.resume')}</button>` : ''}<button data-action="hangman-new">${t('menu.new')}</button><button data-action="hangman-players">${t('menu.players')}</button><button data-action="hangman-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
+  return `<div class="center menu-page hangman-menu">${renderPaperDetails()}<h1>${t('hangman.title')}</h1><p class="note">${t('catalog.hangman.description')}</p><div class="menu">${active ? `<button data-action="hangman-resume">${t('menu.resume')}</button>` : ''}<button data-action="hangman-new">${t('menu.new')}</button><button data-action="hangman-players">${t('menu.players')}</button><button data-action="hangman-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
 }
 
 export function renderHangmanRules() {

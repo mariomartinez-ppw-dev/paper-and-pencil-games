@@ -9,7 +9,7 @@ test('renders all available games without progress labels', () => {
   const html = renderCatalog(() => 0.5);
 
   assert.match(html, /Paper &amp; Pencil Games/);
-  assert.match(html, /Pick a game\. Share the pencil\./);
+  assert.doesNotMatch(html, /<p class="note">|Pick a game\. Share the pencil\./);
   assert.match(html, /data-game="dots-and-boxes"/);
   assert.match(html, /Close boxes to claim them/);
   assert.doesNotMatch(html, /Game in progress/);
@@ -25,11 +25,11 @@ test('renders all available games without progress labels', () => {
   assert.match(html, /data-action="credits"/);
 });
 
-test('localizes catalog subtitles', () => {
+test('localizes catalog descriptions without a tagline', () => {
   setLocale('es');
   const html = renderCatalog(() => 0.5);
 
-  assert.match(html, /Elige un juego\. Comparte el lápiz\./);
+  assert.doesNotMatch(html, /<p class="note">|Elige un juego\. Comparte el lápiz\./);
   assert.match(html, /Cierra cuadros para ganarlos/);
   assert.match(html, /Alinea tres marcas/);
   assert.match(html, /Une lados opuestos/);

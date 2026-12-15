@@ -105,7 +105,7 @@ export function renderSproutsGame(
 }
 
 export function renderSproutsMenu(hasActiveGame, random = Math.random) {
-  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Sprouts</h1><p class="game-alias">${t('catalog.sprouts.subtitle')}</p><p class="note">${t('sprouts.tagline')}</p><div class="menu">${hasActiveGame ? `<button data-action="sprouts-resume">${t('menu.resume')}</button>` : ''}<button data-action="sprouts-new">${t('menu.new')}</button><button data-action="sprouts-players">${t('menu.players')}</button><button data-action="sprouts-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
+  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Sprouts</h1><p class="note">${t('catalog.sprouts.description')}</p><div class="menu">${hasActiveGame ? `<button data-action="sprouts-resume">${t('menu.resume')}</button>` : ''}<button data-action="sprouts-new">${t('menu.new')}</button><button data-action="sprouts-players">${t('menu.players')}</button><button data-action="sprouts-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
 }
 
 export function renderSproutsPlayers(store) {

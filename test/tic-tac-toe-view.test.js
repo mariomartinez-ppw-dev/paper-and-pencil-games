@@ -68,7 +68,8 @@ test('renders the game menu and localized static rules', () => {
   const rules = renderTicTacToeRules();
 
   assert.match(menu, /Continuar partida/);
-  assert.match(menu, /Tres en raya/);
+  assert.match(menu, /Alinea tres marcas/);
+  assert.doesNotMatch(menu, /Tres en raya|game-alias/);
   assert.match(rules, /class="static-page rules-page tic-tac-toe-rules-page"/);
   assert.match(rules, /X siempre comienza/);
   assert.match(rules, /línea horizontal, vertical o diagonal/);
