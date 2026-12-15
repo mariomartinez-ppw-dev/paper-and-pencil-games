@@ -1,4 +1,4 @@
-import { renderGameOptions } from '../../game/view.js';
+import { renderGameOptionsControl } from '../../game/view.js';
 import {
   renderPlayerPanel,
   renderReplayControls,
@@ -157,7 +157,10 @@ export function renderHexGame(
   const options =
     game.done || game.replaying
       ? ''
-      : `<div class="tools"><button class="game-options-trigger" data-action="open-hex-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, game.firstMove !== null, 'hex.menu')}</dialog>`;
+      : renderGameOptionsControl(settings, {
+          hasMoves: game.firstMove !== null,
+          menuLabelKey: 'hex.menu',
+        });
   const replayControls = replayState ? renderReplayControls(replayState) : '';
   const liveAnnouncement = replayState
     ? ''

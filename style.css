@@ -1541,6 +1541,25 @@ small,
 .game-options-trigger {
   width: min(100%, 190px);
 }
+.game-options-trigger.compact {
+  display: grid;
+  width: 48px;
+  min-width: 48px;
+  padding: 8px;
+  place-items: center;
+}
+.game-options-icon {
+  position: absolute;
+  inset: 0;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .result-summary {
   min-height: 28px;
   margin-top: 0;
@@ -2078,10 +2097,9 @@ small,
   width: min(100%, 30rem);
   margin: 0 auto;
 }
-.hangman-entry > h2 {
+.hangman-entry > .hangman-turn-header {
   align-self: center;
   width: min(100%, 30rem);
-  text-align: center;
 }
 .hangman-entry.top {
   transform: rotate(180deg);
@@ -2147,9 +2165,18 @@ small,
 :root[data-theme='dark'] .hangman-word-error {
   color: #ff9da7;
 }
+.hangman-entry-actions {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+.hangman-entry-actions .game-options-trigger {
+  height: 100%;
+}
 .hangman-confirm {
   flex-shrink: 0;
-  margin-top: auto;
 }
 .hangman-confirm:disabled {
   cursor: not-allowed;
@@ -2293,6 +2320,13 @@ small,
   min-height: 3rem;
   padding: 0.35rem;
   font-size: 1.1rem;
+}
+.hangman-play-surface .hangman-keyboard .game-options-trigger {
+  grid-column: 7;
+  grid-row: 4;
+  justify-self: center;
+  align-self: center;
+  margin: 0;
 }
 .hangman-entry .hangman-keyboard button {
   min-width: 0;

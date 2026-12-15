@@ -28,7 +28,7 @@ test('renders the saved starting spots without drawing controls', () => {
     3,
   );
   assert.doesNotMatch(html, /Board ready|sprouts-ready/);
-  assert.match(html, /data-action="open-sprouts-options"/);
+  assert.match(html, /data-action="open-game-options"/);
   assert.doesNotMatch(html, /data-edge|data-cell|tabindex="0" role="button"/);
   assert.equal((html.match(/class="sprouts-spot-hit/g) ?? []).length, 3);
   assert.match(html, /data-sprouts-spot="0"/);
@@ -47,7 +47,7 @@ test('renders played curves, independent spot controls, and final result actions
   assert.match(html, /data-action="sprouts-rematch"/);
   assert.match(html, /data-action="view-final-board"/);
   assert.match(html, /data-action="replay-open"/);
-  assert.doesNotMatch(html, /open-sprouts-options/);
+  assert.doesNotMatch(html, /open-game-options/);
 });
 
 test('marks only spots that have used all three connections', () => {

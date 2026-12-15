@@ -18,6 +18,7 @@ const catalogs = {
     'catalog.sprouts.description': 'Connect dots without crossing',
     'catalog.hangman.description': 'Guess before the drawing ends',
     'hangman.title': 'Hangman',
+    'hangman.menu': 'Return to Hangman menu',
     'hangman.play': 'Start a round',
     'hangman.rules.title': 'How to Play',
     'hangman.rules.body':
@@ -200,7 +201,6 @@ const catalogs = {
     'game.chooseColor': 'Choose your color',
     'game.closeColor': 'Close color selector',
     'game.options': 'Game options',
-    'game.paused': 'The game is paused.',
     'game.resume': 'Resume game',
     'game.pencilSound': 'Pencil sound: {state}',
     'game.classroom': 'Classroom: {state}',
@@ -278,6 +278,7 @@ const catalogs = {
     'catalog.sprouts.description': 'Conecta puntos sin cruzar',
     'catalog.hangman.description': 'Adivina antes de completar el dibujo',
     'hangman.title': 'Ahorcado',
+    'hangman.menu': 'Volver al menú de Ahorcado',
     'hangman.play': 'Iniciar ronda',
     'hangman.rules.title': 'Cómo jugar',
     'hangman.rules.body':
@@ -462,7 +463,6 @@ const catalogs = {
     'game.chooseColor': 'Elige tu color',
     'game.closeColor': 'Cerrar selector de color',
     'game.options': 'Opciones de partida',
-    'game.paused': 'La partida está en pausa.',
     'game.resume': 'Continuar partida',
     'game.pencilSound': 'Sonido de lápiz: {state}',
     'game.classroom': 'Aula: {state}',

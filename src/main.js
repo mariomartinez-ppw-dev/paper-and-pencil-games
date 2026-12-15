@@ -445,7 +445,7 @@ function showHangmanGameOver(currentGame, focusSide = currentGame.guesser, focus
   resultActionPending = false;
   resultFocusSide = focusSide;
   resultReturnFocus = null;
-  show(renderHangmanGame(currentGame, true));
+  show(renderHangmanGame(currentGame, true, store.settings));
   const dialog = prepareResultDialog(document.querySelector('#game-result'));
   openResultDialog(
     dialog,
@@ -651,13 +651,14 @@ function renderRoute() {
         renderHangmanWordEntry(
           hangmanStore.last[hangmanStore.proposer ?? 0],
           hangmanStore.proposer ?? 0,
+          store.settings,
         ),
       );
       break;
     case 'hangman-game':
       hangmanGame = hydrateHangmanGame(hangmanStore.active);
       if (!hangmanGame) redirect('/games/hangman');
-      else show(renderHangmanGame(hangmanGame));
+      else show(renderHangmanGame(hangmanGame, false, store.settings));
       break;
     case 'hangman-game-over':
       hangmanGame = hydrateHangmanGame(hangmanStore.completed);
@@ -891,17 +892,17 @@ function showSproutsGameOver(currentGame, focusSide = 0, focusAction = null) {
 function resetGameOptions(dialog) {
   restartApprovals.clear();
   const routeName = routeFromHash(location.hash).name;
-  const hex = routeName === 'hex-game';
-  const sprouts = routeName === 'sprouts-game';
-  dialog.innerHTML = renderGameOptions(
-    store.settings,
-    sprouts
-      ? sproutsGame.curves.length > 0
-      : hex
-        ? hexGame.firstMove !== null
-        : Object.keys(game.edges).length > 0,
-    sprouts ? 'sprouts.menu' : hex ? 'hex.menu' : 'game.mainMenu',
-  );
+  let options;
+  if (routeName === 'hex-game') {
+    options = { hasMoves: hexGame.firstMove !== null, menuLabelKey: 'hex.menu' };
+  } else if (routeName === 'sprouts-game') {
+    options = { hasMoves: sproutsGame.curves.length > 0, menuLabelKey: 'sprouts.menu' };
+  } else if (routeName === 'hangman-enter' || routeName === 'hangman-game') {
+    options = { menuLabelKey: 'hangman.menu', menuAction: 'hangman-menu' };
+  } else {
+    options = { hasMoves: Object.keys(game.edges).length > 0 };
+  }
+  dialog.innerHTML = renderGameOptions(store.settings, options);
 }
 
 function showRestartConfirmation(dialog) {
@@ -1492,6 +1493,7 @@ app.addEventListener('click', (event) => {
       updateHangmanWordEntry(input.value.length < 3 ? 'hangman.tooShort' : '');
     } else if (input.value.length < 12) {
       input.value += data.hangmanKey;
+      audio.playMove(0);
       updateHangmanWordEntry(input.value.length < 3 ? 'hangman.tooShort' : '');
     } else {
       updateHangmanWordEntry('hangman.tooLong');
@@ -1503,6 +1505,7 @@ app.addEventListener('click', (event) => {
     if (!hangmanGame || hangmanGame.done) return;
     const outcome = hangmanGame.guess(data.hangmanLetter);
     if (!outcome) return;
+    audio.playMove(0);
     if (outcome.done) {
       registerHangmanGamePlayers(hangmanGame);
       completeGameStore(hangmanStore, hangmanGame, {
@@ -1515,7 +1518,7 @@ app.addEventListener('click', (event) => {
       });
       hangmanStore.proposer = 1 - hangmanGame.proposer;
       save();
-      show(renderHangmanGame(hangmanGame));
+      show(renderHangmanGame(hangmanGame, false, store.settings));
       clearFinishTimer();
       const completedGame = hangmanGame;
       finishTimer = setTimeout(() => {
@@ -1529,7 +1532,7 @@ app.addEventListener('click', (event) => {
     } else {
       hangmanStore.active = hangmanGame;
       save();
-      show(renderHangmanGame(hangmanGame));
+      show(renderHangmanGame(hangmanGame, false, store.settings));
     }
     return;
   }
@@ -1703,14 +1706,6 @@ app.addEventListener('click', (event) => {
       document.querySelector(`[data-action="toggle-sprouts-color"][data-i="${index}"]`)?.focus();
       break;
     }
-    case 'open-hex-options':
-      resetGameOptions(document.querySelector('#game-options'));
-      document.querySelector('#game-options').showModal();
-      break;
-    case 'open-sprouts-options':
-      resetGameOptions(document.querySelector('#game-options'));
-      document.querySelector('#game-options').showModal();
-      break;
     case 'close-game-options': {
       const dialog = document.querySelector('#game-options');
       dialog.close();

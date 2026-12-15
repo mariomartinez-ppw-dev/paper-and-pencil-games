@@ -1,4 +1,4 @@
-import { renderGameOptions } from '../../game/view.js';
+import { renderGameOptionsControl } from '../../game/view.js';
 import {
   renderPlayerPanel,
   renderReplayControls,
@@ -95,7 +95,10 @@ export function renderSproutsGame(
   const options =
     game.done || game.replaying
       ? ''
-      : `<div class="tools"><button class="game-options-trigger" data-action="open-sprouts-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button></div><dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, game.curves.length > 0, 'sprouts.menu')}</dialog>`;
+      : renderGameOptionsControl(settings, {
+          hasMoves: game.curves.length > 0,
+          menuLabelKey: 'sprouts.menu',
+        });
   const help =
     game.done || game.replaying
       ? ''

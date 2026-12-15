@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import Game from '../src/game/Game.js';
-import { renderGame, renderGameOver, renderRestartConfirmation } from '../src/game/view.js';
+import {
+  renderGame,
+  renderGameOptions,
+  renderGameOver,
+  renderRestartConfirmation,
+} from '../src/game/view.js';
 import { setLocale } from '../src/i18n.js';
 
 test('renders conquered boxes without exposed rounded corners and hides controls in a dialog', () => {
@@ -25,6 +30,17 @@ test('renders conquered boxes without exposed rounded corners and hides controls
   assert.match(html, /Pencil sound: On/);
   assert.match(html, /Classroom: Off/);
   assert.ok(html.indexOf('Return to Dots & Boxes menu') < html.indexOf('Restart match'));
+});
+
+test('configures the shared options menu for a specific game', () => {
+  setLocale('en');
+  const html = renderGameOptions(
+    { sound: true, ambient: false },
+    { menuLabelKey: 'hangman.menu', menuAction: 'hangman-menu' },
+  );
+
+  assert.match(html, /data-action="hangman-menu">Return to Hangman menu/);
+  assert.doesNotMatch(html, /data-action="pause"|Restart match/);
 });
 
 test('asks both named players to confirm a restart from their side', () => {
