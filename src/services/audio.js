@@ -11,6 +11,7 @@ export function createAudioService(settings) {
   let pencilBuffers;
   let pencilLoading;
   let lastPencilIndex = -1;
+  let keyPressBuffer;
 
   function fetchAudio(path) {
     return fetch(path)
@@ -185,7 +186,42 @@ export function createAudioService(settings) {
         tone(660, 0.12);
       }
     }
-    if (settings.vibration && navigator.vibrate) navigator.vibrate(boxCount ? 35 : 12);
+    vibrate(boxCount ? 35 : 12);
+  }
+
+  function vibrate(duration) {
+    if (settings.vibration && navigator.vibrate) navigator.vibrate(duration);
+  }
+
+  function playKeyPress() {
+    vibrate(12);
+    if (!settings.sound) return;
+    const current = audio();
+    if (!current) return;
+
+    if (!keyPressBuffer) {
+      keyPressBuffer = current.createBuffer(
+        1,
+        Math.ceil(current.sampleRate * 0.035),
+        current.sampleRate,
+      );
+      const samples = keyPressBuffer.getChannelData(0);
+      for (let index = 0; index < samples.length; index++) {
+        const time = index / current.sampleRate;
+        const attack = Math.min(time / 0.001, 1);
+        const decay = (1 - index / (samples.length - 1)) ** 4;
+        samples[index] = (Math.random() * 2 - 1) * attack * decay * 0.18;
+      }
+    }
+
+    const source = current.createBufferSource();
+    const filter = current.createBiquadFilter();
+    source.buffer = keyPressBuffer;
+    filter.type = 'lowpass';
+    filter.frequency.value = 1800;
+    source.connect(filter).connect(current.destination);
+    source.onended = () => filter.disconnect();
+    source.start();
   }
 
   function unlock() {
@@ -198,5 +234,5 @@ export function createAudioService(settings) {
   document.addEventListener('pointerdown', unlock, { capture: true });
   document.addEventListener('keydown', unlock, { capture: true });
   document.addEventListener('visibilitychange', ambience);
-  return { ambience, playMove, unlock };
+  return { ambience, playKeyPress, playMove, unlock };
 }

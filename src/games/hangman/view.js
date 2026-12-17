@@ -16,9 +16,10 @@ import { hangmanErrorLimit, normalizeLetter } from './Game.js';
 
 const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
 const defaultSettings = { sound: true, ambient: false };
-const hangmanOptions = {
+export const hangmanOptions = {
   menuLabelKey: 'hangman.menu',
   menuAction: 'hangman-menu',
+  soundLabelKey: 'hangman.keySound',
 };
 
 function renderHangmanTurnHeader(player, messageKey) {

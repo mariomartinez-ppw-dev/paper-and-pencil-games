@@ -41,6 +41,7 @@ import {
 import { nearestAvailableSpot, snapDistanceForCanvas } from './games/sprouts/input.js';
 import HangmanGame, { hydrateHangmanGame } from './games/hangman/Game.js';
 import {
+  hangmanOptions,
   renderHangmanGame,
   renderHangmanMenu,
   renderHangmanPlayerDetails,
@@ -898,7 +899,7 @@ function resetGameOptions(dialog) {
   } else if (routeName === 'sprouts-game') {
     options = { hasMoves: sproutsGame.curves.length > 0, menuLabelKey: 'sprouts.menu' };
   } else if (routeName === 'hangman-enter' || routeName === 'hangman-game') {
-    options = { menuLabelKey: 'hangman.menu', menuAction: 'hangman-menu' };
+    options = hangmanOptions;
   } else {
     options = { hasMoves: Object.keys(game.edges).length > 0 };
   }
@@ -1501,11 +1502,13 @@ app.addEventListener('click', (event) => {
     const input = document.querySelector('#hangman-word');
     if (!input) return;
     if (data.hangmanKey === 'backspace') {
+      if (!input.value) return;
       input.value = input.value.slice(0, -1);
-    } else if (input.value.length < 12) {
+    } else {
+      if (input.value.length >= 12) return;
       input.value += data.hangmanKey;
-      audio.playMove(0);
     }
+    audio.playKeyPress();
     updateHangmanWordEntry();
     return;
   }
@@ -1514,7 +1517,7 @@ app.addEventListener('click', (event) => {
     if (!hangmanGame || hangmanGame.done) return;
     const outcome = hangmanGame.guess(data.hangmanLetter);
     if (!outcome) return;
-    audio.playMove(0);
+    audio.playKeyPress();
     if (outcome.done) {
       registerHangmanGamePlayers(hangmanGame);
       completeGameStore(hangmanStore, hangmanGame, {
@@ -2008,7 +2011,7 @@ app.addEventListener('click', (event) => {
     case 'mute':
       store.settings.sound = !store.settings.sound;
       save();
-      element.textContent = t('game.pencilSound', {
+      element.textContent = t(data.soundLabelKey, {
         state: t(store.settings.sound ? 'common.on' : 'common.off'),
       });
       element.setAttribute('aria-pressed', store.settings.sound);
