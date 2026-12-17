@@ -2,7 +2,7 @@
 
 **Document status:** Living product direction  
 **Product version reviewed:** 0.4.0  
-**Current-state review:** December 11, 2026
+**Current-state review:** December 17, 2026
 
 ## 1. Product summary
 
@@ -12,12 +12,13 @@ tablet in the same room. The app should feel like passing a notebook back and fo
 the tedious parts of paper play: drawing a clean board, remembering scores, checking rules, and
 preserving a game when the browser closes.
 
-The collection currently contains four playable games:
+The collection currently contains five playable games:
 
 - Dots & Boxes
 - Tic-Tac-Toe
 - Hex
 - Sprouts
+- Hangman
 
 The long-term direction is to add more paper-and-pencil games without turning the product into a
 generic board-game portal. Every addition should preserve the same intimate, tactile identity and
@@ -47,7 +48,7 @@ The product should become a small, coherent library of games that:
    profiles, preferences, and results survive refreshes in local storage.
 5. **Accessible without losing character.** Keyboard operation, readable labels, non-color cues,
    reduced motion, responsive layouts, and English/Spanish localization are product requirements.
-6. **A collection, not four separate apps.** Shared behavior should remain predictable while each
+6. **A collection, not five separate apps.** Shared behavior should remain predictable while each
    game keeps the rules, board, terminology, and feedback that make it distinct.
 
 ## 3. Audience and play context
@@ -68,6 +69,7 @@ The product should become a small, coherent library of games that:
 
 - A quick 2–5 minute round of Tic-Tac-Toe.
 - A short or medium Dots & Boxes, Hex, or Sprouts match.
+- A pass-the-device Hangman round with a privately entered word.
 - Several rematches between the same two local player profiles.
 - Reviewing the final board or replaying the latest match move by move.
 
@@ -76,22 +78,24 @@ The product should become a small, coherent library of games that:
 ### Collection flow
 
 1. The welcome screen leads to the localized game catalog.
-2. A player selects one of four available games.
+2. A player selects one of five available games.
 3. The game menu offers resume, new game, player records, illustrated rules, and return to catalog.
-4. New-game setup selects or creates two local players and their ink colors. Games with variants
-   then ask for board size or starting-spot count.
+4. New-game setup selects or creates two local players. Board games also use their ink colors, and
+   games with variants ask for board size or starting-spot count. Hangman instead hands the device
+   to one player for private word entry.
 5. Both players share the board and see player-facing turn and result information.
-6. A finished match is saved to game-specific history. Players may view the board, replay the last
-   match, rematch, or return to the game menu.
+6. A finished match is saved to game-specific history. Players may inspect the final state, rematch,
+   or return to the game menu; board games with move histories also offer latest-match replay.
 
 ### Shipped game matrix
 
-| Game         | Current variants     | Core win condition                      | Notable rules and interaction                                                                                 |
-| ------------ | -------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Dots & Boxes | 4×4 or 5×5 dots      | Claim the most boxes                    | Draw orthogonal edges; completing a box grants another turn; a random player starts                           |
-| Tic-Tac-Toe  | Fixed 3×3 grid       | Complete three marks in a line          | X is assigned randomly in the first round; rematches swap X and O; draws and pair-session scores are tracked  |
-| Hex          | 7×7 or 9×9 board     | Connect the player's two assigned sides | No draws; includes the pie-rule swap decision after the opening move and highlights the winning path          |
-| Sprouts      | 2 or 3 initial spots | Make the last legal curve               | Curves may not cross or pass through another spot; spots have three lives; a new spot is added to every curve |
+| Game         | Current variants      | Core win condition                      | Notable rules and interaction                                                                                 |
+| ------------ | --------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Dots & Boxes | 4×4 or 5×5 dots       | Claim the most boxes                    | Draw orthogonal edges; completing a box grants another turn; a random player starts                           |
+| Tic-Tac-Toe  | Fixed 3×3 grid        | Complete three marks in a line          | X is assigned randomly in the first round; rematches swap X and O; draws and pair-session scores are tracked  |
+| Hex          | 7×7 or 9×9 board      | Connect the player's two assigned sides | No draws; includes the pie-rule swap decision after the opening move and highlights the winning path          |
+| Sprouts      | 2 or 3 initial spots  | Make the last legal curve               | Curves may not cross or pass through another spot; spots have three lives; a new spot is added to every curve |
+| Hangman      | Words of 3–12 letters | Guess the word before eight errors      | One player privately enters a Spanish word; the other uses an on-screen alphabet; proposer roles alternate    |
 
 ### Shared systems already implemented
 
@@ -100,8 +104,11 @@ The product should become a small, coherent library of games that:
 - Local player profiles with remembered ink preferences.
 - Game-specific active state, completed state, history, statistics, and rankings.
 - Resume after refresh, restart confirmation, rematch, and read-only completed boards.
-- Replay of the most recently completed match with step, play/pause, restart, and speed controls.
-- Shared result cards and in-game ink selection.
+- Replay of the most recently completed board-game match with step, play/pause, restart, and speed
+  controls.
+- Shared result cards, game options, and in-game ink selection where the game uses player ink.
+- A shared-device secret-word handoff for Hangman with press-and-hold reveal, a screen keyboard,
+  alternating proposer roles, and no secret words retained in history.
 - English and Spanish copy with automatic browser-language selection.
 - System, light, and dark themes; sound, ambience, vibration, and setup-skip preferences.
 - Keyboard-accessible controls, accessible names, reduced-motion handling, and responsive layouts.
@@ -117,8 +124,9 @@ each game module supplies its model and views. Global settings and profiles are 
 and historical game data are stored per game.
 
 Some orchestration is still centralized in `src/main.js`, and Dots & Boxes retains compatibility
-code under `src/game/`. Adding several more games without first tightening the module boundary would
-increase duplicated routes, handlers, setup state, and persistence code.
+code under `src/game/`. Hangman's addition confirmed that another game still requires coordinated
+edits across routing, state, controller branches, views, localization, and tests. Adding several more
+games without first tightening the module boundary would increase that duplication.
 
 ## 5. Current risks and gaps
 
@@ -127,10 +135,13 @@ increase duplicated routes, handlers, setup state, and persistence code.
 - **Sprouts can end prematurely.** Its finite automatic path generator is also used to decide
   whether a legal move remains. A legal freehand route can exist even when that generator cannot
   find one. `SPROUTS_LEGAL_MOVE_PLAN.md` contains the confirmed failure and proposed correction.
-- Browser automation is strongest for Hex. The other games have extensive model and rendered-view
-  tests, but do not yet have an equivalent deterministic end-to-end matrix.
+- Browser automation is strongest for Hex. The other four games have extensive model and
+  rendered-view tests, but do not yet have an equivalent deterministic end-to-end matrix.
 - The rules and interfaces have been reviewed technically, but first-time-player validation should
-  continue, especially for Hex and Sprouts.
+  continue, especially for Hex, Sprouts, and Hangman's shared-device privacy handoff.
+- Hangman communicates remaining errors but does not yet add progressive near-loss tension beyond
+  completing the drawing. Sound, visual emphasis, haptics, and a short suspense beat are candidates
+  for a focused accessible prototype; a real-time countdown is not part of the current rules.
 
 ### Collection scalability risk
 
@@ -144,6 +155,7 @@ increase duplicated routes, handlers, setup state, and persistence code.
 ### In scope
 
 - Deterministic local two-player games traditionally played with pencil and paper.
+- Hidden-information games only when a tested shared-device handoff protects the private state.
 - Short illustrated rules, local profiles, local statistics, rematches, and latest-match replay.
 - Phone-first responsive play with tablet and desktop support.
 - Offline use and static deployment.
@@ -156,7 +168,7 @@ increase duplicated routes, handlers, setup state, and persistence code.
 - Monetization, advertising, virtual currency, or progression systems.
 - User-generated rules, boards, or public content.
 - A historical replay library or replay sharing.
-- Games requiring secret information unless a tested shared-device handoff can protect it.
+- Games whose secret information cannot be protected by a practical shared-device handoff.
 
 These are boundaries, not permanent prohibitions. A future proposal must explain how it supports the
 product vision and what complexity it adds before changing them.
@@ -197,7 +209,8 @@ out of a shared feature when that is more faithful to its design.
 
 - Rules and edge cases are documented before UI implementation.
 - The pure model covers legal and illegal moves, all results, restart, and hydration.
-- Active play, completed results, rematch, latest-match replay, and history survive refreshes.
+- Active play, completed results, rematch, and history survive refreshes. Latest-match replay is
+  required when the game's actions produce a meaningful replayable sequence.
 - Player names and ink preferences integrate with existing profiles without corrupting other games.
 - All visible copy is available in English and Spanish.
 - Touch, keyboard, screen-reader naming, reduced motion, and non-color cues are verified.
@@ -210,16 +223,16 @@ out of a shared feature when that is more faithful to its design.
 
 This roadmap describes decision gates, not promised release dates.
 
-### Phase 0 — Stabilize the four-game collection
+### Phase 0 — Stabilize the five-game collection
 
 1. Correct Sprouts legal-move discovery so an uncertain search cannot award a false win.
-2. Add deterministic browser smoke flows for Dots & Boxes, Tic-Tac-Toe, and Sprouts, then retain the
-   deeper Hex matrix as game-specific coverage.
+2. Add deterministic browser smoke flows for Dots & Boxes, Tic-Tac-Toe, Sprouts, and Hangman, then
+   retain the deeper Hex matrix as game-specific coverage.
 3. Finish separating Dots & Boxes compatibility code from collection-level code.
-4. Refresh current documentation and verify first-time-player comprehension for all four rules
+4. Keep current documentation synchronized and verify first-time-player comprehension for all five
    guides.
 
-**Exit gate:** all four games have trusted end conditions and a shared cross-game browser baseline.
+**Exit gate:** all five games have trusted end conditions and a shared cross-game browser baseline.
 
 ### Phase 1 — Make the collection cheaper to extend
 
@@ -231,7 +244,7 @@ This roadmap describes decision gates, not promised release dates.
 **Exit gate:** a minimal test module can be registered without editing unrelated game-specific
 branches throughout the app.
 
-### Phase 2 — Validate and build the fifth game
+### Phase 2 — Validate and build the sixth game
 
 Use a paper prototype and a thin model spike before committing to full presentation work. Evaluate
 at least two candidates against the criteria above, observe several shared-device play sessions, and
@@ -246,19 +259,20 @@ Suggested candidates for discovery:
 | Sim                    | Short connection game with a compact rule set and no hidden information                                  | Is it familiar and legible enough to earn a permanent catalog position?               |
 | Ultimate Tic-Tac-Toe   | Reuses a familiar foundation while adding spatial strategy                                               | Is it too close to an existing game, and can nine nested boards work on mobile?       |
 
-SOS is the best first prototype because it exercises reusable scoring and extra-turn behavior without
-requiring freehand geometry. This is a recommendation for validation, not an implementation
-commitment.
+Hangman shipped as the fifth game on December 12, 2026, after demonstrating that its private-word
+handoff works on one shared device. SOS remains the best first prototype for a sixth game because it
+exercises reusable scoring and extra-turn behavior without requiring freehand geometry. This is a
+recommendation for validation, not an implementation commitment.
 
 **Exit gate:** the selected game has a validated ruleset, mobile interaction prototype, pure model,
 test plan, localization inventory, and explicit acceptance criteria.
 
 ### Phase 3 — Establish a sustainable release rhythm
 
-After the fifth game ships, review actual play feedback and maintenance cost before selecting a
-sixth. Prefer alternating between small, familiar additions and deeper games; avoid releasing
-several complex geometry games back to back. Each release should improve shared infrastructure or
-prove that the infrastructure already handles the new rules cleanly.
+Before the sixth game ships, review Hangman play feedback and the maintenance cost of supporting five
+different flows. Prefer alternating between small, familiar additions and deeper games; avoid
+releasing several complex geometry games back to back. Each release should improve shared
+infrastructure or prove that the infrastructure already handles the new rules cleanly.
 
 ## 9. Success measures
 

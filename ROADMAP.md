@@ -18,7 +18,63 @@ For each initiative:
 
 An idea moves into implementation only after its questions and validation method are resolved.
 
-## Suggested next-session priorities
+## Current priorities
+
+Reviewed on December 17, 2026. These are the active product and engineering follow-ups; the sections
+below retain completed decisions as historical context.
+
+### 1. Prototype near-loss tension in Hangman
+
+**Status:** Proposed from player feedback; design and implementation remain pending.
+
+**Audience and problem:** Hangman already shows the remaining-error count and progressively completes
+the drawing, but players report that the final guesses do not feel markedly more tense than earlier
+guesses. The goal is to heighten anticipation without introducing a timer or changing the rules.
+
+**Options to compare:**
+
+- An adaptive low-volume music or sound layer that begins with two errors remaining and intensifies
+  for the final chance.
+- A distinct wrong-guess sound and optional vibration pattern near the limit.
+- A visible “last chance” state plus subtle drawing or paper motion, with a static reduced-motion
+  equivalent.
+- A short suspense pause before revealing the next drawing part.
+- No change beyond clearer remaining-error copy.
+
+The first prototype should combine no more than two channels, remain understandable without sound or
+color, respect sound, vibration, and reduced-motion preferences, and stop immediately after a correct
+guess, completion, route change, or hidden tab. Avoid looping effects that become irritating and do
+not add a real-time countdown.
+
+**Validation:** Test the last two errors in English and Spanish, light and dark themes, portrait and
+short landscape layouts, keyboard operation, muted sound, disabled vibration, and reduced motion.
+Ask players whether the ending feels tenser without becoming stressful or obscuring the word and
+keyboard.
+
+### 2. Correct Sprouts legal-move discovery
+
+**Status:** Confirmed correctness defect with an implementation plan in
+`SPROUTS_LEGAL_MOVE_PLAN.md`.
+
+The current finite path search can fail to find a legal exterior curve and incorrectly treat that
+uncertainty as proof that the match has ended. Implement the endpoint-aware fallback search and
+three-state result described in the focused plan before considering Sprouts' end condition trusted.
+
+### 3. Establish a shared browser baseline
+
+**Status:** Hex has a deterministic 85-assertion Chromium matrix. Dots & Boxes, Tic-Tac-Toe,
+Sprouts, and Hangman still need smaller deterministic smoke flows covering start, resume, completion,
+rematch, settings, and responsive shared-device interaction.
+
+### 4. Reduce the cost of adding another game
+
+**Status:** Pending. Hangman shipped successfully but required coordinated branches across the
+registry, router, persistence, controller, views, localization, statistics, and tests.
+
+Define the game adapter, extract repeated orchestration, add a registration conformance suite, and
+finish the Dots & Boxes namespace migration before committing to a sixth game.
+
+## Completed foundation work
 
 ### 1. Establish the Paper & Pencil Games catalog
 
@@ -205,8 +261,8 @@ duplicated actions, opposite card inclinations, and the absence of active board 
 controls. The complete 63-test suite, ESLint, Prettier check, and production build pass. Playwright
 inspection covered portrait and short-landscape positioning, simultaneous opposite-edge entry,
 random tilt bounds, spacing from both player panels, keyboard-accessible actions, and final-board
-inspection. Permanent automated browser coverage remains part of the **Add Playwright end-to-end
-testing** follow-up.
+inspection. Permanent automated browser coverage remains part of the **Expand Playwright browser
+coverage** follow-up.
 
 ### 6. Refine the Hex winning-path animation
 
@@ -228,6 +284,29 @@ cell and reach both ends of a seven-cell path. The complete 77-test suite, ESLin
 production build pass. The deterministic Hex browser matrix passes 85 assertions across desktop
 light, mobile dark, short-landscape swap, winning-path/rematch, and shared result-dialog flows. It
 also verifies animation cleanup and the persistent final color of every path cell.
+
+### 7. Add Hangman
+
+**Status:** Implemented and refined December 12–14, 2026.
+
+**Implemented behavior:** Hangman is the fifth local two-player game in the catalog. One player uses
+a private, player-facing entry screen to choose a 3–12 letter Spanish word, with press-and-hold reveal
+and an on-screen alphabet that prevents accidental system-keyboard exposure. The other player guesses
+from the shared play screen. New games allow eight errors; legacy six-error rounds remain compatible.
+Rematches alternate the proposer so both players receive each role.
+
+The game supports resume after refresh, game options, rematch, localized rules, mirrored result
+cards, player history, rankings, automatic player names, English and Spanish UI, and responsive
+portrait and short-landscape layouts. History stores word length and error count without retaining
+the secret word. The final drawing includes a loss expression, while the completed word remains
+visible behind the result flow.
+
+**Validation completed:** Model, hydration, route, persistence, rendered-view, localization, history,
+and result-state coverage are automated in the Node suite. Focused visual refinements addressed word
+entry, turn orientation, mobile layout, result flow, loss animation, and shared game options.
+
+**Follow-up:** The near-loss tension prototype is now an active priority above. Hangman also needs a
+deterministic browser smoke flow as part of the shared baseline.
 
 ## Further product ideas
 
@@ -283,7 +362,7 @@ abandoned board to match history. Starting a new setup remains a separate action
 **Validation completed:** The game model and rendered empty/non-empty states have automated regression
 coverage. The complete Node test suite, ESLint, Prettier check, and production build pass. A manual
 visual inspection was completed by the product owner. Browser automation remains a separate
-engineering follow-up under **Add Playwright end-to-end testing**.
+engineering follow-up under **Expand Playwright browser coverage**.
 
 ### Change player colors during a match
 
@@ -418,7 +497,7 @@ privacy, moderation, anti-abuse rules, ownership, and ongoing cost are explicitl
 
 Primary message:
 
-> Turn your phone into a notebook page. Two players, one device, no account, and nothing to install and no adds.
+> Turn your phone into a notebook page. Two players, one device, no account, nothing to install, and no ads.
 
 Alternative messages:
 
@@ -481,16 +560,15 @@ lot silently become a committed backlog.
 
 ### Technical risk review
 
-Reviewed on 2026-12-05. Use this summary when planning future engineering work so resolved
+Reviewed on 2026-12-17. Use this summary when planning future engineering work so resolved
 repository-hygiene concerns are not reopened unnecessarily.
 
-#### Priority 1: Add focused end-to-end coverage
+#### Priority 1: Expand focused end-to-end coverage
 
-The main remaining quality risk is the absence of automated browser tests. Manual Playwright CLI
-runs and their local snapshots are useful during development, but they are not reproducible CI
-coverage. Follow the dedicated **Add Playwright end-to-end testing** plan below. Start with Chromium
-and a small set of critical journeys rather than duplicating game-model unit tests. Capture
-screenshots and traces on failure, and keep generated artifacts outside version control.
+The deterministic Hex matrix now provides reproducible Chromium coverage with screenshots, traces,
+and logs under `output/playwright/`. The main remaining quality risk is that Dots & Boxes,
+Tic-Tac-Toe, Sprouts, and Hangman do not share a smaller automated browser baseline. Follow the
+dedicated **Expand Playwright browser coverage** plan below and avoid duplicating game-model tests.
 
 #### Priority 2: Make the Dots & Boxes starting player deterministic in tests
 
@@ -512,28 +590,29 @@ internal and test imports, and remove the compatibility path after it has no con
 - `.playwright-cli/` and `output/playwright/` are ignored and are not tracked. They may be cleaned
   locally when no longer useful, but they are not a repository synchronization risk.
 
-### Add Playwright end-to-end testing
+### Expand Playwright browser coverage
 
-**Current state:** The project has Node-based unit tests, but it does not include Playwright or an
-automated browser test configuration. Visible interaction changes therefore still require manual
-browser verification.
+**Current state:** The project has Node-based unit tests, the Playwright CLI, and a deterministic Hex
+browser matrix invoked with `npm run qa:hex`. The other four games still rely on unit/rendered-view
+coverage plus focused manual browser verification.
 
-Add Playwright only as an explicit testing-infrastructure change, including its browser installation,
-local Vite server lifecycle, artifact location, and CI behavior. Keep end-to-end tests focused on
-critical user journeys rather than duplicating the game-model unit tests.
+Reuse the existing browser installation, fixed-port Vite lifecycle, artifact conventions, and
+single-session approach. Add small game-specific flows behind one shared command, keeping browser
+tests focused on critical journeys rather than duplicating the game-model unit tests.
 
 The initial browser coverage should include:
 
-- Starting and completing games with both board sizes.
+- Starting and completing each game, including every supported board-size or setup variant.
 - Refreshing and resuming an unfinished game.
 - Opening Game Options and using it with touch-equivalent clicks and the keyboard.
 - Cancelling a match restart without changing the board.
 - Requiring confirmation from both players before restarting a match.
-- Verifying that a restart preserves players, colors, board size, and starting player while clearing
-  lines, boxes, scores, and streak state.
+- Verifying that a restart preserves the applicable players, colors, variant, and starting role while
+  clearing the active round state.
+- Protecting Hangman's secret-word handoff and verifying proposer alternation on rematch.
 - Rematches, settings persistence, hash-route deep links, light and dark themes, and narrow mobile and
   short landscape layouts.
 
-Before implementation, decide which browser projects and viewport matrix provide useful coverage
-without making the small application unnecessarily expensive to maintain. Document the local and CI
-commands alongside the existing test commands in the repository guidelines.
+Keep Chromium as the shared baseline unless a browser-specific defect justifies expansion. Cover one
+desktop, one narrow mobile, and one short-landscape viewport across the suite without multiplying
+every flow by every viewport. Document the shared local and CI commands alongside `npm run qa:hex`.
