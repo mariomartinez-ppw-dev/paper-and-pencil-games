@@ -47,6 +47,7 @@ function store({
   history = [],
   dotsCompleted,
   ticTacToeCompleted,
+  hangmanCompleted,
 }) {
   const hex = emptyGameStore();
   if (active) hex.active = active;
@@ -54,6 +55,8 @@ function store({
   hex.history = history;
   const dotsAndBoxes = emptyGameStore();
   if (dotsCompleted) dotsAndBoxes.completed = dotsCompleted;
+  const hangman = emptyGameStore();
+  if (hangmanCompleted) hangman.completed = hangmanCompleted;
   const ticTacToe = emptyGameStore();
   if (ticTacToeCompleted) {
     ticTacToe.completed = ticTacToeCompleted;
@@ -77,6 +80,7 @@ function store({
       dotsAndBoxes,
       ticTacToe,
       hex,
+      hangman,
     },
   };
 }
@@ -150,6 +154,19 @@ const ticTacToeCompleted = {
   done: true,
 };
 
+const hangmanCompleted = {
+  word: 'ABC',
+  players: players.map((player) => ({ ...player })),
+  proposer: 1,
+  guesser: 0,
+  guessed: ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'],
+  errors: 8,
+  maxErrors: 8,
+  done: true,
+  winner: 1,
+  turn: 0,
+};
+
 export const hexFixtures = {
   desktop7: store({ language: 'en', theme: 'light', active: active7 }),
   mobile9: store({ language: 'es', theme: 'dark', active: active9 }),
@@ -172,4 +189,5 @@ export const hexFixtures = {
   }),
   dotsCompleted: store({ language: 'en', theme: 'light', dotsCompleted }),
   ticTacToeCompleted: store({ language: 'en', theme: 'dark', ticTacToeCompleted }),
+  hangmanCompleted: store({ language: 'en', theme: 'light', hangmanCompleted }),
 };

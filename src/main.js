@@ -1442,6 +1442,10 @@ app.addEventListener('change', (event) => {
     renderRoute();
     return;
   }
+  if (key === 'paper') {
+    document.documentElement.dataset.paper = store.settings.paper;
+    return;
+  }
   applyTheme();
   audio.ambience();
 });
@@ -2102,6 +2106,7 @@ window.addEventListener('pagehide', audio.stopHangmanCue);
 window.addEventListener('pageshow', syncHangmanAudio);
 applyLanguage();
 applyTheme();
+document.documentElement.dataset.paper = store.settings.paper;
 if (!location.hash) redirect('/welcome');
 else renderRoute();
 

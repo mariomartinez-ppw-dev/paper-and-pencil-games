@@ -1,4 +1,5 @@
 import { getLocale, t } from '../i18n.js';
+import { paperStyles } from '../state/app-store.js';
 
 export function renderSettings(settings) {
   const themes = ['system', 'light', 'dark']
@@ -33,7 +34,14 @@ export function renderSettings(settings) {
     )
     .join('');
 
-  return `<h2>${t('settings.title')}</h2><div class="settings"><label>${t('settings.language')} <select data-setting="language">${languages}</select></label><label>${t('settings.theme')} <select data-setting="theme">${themes}</select></label>${toggles}<button data-action="export">${t('settings.export')}</button><button data-action="catalog">${t('common.back')}</button></div>`;
+  const papers = paperStyles
+    .map(
+      (paper) =>
+        `<label><input type="radio" name="paper" data-setting="paper" value="${paper}" ${settings.paper === paper ? 'checked' : ''}><span class="paper-swatch" data-paper="${paper}" aria-hidden="true"></span><span>${t(`settings.paper.${paper}`)}</span></label>`,
+    )
+    .join('');
+
+  return `<h2>${t('settings.title')}</h2><div class="settings"><label>${t('settings.language')} <select data-setting="language">${languages}</select></label><label>${t('settings.theme')} <select data-setting="theme">${themes}</select></label><fieldset class="paper-settings"><legend>${t('settings.paper')}</legend><div class="paper-choices">${papers}</div></fieldset>${toggles}<button data-action="export">${t('settings.export')}</button><button data-action="catalog">${t('common.back')}</button></div>`;
 }
 
 export function renderRules() {

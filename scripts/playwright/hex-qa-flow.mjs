@@ -430,9 +430,22 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
         route: '/games/tic-tac-toe/game-over',
         board: '.ttt-board',
       },
+      {
+        name: 'hangman',
+        fixture: fixtures.hangmanCompleted,
+        route: '/games/hangman/game-over',
+        board: '.hangman-drawing',
+      },
     ]) {
       await loadFixture(game.fixture, game.route, { width: 402, height: 875 });
       await page.locator('#game-result[open].result-dealing').waitFor();
+      assert(
+        await page.locator('#game-result').evaluate((dialog) => {
+          const style = getComputedStyle(dialog);
+          return style.scrollbarWidth === 'none';
+        }),
+        `${game.name} result scrollbar is hidden during the animation`,
+      );
       const initialAnimations = await page
         .locator('#game-result')
         .evaluate((dialog) =>
@@ -495,8 +508,21 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
       );
       await page.waitForTimeout(160);
       await screenshot(`${game.name}-reopened-result-dialog`);
+      await page.setViewportSize({ width: 402, height: 460 });
+      await page.locator('#game-result.result-dealing').waitFor({ state: 'hidden' });
+      assert(
+        await page
+          .locator('#game-result[open]')
+          .evaluate(
+            (dialog) =>
+              dialog.scrollHeight > dialog.clientHeight &&
+              getComputedStyle(dialog).scrollbarWidth === 'auto' &&
+              getComputedStyle(dialog, '::-webkit-scrollbar').display !== 'none',
+          ),
+        `${game.name} restores the native scrollbar after settling on short portrait screens`,
+      );
     }
-    summary.push({ flow: 'shared-result-dialog-reopen', assertions: 12 });
+    summary.push({ flow: 'shared-result-dialog-reopen', assertions: 24 });
 
     assert(
       browserMessages.length === 0,

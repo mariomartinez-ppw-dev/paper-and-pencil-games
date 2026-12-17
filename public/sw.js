@@ -28,7 +28,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(e.request);
+      // The precache contains same-origin build files shared by regular and crossorigin requests.
+      const cached = await cache.match(e.request, { ignoreVary: true });
       if (!cached) return fetch(e.request);
       const range = e.request.headers.get('range');
       if (!range) return cached;

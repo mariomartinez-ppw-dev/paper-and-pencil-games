@@ -3,6 +3,7 @@ import { displayPlayerName } from '../i18n.js';
 
 export const storageKey = 'paper-pencil-games-v1';
 export const legacyStorageKey = 'dots-notebook-v1';
+export const paperStyles = ['fine-grid', 'large-grid', 'ruled', 'dotted', 'double-ruled', 'plain'];
 
 function defaultDotsAndBoxes() {
   return {
@@ -57,6 +58,7 @@ function defaultHangman() {
 const defaultSettings = {
   language: 'auto',
   theme: 'system',
+  paper: paperStyles[0],
   skipPlayerSetup: false,
   sound: true,
   hangmanEffects: false,
@@ -156,6 +158,7 @@ function normalizeStore(stored = {}) {
   });
 
   const settings = { ...defaultSettings, ...stored.settings };
+  if (!paperStyles.includes(settings.paper)) settings.paper = defaultSettings.paper;
   if (typeof settings.hangmanKeySound !== 'boolean') {
     settings.hangmanKeySound = Boolean(settings.sound);
     settings.hangmanEffects = Boolean(settings.sound && settings.hangmanEffects);
