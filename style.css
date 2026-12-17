@@ -1733,6 +1733,9 @@ small,
   gap: 14px;
   margin-top: 24px;
 }
+.game-options.face-top > .game-options-card {
+  transform: rotate(180deg);
+}
 .danger-action {
   margin-top: 12px;
   color: #a52c38;

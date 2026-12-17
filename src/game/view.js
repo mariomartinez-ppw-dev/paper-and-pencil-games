@@ -132,7 +132,8 @@ export function renderGameOptionsTrigger({ compact = false } = {}) {
 }
 
 export function renderGameOptionsDialog(settings, options = {}) {
-  return `<dialog id="game-options" class="game-options" aria-labelledby="game-options-title">${renderGameOptions(settings, options)}</dialog>`;
+  const orientation = options.faceTop ? ' face-top' : '';
+  return `<dialog id="game-options" class="game-options${orientation}" aria-labelledby="game-options-title">${renderGameOptions(settings, options)}</dialog>`;
 }
 
 export function renderGameOptionsControl(settings, options = {}) {

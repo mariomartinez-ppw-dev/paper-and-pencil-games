@@ -42,7 +42,11 @@ export function renderHangmanWordEntry(proposer, proposerIndex = 0, settings = d
   const visibilityIcon = `<svg class="hangman-reveal-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.75"/><path class="hangman-reveal-slash" d="m4 4 16 16"/></svg>`;
   const orientation = proposerIndex === 1 ? ' top' : ' bottom';
   const header = renderHangmanTurnHeader(proposer, 'hangman.enterTitle', false);
-  return `<section class="static-page hangman-entry${orientation}">${header}<form data-form="hangman-word" novalidate><div class="hangman-entry-content"><label for="hangman-word">${t('hangman.wordLabel')}</label><div class="hangman-secret-field"><input id="hangman-word" name="word" type="password" maxlength="12" autocomplete="off" aria-describedby="hangman-word-error" readonly required><button class="hangman-reveal" type="button" data-hangman-reveal aria-label="${t('hangman.revealHold')}" aria-controls="hangman-word" aria-pressed="false">${visibilityIcon}</button></div><p id="hangman-word-error" class="hangman-word-error" role="status" aria-live="polite" hidden></p><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}<button type="button" data-hangman-key="backspace" aria-label="${t('hangman.backspace')}">⌫</button></div></div><div class="hangman-entry-actions"><button class="hangman-confirm" type="submit" disabled>${t('hangman.confirm')}</button>${renderGameOptionsTrigger({ compact: true })}</div></form></section>${renderGameOptionsDialog(settings, hangmanOptions)}`;
+  const options = renderGameOptionsDialog(settings, {
+    ...hangmanOptions,
+    faceTop: proposerIndex === 1,
+  });
+  return `<section class="static-page hangman-entry${orientation}">${header}<form data-form="hangman-word" novalidate><div class="hangman-entry-content"><label for="hangman-word">${t('hangman.wordLabel')}</label><div class="hangman-secret-field"><input id="hangman-word" name="word" type="password" maxlength="12" autocomplete="off" aria-describedby="hangman-word-error" readonly required><button class="hangman-reveal" type="button" data-hangman-reveal aria-label="${t('hangman.revealHold')}" aria-controls="hangman-word" aria-pressed="false">${visibilityIcon}</button></div><p id="hangman-word-error" class="hangman-word-error" role="status" aria-live="polite" hidden></p><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}<button type="button" data-hangman-key="backspace" aria-label="${t('hangman.backspace')}">⌫</button></div></div><div class="hangman-entry-actions"><button class="hangman-confirm" type="submit" disabled>${t('hangman.confirm')}</button>${renderGameOptionsTrigger({ compact: true })}</div></form></section>${options}`;
 }
 
 function renderResult(game) {
@@ -116,7 +120,9 @@ export function renderHangmanGame(game, gameOver = false, settings = defaultSett
     ? `<button class="result-summary hangman-result-summary" data-action="show-result" data-i="${game.guesser}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
     : '';
   const header = renderHangmanTurnHeader(guesserPlayer, 'hangman.guesserTurn');
-  const options = gameOver ? '' : renderGameOptionsDialog(settings, hangmanOptions);
+  const options = gameOver
+    ? ''
+    : renderGameOptionsDialog(settings, { ...hangmanOptions, faceTop: game.guesser === 1 });
   const playOptions = gameOver ? '' : renderGameOptionsTrigger({ compact: true });
   return `<section class="static-page hangman-game"><div class="hangman-play-surface${orientation}${gameOver ? ' game-over' : ''}">${header}<svg class="hangman-drawing" viewBox="12 4 104 100" role="img" aria-label="${t('hangman.errors', { count: game.errors, remaining })}"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${parts}${lossFace}</g></svg><div class="hangman-guess-summary"><p class="hangman-word" aria-label="${t('hangman.wordProgress')}">${chars}</p><p class="hangman-status" aria-live="polite">${t('hangman.letterCount', { count: [...game.word].length })} · ${t('hangman.errors', { count: game.errors, remaining })}</p></div><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}${playOptions}</div>${resultControl}</div>${gameOver ? renderResult(game) : ''}</section>${options}`;
 }

@@ -33,6 +33,7 @@ test('renders a complete word-entry title for automatic players', () => {
   );
   assert.doesNotMatch(html, /<h2>,/);
   assert.match(html, /class="static-page hangman-entry bottom"/);
+  assert.match(html, /id="game-options" class="game-options"/);
   assert.match(html, /data-action="open-game-options"/);
   assert.match(html, /class="game-options-trigger compact"[\s\S]*aria-label="Game options"/);
   assert.match(html, /class="game-options-icon"[^>]*aria-hidden="true"/);
@@ -56,6 +57,7 @@ test('orients a rematch word entry toward player two', () => {
 
   assert.match(html, /aria-label="Player 2, enter a secret word">P2, enter a secret word/);
   assert.match(html, /class="static-page hangman-entry top"/);
+  assert.match(html, /id="game-options" class="game-options face-top"/);
 });
 
 test('localizes the shared Hangman options', () => {
@@ -78,6 +80,8 @@ test('orients play toward the guesser and renders clean hidden letter slots', ()
 
   assert.match(topHtml, /class="hangman-play-surface top"/);
   assert.match(bottomHtml, /class="hangman-play-surface bottom"/);
+  assert.match(topHtml, /id="game-options" class="game-options face-top"/);
+  assert.match(bottomHtml, /id="game-options" class="game-options"/);
   assert.match(topHtml, /<h2 aria-label="Player 2, guess the word">P2, guess the word<\/h2>/);
   assert.match(bottomHtml, /<h2 aria-label="Player 1, guess the word">P1, guess the word<\/h2>/);
   assert.match(topHtml, /data-action="open-game-options"/);
