@@ -8,18 +8,10 @@ export function renderSettings(settings) {
         `<option ${settings.theme === theme ? 'selected' : ''} value="${theme}">${t(`settings.theme.${theme}`)}</option>`,
     )
     .join('');
-  const toggles = [
-    ['skipPlayerSetup', t('settings.skipPlayerSetup')],
-    ['sound', t('settings.sound')],
-    ['hangmanKeySound', t('settings.hangmanKeySound')],
-    ['hangmanEffects', t('settings.hangmanEffects')],
-    ['ambient', t('settings.ambient')],
-    ['vibration', t('settings.vibration')],
-  ]
-    .map(
-      ([key, label]) =>
-        `<label>${label}<input type="checkbox" data-setting="${key}" ${settings[key] ? 'checked' : ''}></label>`,
-    )
+  const toggle = (key) =>
+    `<label class="setting-row">${t(`settings.${key}`)}<input type="checkbox" data-setting="${key}" ${settings[key] ? 'checked' : ''}></label>`;
+  const feedback = ['sound', 'hangmanKeySound', 'hangmanEffects', 'ambient', 'vibration']
+    .map(toggle)
     .join('');
 
   const resolvedLanguage = t(`settings.languageName.${getLocale()}`);
@@ -41,7 +33,31 @@ export function renderSettings(settings) {
     )
     .join('');
 
-  return `<h2>${t('settings.title')}</h2><div class="settings"><label>${t('settings.language')} <select data-setting="language">${languages}</select></label><label>${t('settings.theme')} <select data-setting="theme">${themes}</select></label><fieldset class="paper-settings"><legend>${t('settings.paper')}</legend><div class="paper-choices">${papers}</div></fieldset>${toggles}<button data-action="export">${t('settings.export')}</button><button data-action="catalog">${t('common.back')}</button></div>`;
+  return `<section class="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">${t('settings.title')}</h2>
+    <section class="settings-section" aria-labelledby="settings-general">
+      <h3 id="settings-general">${t('settings.general')}</h3>
+      <label class="setting-row">${t('settings.language')} <select data-setting="language">${languages}</select></label>
+      ${toggle('skipPlayerSetup')}
+    </section>
+    <section class="settings-section" aria-labelledby="settings-appearance">
+      <h3 id="settings-appearance">${t('settings.appearance')}</h3>
+      <label class="setting-row">${t('settings.theme')} <select data-setting="theme">${themes}</select></label>
+      <fieldset class="paper-settings">
+        <legend>${t('settings.paper')}</legend>
+        <div class="paper-choices">${papers}</div>
+      </fieldset>
+    </section>
+    <section class="settings-section" aria-labelledby="settings-feedback">
+      <h3 id="settings-feedback">${t('settings.feedback')}</h3>
+      ${feedback}
+    </section>
+    <section class="settings-section" aria-labelledby="settings-data">
+      <h3 id="settings-data">${t('settings.data')}</h3>
+      <button data-action="export">${t('settings.export')}</button>
+    </section>
+    <button data-action="catalog">${t('common.back')}</button>
+  </section>`;
 }
 
 export function renderRules() {

@@ -28,31 +28,34 @@
 }
 :root,
 [data-paper] {
-  --paper-light: #f8f9fc;
-  --paper-dark: #252d39;
-  --paper-pattern-light: #576f9e35;
-  --paper-pattern-dark: #92a7d040;
+  --paper-light: #f8f5ec;
+  --paper-dark: #292f38;
+  --paper-pattern-light: #5c70932e;
+  --paper-pattern-dark: #93a3bc32;
   --paper-margin-light: transparent;
   --paper-margin-dark: transparent;
-  --paper-veil-light: 74%;
-  --paper-veil-dark: 86%;
+  --paper-veil-light: 64%;
+  --paper-veil-dark: 80%;
   --paper-fiber-size: 420px;
   --paper: var(--paper-light);
   --paper-pattern: var(--paper-pattern-light);
   --paper-margin: var(--paper-margin-light);
   --paper-veil: var(--paper-veil-light);
   --paper-spacing: 24px;
+  --paper-stroke: 1.6px;
   --paper-margin-line: none;
   --paper-margin-position: 27px 0;
   --paper-horizontal: repeating-linear-gradient(
     0deg,
-    transparent 0 calc(var(--paper-spacing) - 1px),
-    var(--paper-pattern) calc(var(--paper-spacing) - 1px) var(--paper-spacing)
+    transparent 0 calc(var(--paper-spacing) - var(--paper-stroke)),
+    var(--paper-pattern) calc(var(--paper-spacing) - 0.9px),
+    transparent var(--paper-spacing)
   );
   --paper-vertical: repeating-linear-gradient(
     90deg,
-    transparent 0 calc(var(--paper-spacing) - 1px),
-    var(--paper-pattern) calc(var(--paper-spacing) - 1px) var(--paper-spacing)
+    transparent 0 calc(var(--paper-spacing) - var(--paper-stroke)),
+    var(--paper-pattern) calc(var(--paper-spacing) - 0.7px),
+    transparent var(--paper-spacing)
   );
   --paper-tile: auto;
 }
@@ -64,62 +67,63 @@
   --paper-veil: var(--paper-veil-dark);
 }
 [data-paper='large-grid'] {
-  --paper-light: #edf6f2;
-  --paper-dark: #233633;
-  --paper-pattern-light: #477eaa52;
-  --paper-pattern-dark: #78aeb24a;
-  --paper-margin-light: #bf686569;
-  --paper-margin-dark: #ca8b8067;
+  --paper-light: #edf4ef;
+  --paper-dark: #263532;
+  --paper-pattern-light: #557c8e45;
+  --paper-pattern-dark: #87a4a440;
+  --paper-margin-light: #a66d6456;
+  --paper-margin-dark: #bf8b7f56;
   --paper-veil-light: 58%;
   --paper-veil-dark: 78%;
   --paper-fiber-size: 540px;
   --paper-spacing: 36px;
-  --paper-margin-line: linear-gradient(180deg, var(--paper-margin) 1px, transparent 1px);
+  --paper-margin-line: linear-gradient(180deg, var(--paper-margin) 0.55px, transparent 1.7px);
   --paper-margin-position: 0 20px;
 }
 [data-paper='ruled'] {
   --paper-light: #fcfcfa;
   --paper-dark: #2c2e33;
-  --paper-pattern-light: #478fae61;
-  --paper-pattern-dark: #7a9ec758;
-  --paper-margin-light: #cc4e6285;
-  --paper-margin-dark: #ce7b8a77;
+  --paper-pattern-light: #507fa353;
+  --paper-pattern-dark: #829cc54a;
+  --paper-margin-light: #b557626f;
+  --paper-margin-dark: #c0808962;
   --paper-veil-light: 80%;
   --paper-veil-dark: 90%;
   --paper-fiber-size: 380px;
   --paper-spacing: 28px;
-  --paper-margin-line: linear-gradient(90deg, var(--paper-margin) 1px, transparent 1px);
+  --paper-margin-line: linear-gradient(90deg, var(--paper-margin) 0.55px, transparent 1.7px);
   --paper-vertical: none;
 }
 [data-paper='dotted'] {
   --paper-light: #f7f4fa;
   --paper-dark: #302b3d;
-  --paper-pattern-light: #8b6ca96b;
-  --paper-pattern-dark: #b9a2d27d;
+  --paper-pattern-light: #8d79a15c;
+  --paper-pattern-dark: #b4a2c66a;
   --paper-veil-light: 88%;
   --paper-veil-dark: 94%;
   --paper-fiber-size: 410px;
   --paper-horizontal: none;
-  --paper-vertical: radial-gradient(circle, var(--paper-pattern) 0.8px, transparent 1.3px);
+  --paper-vertical: radial-gradient(circle, var(--paper-pattern) 0.6px, transparent 1.4px);
   --paper-tile: 18px 18px;
 }
 [data-paper='double-ruled'] {
-  --paper-light: #fbefee;
-  --paper-dark: #352931;
-  --paper-pattern-light: #5878aa58;
-  --paper-pattern-dark: #a99bc756;
-  --paper-margin-light: #be6c8661;
-  --paper-margin-dark: #c488a06b;
-  --paper-veil-light: 48%;
+  --paper-light: #faf5eb;
+  --paper-dark: #353037;
+  --paper-pattern-light: #60799d4c;
+  --paper-pattern-dark: #a59bb94b;
+  --paper-margin-light: #a96c7957;
+  --paper-margin-dark: #b68b9c45;
+  --paper-veil-light: 56%;
   --paper-veil-dark: 75%;
   --paper-fiber-size: 580px;
-  --paper-margin-line: linear-gradient(90deg, var(--paper-margin) 1px, transparent 1px);
+  --paper-margin-line: linear-gradient(90deg, var(--paper-margin) 0.55px, transparent 1.7px);
   --paper-horizontal: repeating-linear-gradient(
     0deg,
-    transparent 0 26px,
-    var(--paper-pattern) 26px 27px,
-    transparent 27px 33px,
-    var(--paper-pattern) 33px 34px
+    transparent 0 25.5px,
+    var(--paper-pattern) 26.4px,
+    transparent 27.2px 32.4px,
+    var(--paper-pattern) 33.1px,
+    transparent 34px
   );
   --paper-vertical: none;
 }
@@ -141,12 +145,12 @@ body,
 .game-options {
   background-color: var(--paper);
   background-image:
-    var(--paper-margin-line), var(--paper-horizontal), var(--paper-vertical),
-    var(--paper-finish, none, none, none), url('/assets/textures/paper-fibers.webp');
+    var(--paper-finish, none, none), var(--paper-margin-line), var(--paper-horizontal),
+    var(--paper-vertical), var(--paper-fiber-veil, none), url('/assets/textures/paper-fibers.webp');
   background-position:
+    0 0,
+    0 0,
     var(--paper-margin-position),
-    0 0,
-    0 0,
     0 0,
     0 0,
     0 0,
@@ -155,9 +159,9 @@ body,
   background-size:
     auto,
     auto,
+    auto,
+    auto,
     var(--paper-tile),
-    auto,
-    auto,
     auto,
     var(--paper-fiber-size) auto;
 }
@@ -167,19 +171,19 @@ body,
   .floating-window,
   .result-face,
   .game-options {
-    --paper-fiber-veil: color-mix(in srgb, var(--paper) var(--paper-veil), transparent);
+    --paper-fiber-wash: color-mix(in srgb, var(--paper) var(--paper-veil), transparent);
+    --paper-fiber-veil: linear-gradient(var(--paper-fiber-wash), var(--paper-fiber-wash));
     --paper-finish:
       radial-gradient(
         ellipse at 82% 76%,
         color-mix(in srgb, var(--paper-shadow) 6%, transparent),
-        transparent 13%
+        transparent 62%
       ),
       radial-gradient(
         ellipse at 18% 34%,
         color-mix(in srgb, var(--paper-highlight) 12%, transparent),
-        transparent 16%
-      ),
-      linear-gradient(var(--paper-fiber-veil), var(--paper-fiber-veil));
+        transparent 54%
+      );
   }
 }
 * {
@@ -1423,25 +1427,43 @@ small,
   flex-shrink: 0;
 }
 .settings {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  gap: 16px;
+  display: grid;
+  gap: 20px;
 }
-.settings label {
+.settings > h2 {
+  margin: 0;
+  font:
+    700 2.5rem/1 'Caveat',
+    cursive;
+}
+.settings-section h3 {
+  margin: 0 0 4px;
+  font:
+    700 1.5rem/1.15 'Caveat',
+    cursive;
+}
+.setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  min-height: 44px;
 }
 .settings select {
+  max-inline-size: 60%;
+  min-height: 44px;
   background: var(--paper);
   padding: 6px;
 }
+.setting-row input {
+  flex: none;
+  inline-size: 19px;
+  block-size: 19px;
+  margin: 0 4px;
+}
 .paper-settings {
   min-inline-size: 0;
-  margin: 0;
+  margin: 8px 0 0;
   padding: 0;
   border: 0;
 }
@@ -1498,9 +1520,6 @@ small,
 .paper-choices input:focus-visible + .paper-swatch {
   outline: 3px solid #29adff;
   outline-offset: 1px;
-}
-.settings button:first-of-type {
-  margin-top: auto;
 }
 .static-page {
   display: flex;
