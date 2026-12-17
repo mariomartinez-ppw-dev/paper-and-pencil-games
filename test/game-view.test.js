@@ -27,7 +27,7 @@ test('renders conquered boxes without exposed rounded corners and hides controls
   assert.match(html, /stroke="#ff004d" stroke-width="6"/);
   assert.match(html, /<dialog id="game-options"/);
   assert.match(html, /data-action="open-game-options"/);
-  assert.match(html, /Pencil sound: On/);
+  assert.match(html, /Move, scoring, and win sounds: On/);
   assert.match(html, /Classroom: Off/);
   assert.ok(html.indexOf('Return to Dots & Boxes menu') < html.indexOf('Restart match'));
 });

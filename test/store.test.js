@@ -10,6 +10,7 @@ import {
   rankedTicTacToePlayers,
   rankedHexPlayers,
   rankedSproutsPlayers,
+  saveStore,
   storageKey,
   ticTacToePlayerStats,
   ticTacToeSessionForPlayers,
@@ -33,6 +34,31 @@ function game(first, second, firstScore, secondScore) {
     date: '2026-01-01T00:00:00.000Z',
   };
 }
+
+test('keeps old Hangman sounds muted until the player enables them independently', () => {
+  const entries = new Map([
+    [storageKey, JSON.stringify({ games: {}, settings: { sound: false, hangmanEffects: true } })],
+  ]);
+  const storage = {
+    getItem: (key) => entries.get(key) ?? null,
+    setItem: (key, value) => entries.set(key, value),
+  };
+
+  const store = loadStore(storage);
+  assert.equal(store.settings.hangmanKeySound, false);
+  assert.equal(store.settings.hangmanEffects, false);
+  assert.equal(loadStore(storage).settings.hangmanEffects, false);
+
+  saveStore(store, storage);
+  assert.equal(loadStore(storage).settings.hangmanEffects, false);
+
+  store.settings.hangmanEffects = true;
+  saveStore(store, storage);
+  const saved = loadStore(storage).settings;
+  assert.equal(saved.sound, false);
+  assert.equal(saved.hangmanKeySound, false);
+  assert.equal(saved.hangmanEffects, true);
+});
 
 test('starts a clean store with red and blue setup colors', () => {
   const store = loadStore({ getItem: () => null });

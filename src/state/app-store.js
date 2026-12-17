@@ -155,9 +155,15 @@ function normalizeStore(stored = {}) {
     return color ? { ...profile, color } : profile;
   });
 
+  const settings = { ...defaultSettings, ...stored.settings };
+  if (typeof settings.hangmanKeySound !== 'boolean') {
+    settings.hangmanKeySound = Boolean(settings.sound);
+    settings.hangmanEffects = Boolean(settings.sound && settings.hangmanEffects);
+  }
+
   return {
     version: 1,
-    settings: { ...defaultSettings, ...stored.settings },
+    settings,
     players,
     games: {
       dotsAndBoxes: { ...dots, history, last },

@@ -2033,15 +2033,17 @@ app.addEventListener('click', (event) => {
     case 'credits':
       navigate('/credits');
       break;
-    case 'mute':
-      store.settings.sound = !store.settings.sound;
+    case 'mute': {
+      const key = data.soundSetting;
+      const enabled = !store.settings[key];
+      store.settings[key] = enabled;
       save();
       element.textContent = t(data.soundLabelKey, {
-        state: t(store.settings.sound ? 'common.on' : 'common.off'),
+        state: t(enabled ? 'common.on' : 'common.off'),
       });
-      element.setAttribute('aria-pressed', store.settings.sound);
-      syncHangmanAudio();
+      element.setAttribute('aria-pressed', enabled);
       break;
+    }
     case 'hangman-effects':
       store.settings.hangmanEffects = !store.settings.hangmanEffects;
       save();
@@ -2055,7 +2057,7 @@ app.addEventListener('click', (event) => {
       store.settings.ambient = !store.settings.ambient;
       save();
       audio.ambience();
-      element.textContent = t('game.classroom', {
+      element.textContent = t(data.ambientLabelKey, {
         state: t(store.settings.ambient ? 'common.on' : 'common.off'),
       });
       element.setAttribute('aria-pressed', store.settings.ambient);

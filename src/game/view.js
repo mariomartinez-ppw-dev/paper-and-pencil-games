@@ -119,7 +119,9 @@ export function renderGameOptions(
     hasMoves = false,
     menuLabelKey = 'game.mainMenu',
     menuAction = 'pause',
-    soundLabelKey = 'game.pencilSound',
+    soundLabelKey = 'game.moveSounds',
+    soundSetting = 'sound',
+    ambientLabelKey = 'game.classroom',
     showHangmanEffects = false,
   } = {},
 ) {
@@ -127,10 +129,11 @@ export function renderGameOptions(
     ? `<button class="danger-action" data-action="request-restart">${t('game.restart')}</button>`
     : '';
   const effectsEnabled = Boolean(settings.hangmanEffects);
+  const soundEnabled = settings[soundSetting] ?? settings.sound;
   const hangmanEffects = showHangmanEffects
     ? `<button data-action="hangman-effects" aria-pressed="${effectsEnabled}">${t('hangman.effects', { state: t(effectsEnabled ? 'common.on' : 'common.off') })}</button>`
     : '';
-  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2><div class="game-options-actions"><button data-action="close-game-options" autofocus>${t('game.resume')}</button><button data-action="mute" data-sound-label-key="${soundLabelKey}" aria-pressed="${settings.sound}">${t(soundLabelKey, { state: t(settings.sound ? 'common.on' : 'common.off') })}</button>${hangmanEffects}<button data-action="amb" aria-pressed="${settings.ambient}">${t('game.classroom', { state: t(settings.ambient ? 'common.on' : 'common.off') })}</button><button data-action="${menuAction}">${t(menuLabelKey)}</button>${restart}</div></div>`;
+  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2><div class="game-options-actions"><button data-action="close-game-options" autofocus>${t('game.resume')}</button><button data-action="mute" data-sound-label-key="${soundLabelKey}" data-sound-setting="${soundSetting}" aria-pressed="${soundEnabled}">${t(soundLabelKey, { state: t(soundEnabled ? 'common.on' : 'common.off') })}</button>${hangmanEffects}<button data-action="amb" data-ambient-label-key="${ambientLabelKey}" aria-pressed="${settings.ambient}">${t(ambientLabelKey, { state: t(settings.ambient ? 'common.on' : 'common.off') })}</button><button data-action="${menuAction}">${t(menuLabelKey)}</button>${restart}</div></div>`;
 }
 
 export function renderGameOptionsTrigger({ compact = false } = {}) {

@@ -221,7 +221,7 @@ export function createAudioService(settings) {
 
   function playKeyPress() {
     vibrate(12);
-    if (!settings.sound) return;
+    if (!settings.hangmanKeySound) return;
     const current = audio();
     if (!current) return;
 
@@ -271,7 +271,7 @@ export function createAudioService(settings) {
   }
 
   function updateHangmanHeartbeat(remaining) {
-    if (!settings.sound || !settings.hangmanEffects || document.hidden) {
+    if (!settings.hangmanEffects || document.hidden) {
       stopHangmanCue();
       return;
     }
@@ -310,7 +310,7 @@ export function createAudioService(settings) {
 
   function playHangmanLoss() {
     stopHangmanCue();
-    if (!settings.sound || !settings.hangmanEffects || document.hidden) return;
+    if (!settings.hangmanEffects || document.hidden) return;
     const current = audio();
     if (!current) return;
     lossBuffer ??= synthesizeCue(current, 0.4, [

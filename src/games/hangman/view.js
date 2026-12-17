@@ -15,11 +15,13 @@ import { escapeHtml } from '../../utils.js';
 import { hangmanErrorLimit, normalizeLetter } from './Game.js';
 
 const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
-const defaultSettings = { sound: true, ambient: false };
+const defaultSettings = { hangmanKeySound: true, ambient: false };
 export const hangmanOptions = {
   menuLabelKey: 'hangman.menu',
   menuAction: 'hangman-menu',
-  soundLabelKey: 'hangman.gameSounds',
+  soundLabelKey: 'hangman.keySound',
+  soundSetting: 'hangmanKeySound',
+  ambientLabelKey: 'hangman.classroom',
 };
 
 function renderHangmanTurnHeader(player, messageKey) {
