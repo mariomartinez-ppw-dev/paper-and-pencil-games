@@ -1361,15 +1361,27 @@ function updateHangmanWordEntry(feedbackKey = '') {
   if (!input || !submit || !feedback) return;
   const length = [...input.value].length;
   const valid = length >= 3 && length <= 12;
-  submit.disabled = !valid;
-  input.setAttribute('aria-invalid', String(Boolean(feedbackKey)));
-  feedback.hidden = !feedbackKey;
-  feedback.textContent = feedbackKey ? t(feedbackKey) : '';
+  const atLimit = length >= 12;
+  const errorKey = feedbackKey || (length > 0 && length < 3 ? 'hangman.tooShort' : '');
+  const messageKey = errorKey || (atLimit ? 'hangman.limitReached' : '');
+  submit.disabled = !valid || Boolean(errorKey);
+  input.setAttribute('aria-invalid', String(Boolean(errorKey)));
+  feedback.toggleAttribute('data-error', Boolean(errorKey));
+  const message = messageKey ? t(messageKey) : '';
+  if (feedback.textContent !== message) feedback.textContent = message;
+
+  const keyboard = input.form.querySelector('.hangman-keyboard');
+  const letters = keyboard.querySelectorAll(
+    '[data-hangman-key]:not([data-hangman-key="backspace"])',
+  );
+  const moveFocus = atLimit && Array.from(letters).includes(document.activeElement);
+  for (const letter of letters) letter.disabled = atLimit;
+  if (moveFocus) keyboard.querySelector('[data-hangman-key="backspace"]').focus();
 }
 
 app.addEventListener('input', (event) => {
   if (event.target.id === 'hangman-word') {
-    updateHangmanWordEntry(event.target.value.length < 3 ? 'hangman.tooShort' : '');
+    updateHangmanWordEntry();
   }
   if (event.target.id !== 'name') return;
   const context = setupContext();
@@ -1490,14 +1502,11 @@ app.addEventListener('click', (event) => {
     if (!input) return;
     if (data.hangmanKey === 'backspace') {
       input.value = input.value.slice(0, -1);
-      updateHangmanWordEntry(input.value.length < 3 ? 'hangman.tooShort' : '');
     } else if (input.value.length < 12) {
       input.value += data.hangmanKey;
       audio.playMove(0);
-      updateHangmanWordEntry(input.value.length < 3 ? 'hangman.tooShort' : '');
-    } else {
-      updateHangmanWordEntry('hangman.tooLong');
     }
+    updateHangmanWordEntry();
     return;
   }
 
