@@ -5,7 +5,7 @@ function synthesizeCue(context, duration, notes) {
   const buffer = context.createBuffer(1, Math.round(duration * sampleRate), sampleRate);
   const samples = buffer.getChannelData(0);
 
-  for (const { start, length, pitch, pitchDrop = 0, volume, decay } of notes) {
+  for (const { start, length, pitch, pitchDrop = 0, volume, decay, thirdHarmonic = 0 } of notes) {
     const offset = Math.round(start * sampleRate);
     const count = Math.min(Math.round(length * sampleRate), samples.length - offset);
     for (let index = 0; index < count; index++) {
@@ -13,7 +13,8 @@ function synthesizeCue(context, duration, notes) {
       const progress = time / length;
       const attack = Math.min(time / 0.008, 1);
       const phase = 2 * Math.PI * time * (pitch - (pitchDrop * progress) / 2);
-      samples[offset + index] += Math.sin(phase) * volume * attack * (1 - progress) ** decay;
+      const waveform = Math.sin(phase) + thirdHarmonic * Math.sin(3 * phase);
+      samples[offset + index] += waveform * volume * attack * (1 - progress) ** decay;
     }
   }
 
@@ -285,8 +286,24 @@ export function createAudioService(settings) {
 
     stopHangmanCue();
     heartbeatBuffer ??= synthesizeCue(current, heartbeatPeriods[3], [
-      { start: 0, length: 0.15, pitch: 130, pitchDrop: 65, volume: 0.14, decay: 3 },
-      { start: 0.19, length: 0.14, pitch: 115, pitchDrop: 55, volume: 0.095, decay: 3 },
+      {
+        start: 0,
+        length: 0.15,
+        pitch: 133,
+        pitchDrop: 58,
+        volume: 0.18,
+        decay: 3,
+        thirdHarmonic: 0.3,
+      },
+      {
+        start: 0.19,
+        length: 0.14,
+        pitch: 120,
+        pitchDrop: 50,
+        volume: 0.13,
+        decay: 3,
+        thirdHarmonic: 0.3,
+      },
     ]);
     startHangmanCue(current, heartbeatBuffer, period);
   }
@@ -296,9 +313,9 @@ export function createAudioService(settings) {
     if (!settings.sound || !settings.hangmanEffects || document.hidden) return;
     const current = audio();
     if (!current) return;
-    lossBuffer ??= synthesizeCue(current, 0.35, [
-      { start: 0, length: 0.15, pitch: 330, volume: 0.065, decay: 2 },
-      { start: 0.15, length: 0.2, pitch: 247, volume: 0.055, decay: 2 },
+    lossBuffer ??= synthesizeCue(current, 0.4, [
+      { start: 0, length: 0.16, pitch: 415, volume: 0.125, decay: 1.6 },
+      { start: 0.18, length: 0.22, pitch: 311, volume: 0.105, decay: 1.6 },
     ]);
     startHangmanCue(current, lossBuffer);
   }
