@@ -1,3 +1,25 @@
+const heartbeatPeriods = [0, 0.8, 1.1, 1.4];
+
+function synthesizeCue(context, duration, notes) {
+  const { sampleRate } = context;
+  const buffer = context.createBuffer(1, Math.round(duration * sampleRate), sampleRate);
+  const samples = buffer.getChannelData(0);
+
+  for (const { start, length, pitch, pitchDrop = 0, volume, decay } of notes) {
+    const offset = Math.round(start * sampleRate);
+    const count = Math.min(Math.round(length * sampleRate), samples.length - offset);
+    for (let index = 0; index < count; index++) {
+      const time = index / sampleRate;
+      const progress = time / length;
+      const attack = Math.min(time / 0.008, 1);
+      const phase = 2 * Math.PI * time * (pitch - (pitchDrop * progress) / 2);
+      samples[offset + index] += Math.sin(phase) * volume * attack * (1 - progress) ** decay;
+    }
+  }
+
+  return buffer;
+}
+
 export function createAudioService(settings) {
   const ambienceVolume = 0.065;
   const ambienceFadeSeconds = 1.6;
@@ -12,6 +34,9 @@ export function createAudioService(settings) {
   let pencilLoading;
   let lastPencilIndex = -1;
   let keyPressBuffer;
+  let heartbeatBuffer;
+  let lossBuffer;
+  let hangmanCue;
 
   function fetchAudio(path) {
     return fetch(path)
@@ -130,7 +155,7 @@ export function createAudioService(settings) {
   function audio() {
     try {
       context ??= new (window.AudioContext || window.webkitAudioContext)();
-      if (context.state === 'suspended')
+      if (context.state === 'suspended' || context.state === 'interrupted')
         context
           .resume()
           .then(ambience)
@@ -224,6 +249,60 @@ export function createAudioService(settings) {
     source.start();
   }
 
+  function stopHangmanCue() {
+    if (!hangmanCue) return;
+    hangmanCue.stop();
+    hangmanCue = undefined;
+  }
+
+  function startHangmanCue(current, buffer, loopEnd = 0) {
+    const source = current.createBufferSource();
+    source.buffer = buffer;
+    source.loop = loopEnd > 0;
+    source.loopEnd = loopEnd;
+    source.connect(current.destination);
+    source.onended = () => {
+      source.disconnect();
+      if (hangmanCue === source) hangmanCue = undefined;
+    };
+    hangmanCue = source;
+    source.start();
+  }
+
+  function updateHangmanHeartbeat(remaining) {
+    if (!settings.sound || !settings.hangmanEffects || document.hidden) {
+      stopHangmanCue();
+      return;
+    }
+    const period = heartbeatPeriods[remaining];
+    if (!period) {
+      if (hangmanCue?.loop) stopHangmanCue();
+      return;
+    }
+    const current = audio();
+    if (!current) return;
+    if (hangmanCue?.loop && hangmanCue.loopEnd === period) return;
+
+    stopHangmanCue();
+    heartbeatBuffer ??= synthesizeCue(current, heartbeatPeriods[3], [
+      { start: 0, length: 0.15, pitch: 130, pitchDrop: 65, volume: 0.14, decay: 3 },
+      { start: 0.19, length: 0.14, pitch: 115, pitchDrop: 55, volume: 0.095, decay: 3 },
+    ]);
+    startHangmanCue(current, heartbeatBuffer, period);
+  }
+
+  function playHangmanLoss() {
+    stopHangmanCue();
+    if (!settings.sound || !settings.hangmanEffects || document.hidden) return;
+    const current = audio();
+    if (!current) return;
+    lossBuffer ??= synthesizeCue(current, 0.35, [
+      { start: 0, length: 0.15, pitch: 330, volume: 0.065, decay: 2 },
+      { start: 0.15, length: 0.2, pitch: 247, volume: 0.055, decay: 2 },
+    ]);
+    startHangmanCue(current, lossBuffer);
+  }
+
   function unlock() {
     audioUnlocked = true;
     const current = audio();
@@ -234,5 +313,13 @@ export function createAudioService(settings) {
   document.addEventListener('pointerdown', unlock, { capture: true });
   document.addEventListener('keydown', unlock, { capture: true });
   document.addEventListener('visibilitychange', ambience);
-  return { ambience, playKeyPress, playMove, unlock };
+  return {
+    ambience,
+    playHangmanLoss,
+    playKeyPress,
+    playMove,
+    stopHangmanCue,
+    unlock,
+    updateHangmanHeartbeat,
+  };
 }

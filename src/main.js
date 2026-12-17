@@ -39,7 +39,7 @@ import {
   renderSproutsRules,
 } from './games/sprouts/index.js';
 import { nearestAvailableSpot, snapDistanceForCanvas } from './games/sprouts/input.js';
-import HangmanGame, { hydrateHangmanGame } from './games/hangman/Game.js';
+import HangmanGame, { hangmanErrorLimit, hydrateHangmanGame } from './games/hangman/Game.js';
 import {
   hangmanOptions,
   renderHangmanGame,
@@ -256,7 +256,23 @@ function show(html) {
   clearLastMoveCue();
   app.innerHTML = html;
   audio.ambience();
+  syncHangmanAudio();
   scheduleLastMoveCue();
+}
+
+function syncHangmanAudio() {
+  if (
+    routeFromHash(location.hash).name !== 'hangman-game' ||
+    document.hidden ||
+    document.querySelector('#game-options')?.open
+  ) {
+    audio.stopHangmanCue();
+    return;
+  }
+
+  const remaining =
+    hangmanGame && !hangmanGame.done ? hangmanErrorLimit(hangmanGame) - hangmanGame.errors : 0;
+  audio.updateHangmanHeartbeat(remaining);
 }
 
 function cancelResultDialogAnimation(dialog) {
@@ -899,7 +915,7 @@ function resetGameOptions(dialog) {
   } else if (routeName === 'sprouts-game') {
     options = { hasMoves: sproutsGame.curves.length > 0, menuLabelKey: 'sprouts.menu' };
   } else if (routeName === 'hangman-enter' || routeName === 'hangman-game') {
-    options = hangmanOptions;
+    options = { ...hangmanOptions, showHangmanEffects: routeName === 'hangman-game' };
   } else {
     options = { hasMoves: Object.keys(game.edges).length > 0 };
   }
@@ -1531,6 +1547,7 @@ app.addEventListener('click', (event) => {
       hangmanStore.proposer = 1 - hangmanGame.proposer;
       save();
       show(renderHangmanGame(hangmanGame, false, store.settings));
+      if (!outcome.solved) audio.playHangmanLoss();
       clearFinishTimer();
       const completedGame = hangmanGame;
       finishTimer = setTimeout(() => {
@@ -1661,14 +1678,22 @@ app.addEventListener('click', (event) => {
     case 'sprouts-backspots':
       navigate(store.settings.skipPlayerSetup ? '/games/sprouts' : '/games/sprouts/setup/player-2');
       break;
-    case 'open-game-options':
+    case 'open-game-options': {
       clearLastMoveCue();
-      resetGameOptions(document.querySelector('#game-options'));
-      document
-        .querySelector('#game-options')
-        .addEventListener('close', scheduleLastMoveCue, { once: true });
-      document.querySelector('#game-options').showModal();
+      const dialog = document.querySelector('#game-options');
+      resetGameOptions(dialog);
+      dialog.addEventListener(
+        'close',
+        () => {
+          scheduleLastMoveCue();
+          syncHangmanAudio();
+        },
+        { once: true },
+      );
+      dialog.showModal();
+      syncHangmanAudio();
       break;
+    }
     case 'toggle-color': {
       const index = +data.i;
       if (openColorSelectors.has(index)) openColorSelectors.delete(index);
@@ -2015,6 +2040,16 @@ app.addEventListener('click', (event) => {
         state: t(store.settings.sound ? 'common.on' : 'common.off'),
       });
       element.setAttribute('aria-pressed', store.settings.sound);
+      syncHangmanAudio();
+      break;
+    case 'hangman-effects':
+      store.settings.hangmanEffects = !store.settings.hangmanEffects;
+      save();
+      element.textContent = t('hangman.effects', {
+        state: t(store.settings.hangmanEffects ? 'common.on' : 'common.off'),
+      });
+      element.setAttribute('aria-pressed', store.settings.hangmanEffects);
+      syncHangmanAudio();
       break;
     case 'amb':
       store.settings.ambient = !store.settings.ambient;
@@ -2043,6 +2078,7 @@ reducedMotion.addEventListener('change', () => {
 });
 document.addEventListener('visibilitychange', () => {
   clearLastMoveCue();
+  syncHangmanAudio();
   if (document.visibilityState !== 'visible' && replayState?.playing) {
     clearTimeout(replayTimer);
     replayState.playing = false;
@@ -2060,6 +2096,8 @@ window.addEventListener('hashchange', () => {
   clearReplay();
   renderRoute();
 });
+window.addEventListener('pagehide', audio.stopHangmanCue);
+window.addEventListener('pageshow', syncHangmanAudio);
 applyLanguage();
 applyTheme();
 if (!location.hash) redirect('/welcome');

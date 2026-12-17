@@ -19,7 +19,7 @@ const defaultSettings = { sound: true, ambient: false };
 export const hangmanOptions = {
   menuLabelKey: 'hangman.menu',
   menuAction: 'hangman-menu',
-  soundLabelKey: 'hangman.keySound',
+  soundLabelKey: 'hangman.gameSounds',
 };
 
 function renderHangmanTurnHeader(player, messageKey) {
@@ -123,7 +123,11 @@ export function renderHangmanGame(game, gameOver = false, settings = defaultSett
   const header = renderHangmanTurnHeader(guesserPlayer, 'hangman.guesserTurn');
   const options = gameOver
     ? ''
-    : renderGameOptionsDialog(settings, { ...hangmanOptions, faceTop: game.guesser === 1 });
+    : renderGameOptionsDialog(settings, {
+        ...hangmanOptions,
+        faceTop: game.guesser === 1,
+        showHangmanEffects: true,
+      });
   const playOptions = gameOver ? '' : renderGameOptionsTrigger({ compact: true });
   return `<section class="static-page hangman-game"><div class="hangman-play-surface${orientation}${gameOver ? ' game-over' : ''}">${header}<svg class="hangman-drawing" viewBox="12 4 104 100" role="img" aria-label="${t('hangman.errors', { count: game.errors, remaining })}"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${parts}${lossFace}</g></svg><div class="hangman-guess-summary"><p class="hangman-word" aria-label="${t('hangman.wordProgress')}">${chars}</p><p class="hangman-status" aria-live="polite">${t('hangman.letterCount', { count: [...game.word].length })} · ${t('hangman.errors', { count: game.errors, remaining })}</p></div><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}${playOptions}</div>${resultControl}</div>${gameOver ? renderResult(game) : ''}</section>${options}`;
 }
