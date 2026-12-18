@@ -1,5 +1,6 @@
 import '../style.css';
 import '@fontsource/caveat/latin-600.css';
+import '@fontsource/patrick-hand/latin-400.css';
 
 import {
   Game,
@@ -71,7 +72,7 @@ import { renderMenu } from './screens/menu.js';
 import { renderPlayerDetails, renderPlayers } from './screens/players.js';
 import { renderBoardSetup, renderPlayerSetup, renderSproutsSpotSetup } from './screens/setup.js';
 import { renderCredits, renderRules, renderSettings } from './screens/static.js';
-import { renderWelcome } from './screens/welcome.js';
+import { renderWelcome, welcomeSoundStatus } from './screens/welcome.js';
 import { createAudioService } from './services/audio.js';
 import {
   matchingPlayer,
@@ -1678,8 +1679,8 @@ app.addEventListener('click', (event) => {
       if (store.settings.ambient) audio.unlock();
       else audio.ambience();
       element.setAttribute('aria-pressed', String(store.settings.ambient));
-      element.textContent = t(
-        store.settings.ambient ? 'welcome.quietClassroom' : 'welcome.hearClassroom',
+      element.querySelector('.splash-audio-status').textContent = welcomeSoundStatus(
+        store.settings.ambient,
       );
       break;
     case 'new':

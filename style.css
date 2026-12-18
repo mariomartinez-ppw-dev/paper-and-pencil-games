@@ -249,13 +249,17 @@ h2,
 p {
   margin: 0 0 16px;
 }
+h1,
+.game-card-title,
+.game-card h2 {
+  font-family: 'Patrick Hand', cursive;
+  font-style: normal;
+  font-weight: 400;
+}
 h1 {
-  font-family: 'Brush Script MT', 'Segoe Script', 'URW Chancery L', 'Caveat', cursive;
-  font-style: italic;
   font-size: clamp(48px, 12vw, 76px);
   line-height: 1;
   transform: rotate(-4deg);
-  font-weight: normal;
 }
 h2,
 h3,
@@ -293,37 +297,6 @@ small,
   font-size: 15px;
   font-style: italic;
   transform: rotate(-11deg);
-}
-.d1 {
-  top: 7%;
-  left: 8%;
-  display: grid;
-  gap: 1px;
-  text-align: left;
-  line-height: 1.08;
-  transform: rotate(-7deg);
-}
-.d1 span:nth-child(2) {
-  margin-left: 3px;
-  transform: rotate(1deg);
-}
-.d1 span:nth-child(3) {
-  margin-left: -2px;
-  transform: rotate(-1deg);
-}
-.d1 u {
-  position: relative;
-  text-decoration: none;
-}
-.d1 u::after {
-  content: '';
-  position: absolute;
-  right: -2px;
-  bottom: -1px;
-  left: -1px;
-  height: 1px;
-  background: currentColor;
-  transform: rotate(-4deg);
 }
 .d2 {
   right: 5%;
@@ -375,8 +348,6 @@ small,
 .catalog-page h1 {
   max-width: 430px;
   font-size: clamp(42px, 12vw, 62px);
-  font-style: normal;
-  font-weight: 600;
   line-height: 0.92;
 }
 .game-catalog {
@@ -413,9 +384,7 @@ small,
 .game-card-title,
 .game-card h2 {
   margin: 0;
-  font-family: 'Brush Script MT', 'Segoe Script', 'URW Chancery L', 'Caveat', cursive;
   font-size: clamp(28px, 7vw, 38px);
-  font-weight: 600;
   line-height: 1;
 }
 .game-card-subtitle,
@@ -2249,6 +2218,81 @@ small,
 
 .splash-page {
   gap: 22px;
+  padding-block: 114px 70px;
+}
+.welcome-times-table {
+  --table-column: clamp(25px, 6.8vw, max(46px, 2.2vw));
+  top: 0;
+  left: calc(50% - 50vw);
+  width: 53vw;
+  height: 103px;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, black 0 calc(100% - 20px), transparent);
+  opacity: 0.36;
+  transform: none;
+  font:
+    600 16px/1 'Caveat',
+    cursive;
+}
+.times-table-sheet {
+  position: absolute;
+  top: -23px;
+  left: -9px;
+  width: calc(24 * var(--table-column));
+  height: 126px;
+  transform: rotate(-2deg);
+  transform-origin: top left;
+}
+.times-table-grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 0.9;
+  opacity: 0.7;
+}
+.times-table-numbers {
+  display: grid;
+  grid-template-columns: repeat(24, var(--table-column));
+  grid-auto-rows: 21px;
+  align-items: center;
+}
+.times-table-numbers span:nth-child(4n + 1) {
+  transform: translate(1px, -1px) rotate(-3deg);
+}
+.times-table-numbers span:nth-child(5n + 2) {
+  font-size: 15px;
+  transform: translate(-1px, 1px) rotate(2deg);
+}
+.times-table-corrected {
+  position: relative;
+  padding-left: 4px;
+}
+.times-table-corrected s {
+  position: absolute;
+  left: calc(50% - 10px);
+  top: -4px;
+  font-size: 10px;
+  transform: rotate(-8deg);
+  opacity: 0.68;
+}
+:root[data-theme='dark'] .welcome-times-table {
+  opacity: 0.3;
+}
+@media (max-height: 420px) {
+  .splash-page {
+    gap: 10px;
+    padding-block: 12px 0;
+  }
+  .welcome-times-table {
+    display: none;
+  }
+  .splash-page .doodle-tic {
+    top: 12px;
+  }
 }
 .splash-page > .splash-title,
 .splash-page > .splash-memory,
@@ -2298,12 +2342,10 @@ small,
   transform: rotate(-6deg);
 }
 .splash-title {
-  width: min(100%, 380px);
+  width: min(100%, 430px);
   margin: 0;
-  transform: rotate(-3deg);
+  transform: rotate(-2.5deg);
   color: var(--ink);
-  font-style: normal;
-  font-weight: 600;
   line-height: 0.84;
   letter-spacing: -0.035em;
 }
@@ -2324,7 +2366,7 @@ small,
   width: max-content;
   max-width: 100%;
   margin-inline: auto;
-  clip-path: inset(0 100% 0 0);
+  clip-path: inset(-0.18em 100% -0.18em -0.18em);
   animation: reveal-title 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .splash-title-kicker {
@@ -2332,9 +2374,11 @@ small,
   font-size: clamp(46px, 14vw, 64px);
 }
 .splash-title-name {
-  padding-block: 0.08em 0.12em;
-  font-size: clamp(44px, 12vw, 64px);
+  max-width: calc(100% - 16px);
+  padding: 0.08em 0.08em 0.12em;
+  font-size: clamp(36px, 11vw, 56px);
   line-height: 0.88;
+  text-wrap: balance;
   animation-delay: 0.22s;
 }
 .splash-memory {
@@ -2360,7 +2404,7 @@ small,
 }
 @keyframes reveal-title {
   to {
-    clip-path: inset(0);
+    clip-path: inset(-0.18em);
   }
 }
 @keyframes underline-title {
@@ -2369,12 +2413,20 @@ small,
   }
 }
 .splash-start {
-  border: none;
-  border-image: none;
-  border-bottom: 1px dashed var(--ink);
-  background: none;
-  border-radius: 0;
-  font-size: 22px;
+  min-width: min(246px, 100%);
+  min-height: 59px;
+  padding: 8px 18px;
+  border: 2px solid currentColor;
+  border-radius: 14px;
+  color: #24578e;
+  font-size: 1.375rem;
+}
+:root[data-theme='dark'] .splash-start {
+  color: #a4cdfa;
+}
+.splash-start:disabled {
+  cursor: default;
+  transform: none;
 }
 .splash-audio {
   border: none;
@@ -2384,14 +2436,14 @@ small,
   color: var(--note);
 }
 .splash-audio::before {
-  content: '♫';
+  content: '♪' / '';
   display: inline-block;
   margin-right: 0.45em;
   font-size: 0.9em;
   opacity: 0.7;
 }
 .splash-audio[aria-pressed='true']::before {
-  content: '♫♪';
+  content: '♫' / '';
 }
 @media (prefers-reduced-motion: reduce) {
   .splash-title-line {
