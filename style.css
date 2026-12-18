@@ -3,6 +3,10 @@
   --ink: #272c38;
   --edge: #252b3b66;
   --note: #536c86;
+  --settings-heading: #2f4a6b;
+  --settings-accent: #a94d22;
+  --settings-accent-ink: #fff8eb;
+  --settings-focus: #2f6ca1;
   --card: #ffffff35;
   --paper-shadow: #756a4b;
   --paper-highlight: #fffdf3;
@@ -17,6 +21,11 @@
   --ink: #eee5cf;
   --edge: #f0e9d66b;
   --note: #a0b4c8;
+  --settings-heading: #cedceb;
+  --settings-accent: #efa66f;
+  --settings-accent-ink: #302515;
+  --settings-focus: #7fbbeb;
+  --paper-label-ink: color-mix(in srgb-linear, var(--ink) 80%, var(--paper));
   --card: #ffffff09;
   --paper-shadow: #0c1118;
   --paper-highlight: #72808d;
@@ -30,12 +39,12 @@
 [data-paper] {
   --paper-light: #f8f5ec;
   --paper-dark: #292f38;
-  --paper-pattern-light: #5c70932e;
-  --paper-pattern-dark: #93a3bc32;
+  --paper-pattern-light: #5c709324;
+  --paper-pattern-dark: #a5aab727;
   --paper-margin-light: transparent;
   --paper-margin-dark: transparent;
   --paper-veil-light: 64%;
-  --paper-veil-dark: 80%;
+  --paper-veil-dark: 75%;
   --paper-fiber-size: 420px;
   --paper: var(--paper-light);
   --paper-pattern: var(--paper-pattern-light);
@@ -46,7 +55,7 @@
   --paper-margin-line: none;
   --paper-margin-position: 27px 0;
   --paper-horizontal: repeating-linear-gradient(
-    0deg,
+    180deg,
     transparent 0 calc(var(--paper-spacing) - var(--paper-stroke)),
     var(--paper-pattern) calc(var(--paper-spacing) - 0.9px),
     transparent var(--paper-spacing)
@@ -69,36 +78,35 @@
 [data-paper='large-grid'] {
   --paper-light: #edf4ef;
   --paper-dark: #263532;
-  --paper-pattern-light: #557c8e45;
-  --paper-pattern-dark: #87a4a440;
-  --paper-margin-light: #a66d6456;
-  --paper-margin-dark: #bf8b7f56;
+  --paper-pattern-light: #557c8e35;
+  --paper-pattern-dark: #91a49c30;
   --paper-veil-light: 58%;
-  --paper-veil-dark: 78%;
+  --paper-veil-dark: 73%;
   --paper-fiber-size: 540px;
   --paper-spacing: 36px;
-  --paper-margin-line: linear-gradient(180deg, var(--paper-margin) 0.55px, transparent 1.7px);
-  --paper-margin-position: 0 20px;
+}
+[data-paper='ruled'],
+[data-paper='double-ruled'] {
+  --paper-margin-line: linear-gradient(90deg, var(--paper-margin) 0.4px, transparent 1.5px);
+  --paper-vertical: none;
 }
 [data-paper='ruled'] {
   --paper-light: #fcfcfa;
   --paper-dark: #2c2e33;
-  --paper-pattern-light: #507fa353;
-  --paper-pattern-dark: #829cc54a;
-  --paper-margin-light: #b557626f;
-  --paper-margin-dark: #c0808962;
+  --paper-pattern-light: #507fa345;
+  --paper-pattern-dark: #829cc544;
+  --paper-margin-light: #b5576255;
+  --paper-margin-dark: #c0808956;
   --paper-veil-light: 80%;
   --paper-veil-dark: 90%;
   --paper-fiber-size: 380px;
   --paper-spacing: 28px;
-  --paper-margin-line: linear-gradient(90deg, var(--paper-margin) 0.55px, transparent 1.7px);
-  --paper-vertical: none;
 }
 [data-paper='dotted'] {
   --paper-light: #f7f4fa;
   --paper-dark: #302b3d;
-  --paper-pattern-light: #8d79a15c;
-  --paper-pattern-dark: #b4a2c66a;
+  --paper-pattern-light: #8d79a14d;
+  --paper-pattern-dark: #b4a2c659;
   --paper-veil-light: 88%;
   --paper-veil-dark: 94%;
   --paper-fiber-size: 410px;
@@ -109,27 +117,25 @@
 [data-paper='double-ruled'] {
   --paper-light: #faf5eb;
   --paper-dark: #353037;
-  --paper-pattern-light: #60799d4c;
-  --paper-pattern-dark: #a59bb94b;
-  --paper-margin-light: #a96c7957;
-  --paper-margin-dark: #b68b9c45;
+  --paper-pattern-light: #60799d3e;
+  --paper-pattern-dark: #a59bb943;
+  --paper-margin-light: #a96c7943;
+  --paper-margin-dark: #b68b9c3e;
   --paper-veil-light: 56%;
   --paper-veil-dark: 75%;
   --paper-fiber-size: 580px;
-  --paper-margin-line: linear-gradient(90deg, var(--paper-margin) 0.55px, transparent 1.7px);
   --paper-horizontal: repeating-linear-gradient(
-    0deg,
+    180deg,
     transparent 0 25.5px,
     var(--paper-pattern) 26.4px,
     transparent 27.2px 32.4px,
     var(--paper-pattern) 33.1px,
     transparent 34px
   );
-  --paper-vertical: none;
 }
 [data-paper='plain'] {
   --paper-light: #f5ead2;
-  --paper-dark: #342e26;
+  --paper-dark: #343230;
   --paper-pattern-light: transparent;
   --paper-pattern-dark: transparent;
   --paper-veil-light: 42%;
@@ -203,15 +209,20 @@ select {
   font: inherit;
   color: inherit;
 }
-button {
-  position: relative;
-  cursor: pointer;
+button,
+.settings select,
+.setting-row input[type='checkbox'],
+.paper-swatch {
   border-style: solid;
   border-width: 6px;
   border-image: var(--button-border) 10 10 10 10 stretch stretch;
-  border-radius: 4px;
-  background: var(--card);
   background-clip: padding-box;
+}
+button {
+  position: relative;
+  cursor: pointer;
+  border-radius: 4px;
+  background-color: var(--card);
   padding: 5px 13px;
   min-height: 44px;
   touch-action: manipulation;
@@ -1438,6 +1449,7 @@ small,
 }
 .settings-section h3 {
   margin: 0 0 4px;
+  color: var(--settings-heading);
   font:
     700 1.5rem/1.15 'Caveat',
     cursive;
@@ -1450,16 +1462,91 @@ small,
   min-height: 44px;
 }
 .settings select {
-  max-inline-size: 60%;
+  inline-size: 100%;
   min-height: 44px;
-  background: var(--paper);
-  padding: 6px;
+  appearance: none;
+  cursor: pointer;
+  background-color: var(--paper);
+  padding: 4px 23px 4px 6px;
 }
-.setting-row input {
+.setting-row:has(.setting-select) {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.setting-select {
+  position: relative;
+  flex: 0 0 min(100%, clamp(12rem, 71%, 15rem));
+  min-inline-size: 0;
+  margin-inline-start: auto;
+}
+.setting-select::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 13px;
+  inset-block-start: 50%;
+  inline-size: 9px;
+  block-size: 9px;
+  border: solid var(--settings-heading);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+@media (max-width: 360px) {
+  .settings select {
+    font-size: 1rem;
+    padding-inline: 4px 18px;
+  }
+  .setting-select::after {
+    inset-inline-end: 11px;
+  }
+}
+@media (max-width: 310px) {
+  .setting-select {
+    flex-basis: 100%;
+  }
+}
+.setting-row input[type='checkbox'] {
+  appearance: none;
+  display: grid;
+  place-content: center;
   flex: none;
-  inline-size: 19px;
-  block-size: 19px;
+  inline-size: 22px;
+  block-size: 22px;
   margin: 0 4px;
+  border-width: 4px;
+  background-color: var(--paper);
+  cursor: pointer;
+}
+.setting-row input[type='checkbox']:checked {
+  background-color: var(--settings-accent);
+  background-clip: border-box;
+  border-radius: 5px;
+}
+.setting-row input[type='checkbox']:checked::after {
+  content: '';
+  inline-size: 6px;
+  block-size: 10px;
+  border: solid var(--settings-accent-ink);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(40deg);
+}
+.settings :is(select, input):focus-visible {
+  outline-color: var(--settings-focus);
+}
+@media (forced-colors: active) {
+  .settings select,
+  .setting-row input[type='checkbox'] {
+    appearance: auto;
+    border-image: none;
+  }
+  .settings select {
+    border-width: 1px;
+    padding-inline: 6px;
+  }
+  .setting-select::after,
+  .setting-row input[type='checkbox']:checked::after {
+    content: none;
+  }
 }
 .paper-settings {
   min-inline-size: 0;
@@ -1493,15 +1580,16 @@ small,
   opacity: 0;
 }
 .paper-swatch {
-  --paper-margin-position: 15px 0;
   position: relative;
   min-height: 76px;
-  border: 6px solid;
-  border-image: var(--button-border) 10 10 10 10 stretch stretch;
-  background-clip: padding-box;
 }
-.paper-swatch[data-paper='large-grid'] {
-  --paper-margin-position: 0 8px;
+.paper-choices input:checked + .paper-swatch {
+  outline: 2px solid var(--settings-accent);
+  outline-offset: -3px;
+  border-radius: 4px;
+}
+.paper-choices label > span:last-child {
+  color: var(--paper-label-ink, var(--ink));
 }
 .paper-choices input:checked ~ span:last-child {
   font-weight: bold;
@@ -1518,8 +1606,13 @@ small,
   transform: rotate(40deg);
 }
 .paper-choices input:focus-visible + .paper-swatch {
-  outline: 3px solid #29adff;
-  outline-offset: 1px;
+  box-shadow: 0 0 0 3px var(--settings-focus);
+}
+@media (forced-colors: active) {
+  .paper-choices input:focus-visible + .paper-swatch {
+    outline: 3px solid Highlight;
+    outline-offset: 1px;
+  }
 }
 .static-page {
   display: flex;

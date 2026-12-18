@@ -37,12 +37,12 @@ export function renderSettings(settings) {
     <h2 id="settings-title">${t('settings.title')}</h2>
     <section class="settings-section" aria-labelledby="settings-general">
       <h3 id="settings-general">${t('settings.general')}</h3>
-      <label class="setting-row">${t('settings.language')} <select data-setting="language">${languages}</select></label>
+      <label class="setting-row">${t('settings.language')} <span class="setting-select"><select data-setting="language">${languages}</select></span></label>
       ${toggle('skipPlayerSetup')}
     </section>
     <section class="settings-section" aria-labelledby="settings-appearance">
       <h3 id="settings-appearance">${t('settings.appearance')}</h3>
-      <label class="setting-row">${t('settings.theme')} <select data-setting="theme">${themes}</select></label>
+      <label class="setting-row">${t('settings.theme')} <span class="setting-select"><select data-setting="theme">${themes}</select></span></label>
       <fieldset class="paper-settings">
         <legend>${t('settings.paper')}</legend>
         <div class="paper-choices">${papers}</div>
