@@ -13,7 +13,7 @@ import { renderGameMenu } from '../../screens/menu.js';
 import { gameIds } from '../registry.js';
 import { hangmanPlayerStats, rankedHangmanPlayers } from '../../state/app-store.js';
 import { escapeHtml } from '../../utils.js';
-import { hangmanErrorLimit, normalizeLetter } from './Game.js';
+import { hangmanErrorLimit, maxErrors, normalizeLetter } from './Game.js';
 
 const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
 function renderHangmanTurnHeader(player, messageKey) {
@@ -27,7 +27,30 @@ export function renderHangmanMenu(active, settings) {
 }
 
 export function renderHangmanRules() {
-  return `<section class="static-page"><h2>${t('menu.rules')}</h2><p>${t('hangman.rules.body')}</p><button data-action="hangman-menu">${t('common.back')}</button></section>`;
+  const wordCenters = [12, 34, 56, 78, 100];
+  const slots = (centers, y, halfWidth) =>
+    `<path d="${centers.map((x) => `M${x - halfWidth} ${y}h${2 * halfWidth}`).join(' ')}"/>`;
+  const steps = [
+    {
+      key: 'word',
+      diagram: `<g class="rules-stroke pending">${slots(wordCenters, 46, 7)}</g>`,
+    },
+    {
+      key: 'guess',
+      diagram: `<g class="rules-stroke pending">${slots([9, 21, 33, 45, 57], 39, 4)}</g><text class="hangman-rule-letter" x="33" y="32">A</text><g class="hangman-rule-used-keys"><g class="rules-stroke"><rect x="5" y="50" width="24" height="26" rx="3"/><rect x="34" y="50" width="24" height="26" rx="3"/></g><text class="hangman-rule-letter" x="17 46" y="69">AM</text></g><path class="rules-stroke" d="M71 76H106M77 76V17H98V30"/><circle class="rules-stroke accent" cx="98" cy="38" r="8"/>`,
+    },
+    {
+      key: 'win',
+      diagram: `<g class="rules-stroke">${slots(wordCenters, 67, 7)}<path d="M47 32l6 6 12-14"/></g><text class="hangman-rule-letter" x="${wordCenters.join(' ')}" y="60">PIANO</text>`,
+    },
+  ];
+  const content = steps
+    .map(
+      ({ key, diagram }, index) =>
+        `<article class="rules-step"><div class="rules-illustration"><svg class="rules-diagram" viewBox="0 0 112 92" aria-hidden="true" focusable="false">${diagram}</svg></div><div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`hangman.rules.${key}.title`)}</h3><p>${t(`hangman.rules.${key}.body`, { limit: formatNumber(maxErrors) })}</p></div></article>`,
+    )
+    .join('');
+  return `<section class="static-page rules-page hangman-rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('hangman.rules.tagline')}</p></header><div class="rules-steps">${content}</div><button data-action="hangman-menu">${t('common.back')}</button></section>`;
 }
 
 export function renderHangmanWordEntry(proposer, proposerIndex = 0, settings) {

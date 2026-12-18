@@ -60,16 +60,28 @@ test('makes the first stone directly swappable and highlights the winning path',
 test('keeps Hex rules equivalent in English and Spanish', () => {
   setLocale('en');
   const english = renderHexRules();
-  assert.match(english, /Hex is a connection game/);
+  assert.match(english, /Connect your sides before your rival!/);
+  assert.match(english, /Tap the first stone to take it and swap sides, or play elsewhere/);
   assert.equal((english.match(/class="rules-step"/g) ?? []).length, 4);
   assert.match(english, /class="hex-rule-diagram place"/);
-  assert.equal((english.match(/class="hex-rule-stone (?:red|blue)"/g) ?? []).length, 10);
   const connectDiagram = english.match(
     /<svg class="hex-rule-diagram connect"[^>]*>(.*?)<\/svg>/,
   )[1];
   assert.equal((connectDiagram.match(/class="hex-rule-stone blue"/g) ?? []).length, 3);
+  const winningDiagram = english.match(/<svg class="hex-rule-diagram path"[^>]*>(.*?)<\/svg>/)[1];
+  assert.equal((winningDiagram.match(/class="hex-rule-cell"/g) ?? []).length, 9);
+  assert.equal((winningDiagram.match(/class="hex-rule-stone red"/g) ?? []).length, 3);
+  assert.match(winningDiagram, /class="hex-rule-trace"/);
+  assert.match(english, /--hex-rule-red:#FF004D;--hex-rule-blue:#29ADFF/);
+  for (const color of ['red', 'blue']) {
+    assert.equal(
+      (winningDiagram.match(new RegExp(`class="hex-rule-board-border ${color}"`, 'g')) ?? [])
+        .length,
+      2,
+    );
+  }
   setLocale('es');
-  assert.match(renderHexRules(), /Hex es un juego de conexión/);
-  assert.match(renderHexRules(), /Intercambia|intercambiar/i);
+  assert.match(renderHexRules(), /¡Conecta tus lados antes que tu rival!/);
+  assert.match(renderHexRules(), /Toca la primera ficha para tomarla y cambiar de lado/);
   setLocale('en');
 });

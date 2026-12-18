@@ -968,29 +968,35 @@ small,
     fill: var(--hex-winning-color);
   }
 }
-.hex-rule-diagram {
-  display: block;
-  width: 100%;
-  max-width: 130px;
-  overflow: visible;
-}
-.hex-rule-stone {
-  stroke: var(--ink);
-  stroke-linejoin: round;
-  stroke-width: 1.5;
-}
 .hex-rule-stone.red {
-  fill: #ff004d;
+  fill: var(--hex-rule-red);
 }
 .hex-rule-stone.blue {
-  fill: #29adff;
+  fill: var(--hex-rule-blue);
+}
+.hex-rule-cell {
+  fill: none;
+  stroke: var(--rules-grid);
+}
+.hex-rule-board-border {
+  --rules-stroke: 4.5px;
+  fill: none;
+  stroke: var(--hex-rule-blue);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hex-rule-board-border.red,
+.hex-rule-trace {
+  stroke: var(--hex-rule-red);
+}
+.hex-rule-trace {
+  fill: none;
 }
 .hex-rule-swap-arrow {
   fill: none;
-  stroke: var(--note);
+  stroke: var(--rules-diagram-ink);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 3;
 }
 .hex-game .result-scores:empty {
   display: none;
@@ -1116,24 +1122,17 @@ small,
 .sprouts-instructions.error {
   color: var(--ink);
 }
-.sprouts-rule-diagram {
-  display: block;
-  width: 100%;
-  max-width: 160px;
-  overflow: visible;
-}
 .sprouts-rule-dot {
-  fill: var(--ink);
+  fill: var(--rules-diagram-ink);
 }
 .sprouts-rule-curve {
   fill: none;
-  stroke: var(--rules-player-one, #1d2b53);
-  stroke-width: 6;
+  stroke: var(--rules-diagram-ink);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .sprouts-rule-curve.two {
-  stroke: var(--rules-player-two, #ff004d);
+  stroke: var(--rules-player-two);
 }
 .sprouts-rule-diagram text {
   fill: var(--note);
@@ -1141,16 +1140,9 @@ small,
   font-weight: bold;
   text-anchor: middle;
 }
-.sprouts-rules-page {
-  width: min(calc(100vw - 44px), 1080px);
-  align-self: center;
-}
-.sprouts-rules-steps {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.sprouts-rules-page > button {
-  width: min(100%, 540px);
-  margin-inline: auto;
+.sprouts-rule-diagram .sprouts-rule-last-move {
+  fill: var(--rules-player-two);
+  font-size: 18px;
 }
 .ttt-boardwrap {
   align-content: center;
@@ -1261,31 +1253,6 @@ small,
   color: var(--note);
   font-size: 15px;
   text-align: center;
-}
-.ttt-rules-board {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  width: 104px;
-  aspect-ratio: 1;
-}
-.ttt-rules-board > * {
-  display: grid;
-  margin: 0;
-  place-items: center;
-  border: 0;
-  color: var(--rules-player-two, #ff004d);
-  font-size: 22px;
-  font-style: normal;
-}
-.ttt-rules-board > :not(:nth-child(3n)) {
-  border-right: 2px solid var(--edge);
-}
-.ttt-rules-board > :nth-child(-n + 6) {
-  border-bottom: 2px solid var(--edge);
-}
-.ttt-rules-board > b {
-  color: var(--rules-player-one, #1d2b53);
 }
 .edgehit {
   cursor: pointer;
@@ -1617,13 +1584,21 @@ small,
   flex-shrink: 0;
 }
 .rules-page {
+  --rules-illustration-width: 128px;
+  --rules-illustration-height: 108px;
+  --rules-illustration-inset: 8px;
+  --rules-cell: 28px;
+  --rules-stroke: 3px;
+  --rules-player-one: #1d2b53;
+  --rules-player-two: #be2445;
+  --rules-pending: #737d89;
+  --rules-diagram-ink: var(--rules-player-one);
+  --rules-grid: var(--rules-pending);
   gap: 18px;
-}
-.tic-tac-toe-rules-page {
-  width: min(calc(100vw - 44px), 900px);
+  width: min(calc(100vw - 44px), 650px);
   align-self: center;
 }
-.tic-tac-toe-rules-page > button {
+.rules-page > button {
   width: min(100%, 540px);
   margin-inline: auto;
 }
@@ -1638,17 +1613,19 @@ small,
   color: var(--note);
   font-size: 20px;
   font-weight: bold;
+  text-wrap: balance;
 }
 .rules-steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .rules-step {
-  display: flex;
+  display: grid;
   min-width: 0;
-  flex-direction: column;
-  gap: 8px;
+  grid-template-columns: var(--rules-illustration-width) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
   padding: 8px 9px 12px;
   border: 1px dashed color-mix(in srgb, var(--ink) 28%, transparent);
   border-radius: 48% 52% 46% 54% / 4% 5% 4% 6%;
@@ -1657,110 +1634,109 @@ small,
 .rules-illustration {
   display: grid;
   place-items: center;
-  min-height: 112px;
+  justify-self: center;
+  width: var(--rules-illustration-width);
+  height: var(--rules-illustration-height);
+  padding: var(--rules-illustration-inset);
 }
-.rules-diagram {
+.rules-illustration > svg {
   display: block;
   width: 100%;
-  max-width: 160px;
-  overflow: visible;
+  height: 100%;
 }
-.rules-dot {
-  fill: var(--ink);
+.rules-illustration > .ttt-rules-board {
+  width: calc(3 * var(--rules-cell));
+  height: calc(3 * var(--rules-cell));
 }
-.rules-guide-line,
-.rules-finished-line,
-.rules-player-line,
-.rules-again-arrow {
+.rules-illustration svg :is(path, circle, rect, line, polygon, polyline) {
+  stroke-width: var(--rules-stroke);
+  vector-effect: non-scaling-stroke;
+}
+.rules-stroke {
   fill: none;
+  stroke: var(--rules-diagram-ink);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.rules-guide-line {
-  stroke: var(--edge);
-  stroke-width: 2;
-  stroke-dasharray: 2 7;
+.rules-stroke.accent {
+  stroke: var(--rules-player-two);
 }
-.rules-finished-line {
-  stroke: var(--ink);
-  stroke-width: 5;
-  opacity: 0.58;
+.dots-rules-latest {
+  --rules-stroke: 4.5px;
 }
-.rules-player-line {
-  stroke: var(--rules-player-one, #1d2b53);
-  stroke-width: 7;
+.dots-rules-previous {
+  opacity: 0.62;
 }
-.rules-box-fill.player-one {
-  fill: var(--rules-player-one, #1d2b53);
-  opacity: 0.78;
+.ttt-rules-grid {
+  stroke: var(--rules-grid);
 }
-.rules-box-fill.player-two {
-  fill: var(--rules-player-two, #ff004d);
-  opacity: 0.78;
+.ttt-rules-winning-line {
+  opacity: 0.72;
+}
+.rules-stroke.pending {
+  stroke: var(--rules-pending);
+}
+.rules-stroke.pending.dashed {
+  stroke-dasharray: 1px 5px;
+}
+.rules-dot {
+  fill: var(--rules-diagram-ink);
+}
+.rules-box-fill {
+  fill: color-mix(in srgb, var(--rules-player-one) 75%, var(--paper));
+}
+.rules-box-fill.player-2 {
+  fill: var(--rules-player-two);
 }
 .rules-pencil-mark,
 .rules-box-mark {
-  font-family: inherit;
-  font-size: 19px;
-  font-style: italic;
+  font-size: 0.5px;
   font-weight: bold;
   text-anchor: middle;
+  dominant-baseline: central;
 }
 .rules-pencil-mark {
-  fill: var(--rules-player-one, #1d2b53);
+  fill: var(--rules-diagram-ink);
 }
 .rules-box-mark {
   fill: var(--paper);
 }
-.rules-box-mark.small {
-  font-size: 14px;
-}
-.rules-again-arrow {
-  stroke: var(--note);
-  stroke-width: 3;
-}
 .rules-copy h3 {
   margin: 0 0 6px;
-  font-size: 19px;
-  line-height: 1.15;
-}
-.rules-copy h3 span {
-  color: var(--note);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1.2;
 }
 .rules-copy p {
   margin: 0;
   font-size: 15px;
-  line-height: 1.32;
+  line-height: 1.38;
+  text-wrap: pretty;
 }
-:root[data-theme='dark'] {
-  --rules-player-one: #29adff;
-  --rules-player-two: #ff77a8;
+.hangman-rule-letter {
+  fill: var(--rules-diagram-ink);
+  font-size: 18px;
+  text-anchor: middle;
+}
+.hangman-rule-used-keys {
+  opacity: 0.45;
+}
+:root[data-theme='dark'] .rules-page {
+  --rules-player-one: #78baf4;
+  --rules-player-two: #ff7690;
+  --rules-pending: #aeb9c3;
+  --rules-diagram-ink: var(--ink);
+  --rules-grid: var(--ink);
 }
 @media (max-width: 420px) {
   .rules-page {
     gap: 14px;
   }
-  .rules-steps {
-    grid-template-columns: 1fr;
-  }
   .rules-step {
-    display: grid;
-    grid-template-columns: minmax(105px, 0.82fr) minmax(0, 1.18fr);
-    align-items: center;
-    gap: 10px;
     padding: 6px 10px;
   }
-  .rules-illustration {
-    min-height: 92px;
-  }
-  .rules-copy p {
-    font-size: 14px;
-  }
-  .sprouts-rules-steps {
-    grid-template-columns: 1fr;
-  }
 }
-@media (max-width: 300px) {
+@media (max-width: 320px) {
   .rules-step {
     grid-template-columns: 1fr;
   }
@@ -1783,13 +1759,6 @@ small,
     gap: 3px;
     padding: 3px 7px 6px;
   }
-  .rules-illustration {
-    min-height: 72px;
-  }
-  .rules-diagram {
-    max-width: 112px;
-    max-height: 74px;
-  }
   .rules-copy h3 {
     margin-bottom: 3px;
     font-size: 16px;
@@ -1801,6 +1770,11 @@ small,
   .rules-page > button {
     min-height: 36px;
     padding-block: 2px;
+  }
+}
+@media (min-width: 650px) and (max-height: 450px) {
+  .rules-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .result {

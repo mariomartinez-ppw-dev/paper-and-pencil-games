@@ -142,40 +142,47 @@ export function renderSproutsPlayerDetails(store, id) {
   return `<h2>${escapeHtml(displayPlayerName(player))}</h2><p>${plural('players.wins', stats.wins)} · ${plural('players.losses', stats.losses)}<br>${t('players.winRate', { value: formatNumber(rate) })}</p><div class="history">${rows}</div><button data-action="sprouts-players">${t('common.back')}</button>`;
 }
 
-function ruleDiagram(content, className) {
-  return `<svg class="sprouts-rule-diagram ${className}" viewBox="0 0 160 110" aria-hidden="true">${content}</svg>`;
+function ruleDiagram(content, className, top = 0) {
+  return `<svg class="sprouts-rule-diagram ${className}" viewBox="0 ${top} 160 110" aria-hidden="true">${content}</svg>`;
 }
 
 export function renderSproutsRules() {
-  const dot = (x, y) => `<circle class="sprouts-rule-dot" cx="${x}" cy="${y}" r="6"/>`;
+  const spot = (x, y, remaining, labelX, labelY) =>
+    `<circle class="sprouts-rule-dot" cx="${x}" cy="${y}" r="6"/><text x="${labelX}" y="${labelY}">${formatNumber(remaining)}</text>`;
   const curve = (path, color = 'one') => `<path class="sprouts-rule-curve ${color}" d="${path}"/>`;
+  const firstCurve = curve('M32 64C47 35 65 44 80 53S115 64 128 41');
   const steps = [
     {
       key: 'start',
-      diagram: ruleDiagram(
-        `${dot(45, 65)}${dot(115, 45)}<text x="45" y="92">3</text><text x="115" y="25">3</text>`,
-        'start',
-      ),
+      diagram: ruleDiagram(`${spot(32, 64, 3, 32, 88)}${spot(128, 41, 3, 128, 24)}`, 'start'),
     },
     {
       key: 'connect',
       diagram: ruleDiagram(
-        `${dot(34, 70)}${dot(126, 44)}${curve('M34 70C58 16 101 92 126 44')}`,
+        `${firstCurve}${spot(32, 64, 2, 32, 88)}${spot(128, 41, 2, 128, 24)}`,
         'connect',
       ),
     },
     {
       key: 'newSpot',
       diagram: ruleDiagram(
-        `${dot(30, 72)}${dot(130, 42)}${curve('M30 72C57 12 101 94 130 42')}${dot(79, 55)}<text x="79" y="84">1</text>`,
+        `${firstCurve}${spot(32, 64, 2, 32, 88)}${spot(128, 41, 2, 128, 24)}${spot(80, 53, 1, 80, 77)}`,
         'new-spot',
       ),
     },
     {
       key: 'win',
       diagram: ruleDiagram(
-        `${dot(28, 68)}${dot(132, 42)}${curve('M28 68C53 13 102 95 132 42')}${dot(80, 55)}${curve('M80 55C55 31 42 97 84 94C120 91 112 59 80 55', 'two')}`,
+        [
+          curve('M35 40C35 13 125 13 125 40C125 67 35 67 35 40Z'),
+          curve('M35 40C0 80 160 80 125 40', 'two'),
+          spot(35, 40, 0, 25, 27),
+          spot(125, 40, 0, 135, 27),
+          spot(80, 70, 1, 80, 92),
+          `<text class="sprouts-rule-last-move" x="80" y="113">${t('sprouts.rules.win.lastMove')}</text>`,
+        ].join(''),
         'win',
+        6,
       ),
     },
   ];

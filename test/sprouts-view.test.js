@@ -100,12 +100,18 @@ test('renders the menu and contextual rules in English and Spanish', () => {
   );
   const english = renderSproutsRules();
   assert.equal((english.match(/class="rules-step"/g) ?? []).length, 4);
-  assert.match(english, /Each spot may touch at most three lines/);
-  assert.match(english, /player who made the last move wins/);
+  assert.match(english, /Each spot holds three lines\. Here, numbers show how many are left\./);
+  assert.match(english, /The last player who can move wins/);
+  const terminal = english.match(/<svg class="sprouts-rule-diagram win"[^>]*>(.*?)<\/svg>/)[1];
+  assert.deepEqual(
+    [...terminal.matchAll(/<text[^>]*>(\d)<\/text>/g)].map(([, value]) => value),
+    ['0', '0', '1'],
+  );
+  assert.match(terminal, /class="sprouts-rule-last-move"[^>]*>Last move/);
 
   setLocale('es');
   const spanish = renderSproutsRules();
-  assert.match(spanish, /Cada punto puede tocar como máximo tres líneas/);
-  assert.match(spanish, /gana quien hizo el último movimiento/);
+  assert.match(spanish, /Cada punto admite tres líneas/);
+  assert.match(spanish, /Gana quien hace la última jugada válida/);
   setLocale('en');
 });

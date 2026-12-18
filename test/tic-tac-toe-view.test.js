@@ -71,8 +71,10 @@ test('renders the game menu and localized static rules', () => {
   assert.match(menu, /Alinea tres marcas/);
   assert.doesNotMatch(menu, /Tres en raya|game-alias/);
   assert.match(rules, /class="static-page rules-page tic-tac-toe-rules-page"/);
-  assert.match(rules, /X siempre comienza/);
-  assert.match(rules, /línea horizontal, vertical o diagonal/);
+  assert.match(rules, /X empieza/);
+  assert.match(rules, /tres en una fila, columna o diagonal/);
+  assert.match(rules, /¿Tablero lleno y sin línea\? Es un empate\./);
+  assert.equal(rules.match(/class="ttt-rules-winning-line"/g)?.length, 1);
   assert.doesNotMatch(rules, /data-cell/);
   setLocale('en');
 });

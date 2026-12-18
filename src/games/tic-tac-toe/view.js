@@ -178,6 +178,29 @@ export function renderTicTacToePlayerDetails(store, id) {
 }
 
 export function renderTicTacToeRules() {
-  const board = (content) => `<div class="ttt-rules-board" aria-hidden="true">${content}</div>`;
-  return `<div class="static-page rules-page tic-tac-toe-rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('ticTacToe.rules.tagline')}</p></header><div class="rules-steps"><article class="rules-step"><div class="rules-illustration">${board('<b>X</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>')}</div><div class="rules-copy"><h3><span>1.</span> ${t('ticTacToe.rules.turn.title')}</h3><p>${t('ticTacToe.rules.turn.body')}</p></div></article><article class="rules-step"><div class="rules-illustration">${board('<b>X</b><i>O</i><i></i><i></i><b>X</b><i>O</i><i></i><i></i><b>X</b>')}</div><div class="rules-copy"><h3><span>2.</span> ${t('ticTacToe.rules.win.title')}</h3><p>${t('ticTacToe.rules.win.body')}</p></div></article><article class="rules-step"><div class="rules-illustration">${board('<b>X</b><i>O</i><b>X</b><b>X</b><i>O</i><i>O</i><i>O</i><b>X</b><b>X</b>')}</div><div class="rules-copy"><h3><span>3.</span> ${t('ticTacToe.rules.draw.title')}</h3><p>${t('ticTacToe.rules.draw.body')}</p></div></article></div><button data-action="tic-tac-toe-menu">${t('common.back')}</button></div>`;
+  const winningLine =
+    '<g class="rules-stroke"><path class="ttt-rules-winning-line" d="M.18 .2Q.95 .94 1.5 1.5T2.82 2.8"/></g>';
+  const symbols = {
+    X: '<path class="rules-stroke" d="M-.2-.2L.2 .2M.2-.2L-.2 .2"/>',
+    O: '<circle class="rules-stroke accent" r=".22"/>',
+  };
+  const steps = [
+    ['turn', 'X'],
+    ['win', 'XO..XO..X'],
+    ['draw', 'XOXXOOOXX'],
+  ]
+    .map(([key, cells], index) => {
+      const marks = [...cells]
+        .map((symbol, cell) => {
+          if (!symbols[symbol]) return '';
+          const x = (cell % 3) + 0.5;
+          const y = Math.floor(cell / 3) + 0.5;
+          return `<g transform="translate(${x} ${y})">${symbols[symbol]}</g>`;
+        })
+        .join('');
+      const board = `<svg class="ttt-rules-board" viewBox="0 0 3 3" aria-hidden="true" focusable="false"><path class="rules-stroke ttt-rules-grid" d="M1 .06V2.94M2 .06V2.94M.06 1H2.94M.06 2H2.94"/>${key === 'win' ? winningLine : ''}${marks}</svg>`;
+      return `<article class="rules-step"><div class="rules-illustration">${board}</div><div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`ticTacToe.rules.${key}.title`)}</h3><p>${t(`ticTacToe.rules.${key}.body`)}</p></div></article>`;
+    })
+    .join('');
+  return `<div class="static-page rules-page tic-tac-toe-rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('ticTacToe.rules.tagline')}</p></header><div class="rules-steps">${steps}</div><button data-action="tic-tac-toe-menu">${t('common.back')}</button></div>`;
 }

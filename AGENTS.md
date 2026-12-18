@@ -52,6 +52,8 @@ logs under `output/playwright/`. Use a headed Playwright CLI session only for fo
 
 For ad hoc visual inspection, use Playwright with `npm run dev:qa`. Reuse the same browser session and take a new snapshot only after navigation or significant DOM changes. Store screenshots, traces, and other artifacts under `output/playwright/`.
 
+Firefox is the only browser installed locally. Use it for local browser checks and screenshots, and ask before installing Chrome, Chromium, or any other browser. If a test requires a browser that is unavailable, report that limitation.
+
 Before each independent flow, reset persisted game state so results are deterministic. Verify both board sizes, resume/rematch behavior, light and dark themes, keyboard interaction, and a mobile viewport.
 
 ## Commit & Pull Request Guidelines

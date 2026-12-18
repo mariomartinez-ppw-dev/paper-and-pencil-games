@@ -1,3 +1,4 @@
+import { palette } from '../../constants.js';
 import { renderGameOptionsControl } from '../../game/view.js';
 import {
   renderPlayerPanel,
@@ -203,30 +204,59 @@ export function renderHexPlayerDetails(store, id) {
   return `<h2>${escapeHtml(displayPlayerName(player))}</h2><p>${plural('players.wins', stats.wins)} · ${plural('players.losses', stats.losses)}<br>${t('players.winRate', { value: formatNumber(rate) })}</p><div class="history">${rows}</div><button data-action="hex-players">${t('common.back')}</button>`;
 }
 
-function ruleDiagram(kind) {
-  const stone = (cx, cy, color) =>
-    `<polygon class="hex-rule-stone ${color}" points="${path(hexPoints(cx, cy, 20))}"/>`;
-  const diagrams = {
-    place: stone(65, 55, 'red'),
-    connect: [stone(30, 28, 'blue'), stone(47.3, 58, 'blue'), stone(81.9, 58, 'blue')].join(''),
-    path: [
-      stone(22, 20, 'red'),
-      stone(39.3, 50, 'red'),
-      stone(73.9, 50, 'red'),
-      stone(91.2, 80, 'red'),
+function ruleDiagrams() {
+  const cell = (vertices) => `<polygon class="hex-rule-cell" points="${path(vertices)}"/>`;
+  const stone = (cx, cy, color, radius) =>
+    `<circle class="hex-rule-stone ${color}" cx="${cx}" cy="${cy}" r="${radius * 0.61}"/>`;
+  const occupied = (cx, cy, color, radius = 20) =>
+    `${cell(hexPoints(cx, cy, radius))}${stone(cx, cy, color, radius)}`;
+  const width = 24;
+  const radius = width / Math.sqrt(3);
+  const centers = Array.from({ length: 3 }, (_, row) =>
+    Array.from({ length: 3 }, (_, column) => [
+      56 + (column + row / 2 - 1.5) * width,
+      46 + (row - 1) * radius * 1.5,
+    ]),
+  );
+  const board = centers.map((row) => row.map(([x, y]) => hexPoints(x, y, radius)));
+  const [leftTop, leftMiddle, leftBottom] = board.map((row) => row[0]);
+  const [rightTop, rightMiddle, rightBottom] = board.map((row) => row[2]);
+  const left = [leftTop[5], leftTop[4], leftTop[3], leftMiddle[4], leftMiddle[3], leftBottom[4]];
+  const right = [
+    rightTop[1],
+    rightTop[2],
+    rightMiddle[1],
+    rightMiddle[2],
+    rightBottom[1],
+    rightBottom[2],
+  ];
+  const top = [leftTop[5], ...board[0].flatMap((vertices) => [vertices[0], vertices[1]])];
+  const bottom = [leftBottom[4], ...board[2].flatMap((vertices) => [vertices[3], vertices[2]])];
+  const border = (vertices, color) =>
+    `<polyline class="hex-rule-board-border ${color}" points="${path(vertices)}"/>`;
+  const winningCells = [centers[2][0], centers[1][1], centers[1][2]];
+  const [start, , end] = winningCells;
+  const trace = [[start[0] - width / 2, start[1]], ...winningCells, [end[0] + width / 2, end[1]]];
+  const winningStones = winningCells.map(([x, y]) => stone(x, y, 'red', radius)).join('');
+
+  return {
+    place: occupied(65, 55, 'red'),
+    connect: [
+      occupied(43, 40, 'blue', 17),
+      occupied(57.7, 65.5, 'blue', 17),
+      occupied(87.2, 65.5, 'blue', 17),
     ].join(''),
-    swap: `${stone(32, 55, 'red')}<path class="hex-rule-swap-arrow" d="M55 48H77M70 41l7 7-7 7M75 62H53M60 55l-7 7 7 7"/>${stone(98, 55, 'blue')}`,
+    path: `${board.flatMap((row) => row.map(cell)).join('')}<polyline class="hex-rule-trace" points="${path(trace)}"/>${winningStones}${border(top, 'blue')}${border(bottom, 'blue')}${border(left, 'red')}${border(right, 'red')}`,
+    swap: `${occupied(32, 55, 'red')}<path class="hex-rule-swap-arrow" d="M55 48H77M70 41l7 7-7 7M75 62H53M60 55l-7 7 7 7"/>${occupied(98, 55, 'blue')}`,
   };
-  return `<svg class="hex-rule-diagram ${kind}" viewBox="0 0 130 110" aria-hidden="true" focusable="false">${diagrams[kind]}</svg>`;
 }
 
 export function renderHexRules() {
-  const keys = ['place', 'connect', 'path', 'swap'];
-  const steps = keys
+  const steps = Object.entries(ruleDiagrams())
     .map(
-      (key, index) =>
-        `<article class="rules-step"><div class="rules-illustration">${ruleDiagram(key)}</div><div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`hex.rules.${key}.title`)}</h3><p>${t(`hex.rules.${key}.body`)}</p></div></article>`,
+      ([key, diagram], index) =>
+        `<article class="rules-step"><div class="rules-illustration"><svg class="hex-rule-diagram ${key}" viewBox="${key === 'path' ? '0 0 112 92' : '0 0 130 110'}" aria-hidden="true" focusable="false">${diagram}</svg></div><div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`hex.rules.${key}.title`)}</h3><p>${t(`hex.rules.${key}.body`)}</p></div></article>`,
     )
     .join('');
-  return `<section class="static-page rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('hex.rules.tagline')}</p></header><div class="rules-steps">${steps}</div><button data-action="hex-menu">${t('common.back')}</button></section>`;
+  return `<section class="static-page rules-page" style="--hex-rule-red:${palette[7]};--hex-rule-blue:${palette[11]}"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('hex.rules.tagline')}</p></header><div class="rules-steps">${steps}</div><button data-action="hex-menu">${t('common.back')}</button></section>`;
 }
