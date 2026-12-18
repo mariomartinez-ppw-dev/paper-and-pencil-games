@@ -3,6 +3,7 @@
   --ink: #272c38;
   --edge: #252b3b66;
   --note: #536c86;
+  --error: #a52c38;
   --settings-heading: #2f4a6b;
   --settings-accent: #a94d22;
   --settings-accent-ink: #fff8eb;
@@ -20,6 +21,7 @@
   --ink: #eee5cf;
   --edge: #f0e9d66b;
   --note: #a0b4c8;
+  --error: #ff9da7;
   --settings-heading: #cedceb;
   --settings-accent: #efa66f;
   --settings-accent-ink: #302515;
@@ -1033,16 +1035,23 @@ small,
   stroke-dasharray: 4 14;
   opacity: 0.22;
 }
-.sprouts-spot {
-  fill: var(--ink);
+.sprouts-spot-marker {
   pointer-events: none;
 }
-.sprouts-spot-disabled-mark {
-  fill: none;
-  stroke: var(--paper);
-  stroke-width: 5;
-  stroke-linecap: round;
+.sprouts-spot {
+  fill: var(--ink);
+}
+.sprouts-spot-marker.exhausted .sprouts-spot {
+  opacity: 0.5;
+}
+.sprouts-spot-count {
+  font-size: 42px;
+  dominant-baseline: central;
   pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 7px;
+  stroke-linejoin: round;
 }
 .sprouts-curve,
 .sprouts-preview {
@@ -1134,11 +1143,14 @@ small,
 .sprouts-rule-curve.two {
   stroke: var(--rules-player-two);
 }
+.sprouts-spot-count,
 .sprouts-rule-diagram text {
   fill: var(--note);
-  font-size: 16px;
   font-weight: bold;
   text-anchor: middle;
+}
+.sprouts-rule-diagram text {
+  font-size: 16px;
 }
 .sprouts-rule-diagram .sprouts-rule-last-move {
   fill: var(--rules-player-two);
@@ -1718,8 +1730,14 @@ small,
   font-size: 18px;
   text-anchor: middle;
 }
-.hangman-rule-used-keys {
+.hangman-rule-correct-key {
   opacity: 0.45;
+}
+.hangman-rule-letter.hangman-missed-key {
+  fill: var(--error);
+}
+.hangman-missed-key {
+  text-decoration: line-through var(--error);
 }
 :root[data-theme='dark'] .rules-page {
   --rules-player-one: #78baf4;
@@ -1994,10 +2012,7 @@ small,
   transform: rotate(180deg);
 }
 .danger-action {
-  color: #a52c38;
-}
-:root[data-theme='dark'] .danger-action {
-  color: #ff9da7;
+  color: var(--error);
 }
 .restart-confirmation {
   height: 100%;
@@ -2498,10 +2513,7 @@ small,
   line-height: 1.4;
 }
 .hangman-word-error[data-error] {
-  color: #a52c38;
-}
-:root[data-theme='dark'] .hangman-word-error[data-error] {
-  color: #ff9da7;
+  color: var(--error);
 }
 .hangman-entry-actions {
   display: grid;

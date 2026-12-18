@@ -37,7 +37,7 @@ export function renderHangmanRules() {
     },
     {
       key: 'guess',
-      diagram: `<g class="rules-stroke pending">${slots([9, 21, 33, 45, 57], 39, 4)}</g><text class="hangman-rule-letter" x="33" y="32">A</text><g class="hangman-rule-used-keys"><g class="rules-stroke"><rect x="5" y="50" width="24" height="26" rx="3"/><rect x="34" y="50" width="24" height="26" rx="3"/></g><text class="hangman-rule-letter" x="17 46" y="69">AM</text></g><path class="rules-stroke" d="M71 76H106M77 76V17H98V30"/><circle class="rules-stroke accent" cx="98" cy="38" r="8"/>`,
+      diagram: `<g class="rules-stroke pending">${slots([9, 21, 33, 45, 57], 39, 4)}</g><text class="hangman-rule-letter" x="33" y="32">A</text><g class="hangman-rule-correct-key"><rect class="rules-stroke" x="5" y="50" width="24" height="26" rx="3"/><text class="hangman-rule-letter" x="17" y="69">A</text></g><rect class="rules-stroke" x="34" y="50" width="24" height="26" rx="3"/><text class="hangman-rule-letter hangman-missed-key" x="46" y="69">M</text><path class="rules-stroke" d="M71 76H106M77 76V17H98V30"/><circle class="rules-stroke accent" cx="98" cy="38" r="8"/>`,
     },
     {
       key: 'win',
@@ -102,7 +102,7 @@ export function renderHangmanGame(game, gameOver = false, settings) {
   const keys = alphabet
     .map((letter) => {
       const disabled = game.guessed.includes(letter) || game.done;
-      return `<button type="button" data-hangman-letter="${letter}" ${disabled ? 'disabled' : ''} aria-label="${t('hangman.guessLetter', { letter })}">${letter}</button>`;
+      return `<button type="button" data-hangman-letter="${letter}"${disabled ? ' disabled' : ''} aria-label="${t('hangman.guessLetter', { letter })}">${letter}</button>`;
     })
     .join('');
   const lost = game.done && game.winner === game.proposer;

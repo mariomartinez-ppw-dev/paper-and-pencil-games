@@ -10,12 +10,43 @@ import { gameIds } from '../registry.js';
 import { rankedSproutsPlayers, sproutsPlayerStats } from '../../state/app-store.js';
 import { escapeHtml } from '../../utils.js';
 import { pathData } from './Game.js';
+import { distanceToSegment } from './geometry.js';
 
 const spotShapes = [
   'M-30-5Q-29-23-15-29Q1-35 17-25Q32-18 28 1Q33 18 17 27Q2 34-13 28Q-31 23-28 6Q-34-2-30-5Z',
   'M-32-8Q-24-27-7-28Q11-31 27-18Q34-7 29 10Q25 27 7 29Q-12 31-25 19Q-35 8-32-8Z',
   'M-24-13Q-16-32 3-31Q22-30 27-12Q33 5 23 21Q12 35-7 30Q-27 27-29 8Q-31-5-24-13Z',
 ];
+
+const countOffsets = [
+  { x: 0, y: -42 },
+  { x: 30, y: -30 },
+  { x: -30, y: -30 },
+  { x: 42, y: 0 },
+  { x: -42, y: 0 },
+  { x: 30, y: 30 },
+  { x: -30, y: 30 },
+  { x: 0, y: 42 },
+];
+
+function countPosition(spot, segments) {
+  let bestPosition;
+  let bestClearance = -1;
+  for (const offset of countOffsets) {
+    const position = { x: spot.x + offset.x, y: spot.y + offset.y };
+    let clearance = Infinity;
+    for (const [start, end] of segments) {
+      clearance = Math.min(clearance, distanceToSegment(position, start, end));
+    }
+    // Leave room for a 42-unit digit, its outline, and the curve stroke.
+    if (clearance >= 30) return position;
+    if (clearance > bestClearance) {
+      bestPosition = position;
+      bestClearance = clearance;
+    }
+  }
+  return bestPosition;
+}
 
 function renderPanel(game, index, openColorSelectors, showResultControl = false) {
   const active = !game.done && !game.replaying && game.turn === index;
@@ -36,6 +67,15 @@ function renderPanel(game, index, openColorSelectors, showResultControl = false)
 }
 
 export function renderSproutsBoard(game, selectedSpot = null) {
+  const segments = game.curves.flatMap(({ points }) =>
+    points.slice(1).map((end, index) => [points[index], end]),
+  );
+  const counts = game.spots
+    .map((spot) => {
+      const { x, y } = countPosition(spot, segments);
+      return `<text class="sprouts-spot-count" x="${x}" y="${y}">${formatNumber(3 - spot.degree)}</text>`;
+    })
+    .join('');
   const curves = game.curves
     .map(
       (curve) =>
@@ -46,11 +86,7 @@ export function renderSproutsBoard(game, selectedSpot = null) {
     .map((spot, index) => {
       const rotation = ((spot.x + spot.y + index * 13) % 24) - 12;
       const shape = spotShapes[index % spotShapes.length];
-      const disabledMark =
-        spot.degree === 3
-          ? `<path class="sprouts-spot-disabled-mark" d="M-8-8L8 8M8-8L-8 8" transform="translate(${spot.x} ${spot.y}) rotate(${rotation / 2})"/>`
-          : '';
-      return `<path class="sprouts-spot" d="${shape}" transform="translate(${spot.x} ${spot.y}) rotate(${rotation}) scale(.43)"/>${disabledMark}`;
+      return `<g class="sprouts-spot-marker${spot.degree === 3 ? ' exhausted' : ''}" transform="translate(${spot.x} ${spot.y})"><path class="sprouts-spot" d="${shape}" transform="rotate(${rotation}) scale(.43)"/></g>`;
     })
     .join('');
   const controls = game.spots
@@ -64,7 +100,7 @@ export function renderSproutsBoard(game, selectedSpot = null) {
       return `<button class="sprouts-spot-hit${selected ? ' selected' : ''}" style="--spot-x:${spot.x / 10}%;--spot-y:${spot.y / 7}%" data-sprouts-spot="${spot.id}" aria-label="${escapeHtml(label)}" aria-pressed="${selected}" ${available ? '' : 'disabled'}></button>`;
     })
     .join('');
-  return `<div class="sprouts-canvas"><svg class="sprouts-board" viewBox="0 0 1000 700" role="img" aria-label="${t('sprouts.board', { count: formatNumber(game.spotCount) })}"><path class="sprouts-safe-area" d="M130 105Q500 82 870 105L890 585Q505 617 110 585Z"/>${curves}<path class="sprouts-preview" data-sprouts-preview/><g>${spots}</g></svg><div class="sprouts-hit-layer">${controls}</div></div>`;
+  return `<div class="sprouts-canvas"><svg class="sprouts-board" viewBox="0 0 1000 700" role="img" aria-label="${t('sprouts.board', { count: formatNumber(game.spotCount) })}"><path class="sprouts-safe-area" d="M130 105Q500 82 870 105L890 585Q505 617 110 585Z"/><g>${counts}</g>${curves}<path class="sprouts-preview" data-sprouts-preview/><g>${spots}</g></svg><div class="sprouts-hit-layer">${controls}</div></div>`;
 }
 
 function renderResult(game) {

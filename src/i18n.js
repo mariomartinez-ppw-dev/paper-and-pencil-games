@@ -101,8 +101,7 @@ const catalogs = {
     'sprouts.setup.safePlacement': 'They will be placed randomly in safe areas of the page.',
     'sprouts.rules.tagline': 'Draw curves, grow new spots, and leave no crossings!',
     'sprouts.rules.start.title': 'Spots',
-    'sprouts.rules.start.body':
-      'Each spot holds three lines. Here, numbers show how many are left.',
+    'sprouts.rules.start.body': 'Each spot holds three lines. The number shows how many are left.',
     'sprouts.rules.connect.title': 'Draw a curve',
     'sprouts.rules.connect.body':
       'Join two spots, or a spot to itself. Never cross a line, a spot, or the curve itself.',
@@ -362,7 +361,8 @@ const catalogs = {
     'sprouts.setup.safePlacement': 'Se colocarán al azar en zonas seguras de la página.',
     'sprouts.rules.tagline': '¡Traza curvas, crea puntos y evita los cruces!',
     'sprouts.rules.start.title': 'Puntos',
-    'sprouts.rules.start.body': 'Cada punto admite tres líneas. Aquí se indica cuántas le quedan.',
+    'sprouts.rules.start.body':
+      'Cada punto admite tres líneas. El número indica cuántas le quedan.',
     'sprouts.rules.connect.title': 'Traza una curva',
     'sprouts.rules.connect.body':
       'Une un punto a otro o a sí mismo. Evita otros puntos y cualquier cruce.',

@@ -39,7 +39,7 @@ export function distance(first, second) {
   return Math.hypot(first.x - second.x, first.y - second.y);
 }
 
-function distanceToSegment(point, start, end) {
+export function distanceToSegment(point, start, end) {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const lengthSquared = dx * dx + dy * dy;

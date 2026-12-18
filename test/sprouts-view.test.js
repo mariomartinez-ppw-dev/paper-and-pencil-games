@@ -22,6 +22,7 @@ test('renders the saved starting spots without drawing controls', () => {
   assert.match(html, /&lt;One&gt;/);
   assert.match(html, /Sprouts board with 3 starting spots/);
   assert.equal((html.match(/class="sprouts-spot"/g) ?? []).length, 3);
+  assert.equal((html.match(/class="sprouts-spot-count"[^>]*>3</g) ?? []).length, 3);
   assert.doesNotMatch(html, /sprouts-spot-sketch|stroke=/);
   assert.equal(
     new Set([...html.matchAll(/class="sprouts-spot" d="([^"]+)/g)].map((match) => match[1])).size,
@@ -42,6 +43,10 @@ test('renders played curves, independent spot controls, and final result actions
   const html = renderSproutsGame(game, { sound: true, ambient: false }, new Set(), true);
 
   assert.match(html, /class="sprouts-curve last"/);
+  assert.deepEqual(
+    [...html.matchAll(/class="sprouts-spot-count"[^>]*>(\d)</g)].map(([, count]) => count),
+    ['2', '2', '1'],
+  );
   assert.equal((html.match(/class="sprouts-spot"/g) ?? []).length, 3);
   assert.equal((html.match(/class="sprouts-spot-hit/g) ?? []).length, 3);
   assert.match(html, /data-action="sprouts-rematch"/);
@@ -56,11 +61,22 @@ test('marks only spots that have used all three connections', () => {
   game.spot(1).degree = 2;
   const html = renderSproutsGame(game, { sound: true, ambient: false });
 
-  assert.equal((html.match(/class="sprouts-spot-disabled-mark"/g) ?? []).length, 1);
-  assert.match(html, /class="sprouts-spot-disabled-mark"[^>]+transform="translate\(300 350\)/);
+  assert.equal((html.match(/class="sprouts-spot-marker exhausted"/g) ?? []).length, 1);
+  assert.match(html, /class="sprouts-spot-marker exhausted" transform="translate\(300 350\)"/);
+  assert.match(html, /class="sprouts-spot-count" x="300" y="308">0</);
   assert.match(html, /data-sprouts-spot="0"[^>]+disabled/);
-  assert.doesNotMatch(html, /translate\(700 350\)[^>]+sprouts-spot-disabled-mark/);
+  assert.doesNotMatch(html, /data-sprouts-spot="1"[^>]+disabled/);
   assert.doesNotMatch(html, /already full|ya está completo/);
+});
+
+test('moves counts away from vertical curves and paints the curves above the counts', () => {
+  const game = new SproutsGame(2, players, () => 0.5);
+  assert.ok(game.play(0, 1, [game.spot(0), { x: 300, y: 200 }, { x: 700, y: 200 }, game.spot(1)]));
+  const html = renderSproutsGame(game);
+
+  assert.match(html, /class="sprouts-spot-count" x="330" y="320">2</);
+  assert.match(html, /class="sprouts-spot-count" x="730" y="320">2</);
+  assert.ok(html.lastIndexOf('class="sprouts-spot-count"') < html.indexOf('class="sprouts-curve'));
 });
 
 test('renders compact interaction guidance and rejection feedback', () => {
@@ -100,7 +116,7 @@ test('renders the menu and contextual rules in English and Spanish', () => {
   );
   const english = renderSproutsRules();
   assert.equal((english.match(/class="rules-step"/g) ?? []).length, 4);
-  assert.match(english, /Each spot holds three lines\. Here, numbers show how many are left\./);
+  assert.match(english, /Each spot holds three lines\. The number shows how many are left\./);
   assert.match(english, /The last player who can move wins/);
   const terminal = english.match(/<svg class="sprouts-rule-diagram win"[^>]*>(.*?)<\/svg>/)[1];
   assert.deepEqual(
