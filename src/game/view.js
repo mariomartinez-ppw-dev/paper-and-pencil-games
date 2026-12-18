@@ -1,5 +1,6 @@
 import { displayPlayerInitials, displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
+import { gameById, gameIds } from '../games/registry.js';
 import { renderPlayerPanel, renderReplayControls, renderResultDialog } from './shared-view.js';
 
 const playerBorderPath =
@@ -113,55 +114,62 @@ function renderPanel(game, index, openColorSelectors, showResultControl = false)
   });
 }
 
+const gameSoundOptions = {
+  [gameIds.dotsAndBoxes]: [['dotsMoveSound', 'dots.moveSounds']],
+  [gameIds.ticTacToe]: [['ticTacToeMoveSound', 'game.moveAndWinSounds']],
+  [gameIds.hex]: [['hexMoveSound', 'game.moveAndWinSounds']],
+  [gameIds.sprouts]: [['sproutsMoveSound', 'game.moveAndWinSounds']],
+  [gameIds.hangman]: [
+    ['hangmanKeySound', 'hangman.keySound'],
+    ['hangmanEffects', 'hangman.effects'],
+  ],
+};
+
+export function renderSoundOptionLabel(key, enabled) {
+  const label = t(key);
+  const state = t(enabled ? 'common.on' : 'common.off');
+  return t('game.optionState', { label, state });
+}
+
 export function renderGameOptions(
-  settings,
-  {
-    hasMoves = false,
-    menuLabelKey = 'game.mainMenu',
-    menuAction = 'pause',
-    soundLabelKey = 'game.moveSounds',
-    soundSetting = 'sound',
-    ambientLabelKey = 'game.classroom',
-    showHangmanEffects = false,
-    soundOnly = false,
-  } = {},
+  settings = {},
+  { gameId = gameIds.dotsAndBoxes, fromMenu = false } = {},
 ) {
-  const restart = hasMoves
-    ? `<button class="danger-action" data-action="request-restart">${t('game.restart')}</button>`
-    : '';
-  const hangmanSound = soundSetting === 'hangmanKeySound';
   const muted = settings.sound === false;
   const disabled = muted ? ' disabled aria-describedby="game-sound-disabled"' : '';
-  const effectsEnabled = Boolean(settings.hangmanEffects);
-  const soundEnabled = settings[soundSetting] ?? settings.sound ?? true;
-  const hangmanEffects = showHangmanEffects
-    ? `<button data-action="hangman-effects" aria-pressed="${effectsEnabled}"${disabled}>${t('hangman.effects', { state: t(effectsEnabled ? 'common.on' : 'common.off') })}</button>`
-    : '';
+  const soundButton = (key, labelKey, enabled) =>
+    `<button data-action="toggle-game-sound" data-sound-setting="${key}" data-sound-label-key="${labelKey}" aria-pressed="${enabled}"${disabled}>${renderSoundOptionLabel(labelKey, enabled)}</button>`;
+  const sounds = gameSoundOptions[gameId]
+    .map(([key, label]) => soundButton(key, label, settings[key] ?? key !== 'hangmanEffects'))
+    .join('');
+  const ambience = soundButton('ambient', 'settings.ambient', Boolean(settings.ambient));
   const mutedNote = muted
     ? `<p id="game-sound-disabled" class="sound-disabled-note">${t('game.soundDisabled')}</p>`
     : '';
-  const closeLabel = t(soundOnly ? 'common.back' : 'game.resume');
-  const otherActions = soundOnly
-    ? ''
-    : `<button data-action="${menuAction}">${t(menuLabelKey)}</button>${restart}`;
-  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2><div class="game-options-actions"><button data-action="close-game-options" autofocus>${closeLabel}</button><button data-action="mute" data-sound-label-key="${soundLabelKey}" data-sound-setting="${soundSetting}" aria-pressed="${soundEnabled}"${hangmanSound ? disabled : ''}>${t(soundLabelKey, { state: t(soundEnabled ? 'common.on' : 'common.off') })}</button>${hangmanEffects}<button data-action="amb" data-ambient-label-key="${ambientLabelKey}" aria-pressed="${settings.ambient}"${disabled}>${t(ambientLabelKey, { state: t(settings.ambient ? 'common.on' : 'common.off') })}</button>${mutedNote}${otherActions}</div></div>`;
+  const close = (key) => `<button data-action="close-game-options" autofocus>${t(key)}</button>`;
+  const menuAction = gameId === gameIds.dotsAndBoxes ? 'pause' : `${gameId}-menu`;
+  const menu = `<button data-action="${menuAction}">${t('game.returnToMenu', { game: escapeHtml(gameById(gameId).title) })}</button>`;
+  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2><div class="game-options-actions">${fromMenu ? '' : close('menu.resume')}${sounds}${ambience}${mutedNote}${fromMenu ? close('common.back') : menu}</div></div>`;
 }
 
-export function renderGameOptionsTrigger({ compact = false } = {}) {
+export function renderGameOptionsTrigger({ compact = false, hasMoves = false } = {}) {
   const label = t('game.options');
   const content = compact
     ? '<svg class="game-options-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.74v.5a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></svg>'
     : label;
-  return `<div class="tools"><button type="button" class="game-options-trigger${compact ? ' compact' : ''}" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options"${compact ? ` aria-label="${label}"` : ''}>${content}</button></div>`;
+  const restart = hasMoves
+    ? `<button type="button" class="danger-action" data-action="request-restart" aria-haspopup="dialog" aria-controls="game-options">${t('game.restart')}</button>`
+    : '';
+  return `<div class="tools"><button type="button" class="game-options-trigger${compact ? ' compact' : ''}" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options"${compact ? ` aria-label="${label}"` : ''}>${content}</button>${restart}</div>`;
 }
 
 export function renderGameOptionsDialog(settings, options = {}) {
   const orientation = options.faceTop ? ' face-top' : '';
-  return `<dialog id="game-options" class="game-options${orientation}" aria-labelledby="game-options-title">${renderGameOptions(settings, options)}</dialog>`;
+  return `<dialog id="game-options" class="game-options${orientation}" aria-labelledby="game-options-title" data-options-game="${options.gameId ?? gameIds.dotsAndBoxes}" data-options-menu="${Boolean(options.fromMenu)}">${renderGameOptions(settings, options)}</dialog>`;
 }
 
 export function renderGameOptionsControl(settings, options = {}) {
-  return `${renderGameOptionsTrigger()}${renderGameOptionsDialog(settings, options)}`;
+  return `${renderGameOptionsTrigger(options)}${renderGameOptionsDialog(settings, options)}`;
 }
 
 function renderRestartPlayer(player, index, approvals) {

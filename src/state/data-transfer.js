@@ -6,7 +6,14 @@ import { sproutsSpotCounts } from '../games/sprouts/geometry.js';
 import { hydrateTicTacToeGame } from '../games/tic-tac-toe/Game.js';
 import { legacyToCurrent, normalizeStore, paperStyles, storageKey } from './app-store.js';
 
-const exportVersion = 2;
+const exportVersion = 3;
+
+const moveSoundSettings = [
+  'dotsMoveSound',
+  'ticTacToeMoveSound',
+  'hexMoveSound',
+  'sproutsMoveSound',
+];
 export const importBackupKey = 'paper-pencil-games-import-backup';
 
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -257,12 +264,17 @@ export function parseImport(source) {
       return entry;
     });
     if (!record(value)) return null;
-    const current = value.version === exportVersion;
-    if (!current && value.version !== undefined && value.version !== 1) return null;
+    const versioned = value.version === 2 || value.version === exportVersion;
+    if (!versioned && value.version !== undefined && value.version !== 1) return null;
     if (
       !record(value.settings) ||
       !Object.entries(settingsChecks).every(([key, check]) =>
-        current ? check(value.settings[key]) : optional(value.settings[key], check),
+        versioned ? check(value.settings[key]) : optional(value.settings[key], check),
+      ) ||
+      !moveSoundSettings.every((key) =>
+        value.version === exportVersion
+          ? boolean(value.settings[key])
+          : optional(value.settings[key], boolean),
       ) ||
       !Array.isArray(value.players) ||
       !value.players.every(profile) ||
@@ -271,7 +283,7 @@ export function parseImport(source) {
       return null;
     }
 
-    if (!current && value.games === undefined) {
+    if (!versioned && value.games === undefined) {
       return gameSection(value, 'dotsAndBoxes')
         ? normalizeImportedStore(legacyToCurrent(value))
         : null;
@@ -281,7 +293,7 @@ export function parseImport(source) {
       !gameSection(value.games.dotsAndBoxes, 'dotsAndBoxes') ||
       !Object.keys(value.games).every((name) => Object.hasOwn(models, name)) ||
       !Object.keys(models).every((name) =>
-        current || Object.hasOwn(value.games, name) ? gameSection(value.games[name], name) : true,
+        versioned || Object.hasOwn(value.games, name) ? gameSection(value.games[name], name) : true,
       )
     ) {
       return null;

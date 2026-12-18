@@ -1,3 +1,5 @@
+import { t } from '../i18n.js';
+
 export const gameIds = {
   dotsAndBoxes: 'dots-and-boxes',
   ticTacToe: 'tic-tac-toe',
@@ -37,7 +39,9 @@ export const games = [
   },
   {
     id: gameIds.hangman,
-    title: 'Hangman',
+    get title() {
+      return t('hangman.title');
+    },
     descriptionKey: 'catalog.hangman.description',
     status: 'available',
     entryPath: '/games/hangman',

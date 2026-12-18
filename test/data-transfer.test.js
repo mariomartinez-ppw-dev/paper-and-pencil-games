@@ -25,7 +25,12 @@ function exampleStore() {
     { id: 'two', name: 'María', color: '#29ADFF' },
   ];
   store.players = players;
-  Object.assign(store.settings, { sound: false, hangmanEffects: true, ambient: true });
+  Object.assign(store.settings, {
+    sound: false,
+    hexMoveSound: false,
+    hangmanEffects: true,
+    ambient: true,
+  });
   const dots = new DotsAndBoxes(4, players);
   dots.play('h', 0, 0);
   const hex = new HexGame(9, players);
@@ -88,6 +93,23 @@ test('imports prior export formats and preserves explicit preferences', () => {
     parseImport(JSON.stringify(legacy)).games.dotsAndBoxes.active,
     JSON.parse(JSON.stringify(legacy.active)),
   );
+});
+
+test('preserves prior audio preferences when importing version 2', () => {
+  const previous = exampleStore();
+  previous.version = 2;
+  for (const game of ['dots', 'ticTacToe', 'hex', 'sprouts']) {
+    delete previous.settings[`${game}MoveSound`];
+  }
+  const restored = parseImport(JSON.stringify(previous));
+  assert.equal(restored.settings.sound, false);
+  assert.equal(restored.settings.ambient, true);
+  assert.equal(restored.settings.hangmanEffects, true);
+  assert.equal(restored.settings.hexMoveSound, true);
+
+  const invalid = JSON.parse(exportStore(exampleStore()));
+  invalid.settings.hexMoveSound = 'off';
+  assert.equal(parseImport(JSON.stringify(invalid)), null);
 });
 
 test('applies the default sound setting to older files that omit it', () => {
@@ -163,7 +185,7 @@ test('rejects malformed, incomplete or unsupported files', () => {
   const source = exportStore(exampleStore());
   for (const corrupt of [
     (data) => {
-      data.version = 3;
+      data.version = 4;
     },
     (data) => {
       delete data.settings.ambient;

@@ -18,9 +18,6 @@ test('renders the global player setup preference', () => {
   const disabled = renderSettings(settings);
   const enabled = renderSettings({ ...settings, skipPlayerSetup: true });
 
-  assert.match(
-    disabled,
-    /Skip player setup<input type="checkbox" data-setting="skipPlayerSetup" >/,
-  );
+  assert.match(disabled, /Skip player setup<input type="checkbox" data-setting="skipPlayerSetup">/);
   assert.match(enabled, /data-setting="skipPlayerSetup" checked/);
 });

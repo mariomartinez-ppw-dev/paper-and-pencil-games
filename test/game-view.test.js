@@ -27,17 +27,15 @@ test('renders conquered boxes without exposed rounded corners and hides controls
   assert.match(html, /stroke="#ff004d" stroke-width="6"/);
   assert.match(html, /<dialog id="game-options"/);
   assert.match(html, /data-action="open-game-options"/);
-  assert.match(html, /Move, scoring, and win sounds: On/);
-  assert.match(html, /Classroom: Off/);
-  assert.ok(html.indexOf('Return to Dots & Boxes menu') < html.indexOf('Restart match'));
+  assert.match(html, /Move and box capture sounds: On/);
+  assert.match(html, /Classroom ambience: Off/);
+  assert.match(html, /Restart match<\/button><\/div><dialog/);
+  assert.match(html, /Return to Dots &amp; Boxes menu<\/button><\/div>/);
 });
 
 test('configures the shared options menu for a specific game', () => {
   setLocale('en');
-  const html = renderGameOptions(
-    { sound: true, ambient: false },
-    { menuLabelKey: 'hangman.menu', menuAction: 'hangman-menu' },
-  );
+  const html = renderGameOptions({ sound: true, ambient: false }, { gameId: 'hangman' });
 
   assert.match(html, /data-action="hangman-menu">Return to Hangman menu/);
   assert.doesNotMatch(html, /data-action="pause"|Restart match/);

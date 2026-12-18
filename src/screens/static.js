@@ -9,8 +9,9 @@ export function renderSettings(settings) {
     )
     .join('');
   const toggle = (key) =>
-    `<label class="setting-row">${t(`settings.${key}`)}<input type="checkbox" data-setting="${key}" ${settings[key] ? 'checked' : ''}></label>`;
-  const feedback = ['sound', 'vibration'].map(toggle).join('');
+    `<label class="setting-row">${t(`settings.${key}`)}<input type="checkbox" data-setting="${key}"${settings[key] ? ' checked' : ''}${key === 'ambient' && !settings.sound ? ' disabled aria-describedby="settings-sound-disabled"' : ''}></label>`;
+  const feedback = ['sound', 'ambient', 'vibration'].map(toggle).join('');
+  const mutedNote = `<p id="settings-sound-disabled" class="sound-disabled-note"${settings.sound ? ' hidden' : ''}>${t('game.soundDisabled')}</p>`;
 
   const resolvedLanguage = t(`settings.languageName.${getLocale()}`);
   const languages = [
@@ -49,6 +50,7 @@ export function renderSettings(settings) {
     <section class="settings-section" aria-labelledby="settings-feedback">
       <h3 id="settings-feedback">${t('settings.feedback')}</h3>
       ${feedback}
+      ${mutedNote}
     </section>
     <section class="settings-section" aria-labelledby="settings-data">
       <h3 id="settings-data">${t('settings.data')}</h3>
@@ -89,7 +91,7 @@ export function renderRules() {
     )
     .join('');
 
-  return `<section class="static-page rules-page"><header><h2>${t('rules.title')}</h2><p class="rules-tagline">${t('rules.tagline')}</p></header><div class="rules-steps">${steps}</div><button data-action="menu">${t('common.back')}</button></section>`;
+  return `<section class="static-page rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('rules.tagline')}</p></header><div class="rules-steps">${steps}</div><button data-action="menu">${t('common.back')}</button></section>`;
 }
 
 export function renderCredits() {

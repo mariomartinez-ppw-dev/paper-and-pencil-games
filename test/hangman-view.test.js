@@ -16,11 +16,11 @@ test('renders the same complete menu structure as the other games', () => {
   const html = renderHangmanMenu(true);
 
   assert.match(html, /class="center menu-page hangman-menu"/);
-  assert.match(html, /Resume Game/);
-  assert.match(html, /New Game/);
-  assert.match(html, /Players &amp; Scores|Players & Scores/);
-  assert.match(html, /How to Play/);
-  assert.match(html, /Back to Games/);
+  assert.match(html, /Resume game/);
+  assert.match(html, /New game/);
+  assert.match(html, /Players &amp; Scores|Players & scores/);
+  assert.match(html, /How to play/);
+  assert.match(html, /Back to games/);
 });
 
 test('renders a complete word-entry title for automatic players', () => {

@@ -96,7 +96,7 @@ test('renders the menu and contextual rules in English and Spanish', () => {
   setLocale('en');
   assert.match(
     renderSproutsMenu(true, () => 0.5),
-    /Resume Game/,
+    /Resume game/,
   );
   const english = renderSproutsRules();
   assert.equal((english.match(/class="rules-step"/g) ?? []).length, 4);

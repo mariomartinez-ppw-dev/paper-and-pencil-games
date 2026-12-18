@@ -174,11 +174,11 @@ export function createAudioService(settings) {
     }
   }
 
-  function pencilStroke() {
+  function pencilStroke(soundSetting) {
     const current = audio();
     if (!current) return;
     loadPencilBuffers(current).then((samples) => {
-      if (!samples.length || !settings.sound) return;
+      if (!samples.length || !settings.sound || !settings[soundSetting]) return;
       let index = Math.floor(Math.random() * samples.length);
       if (samples.length > 1 && index === lastPencilIndex) {
         index = (index + 1 + Math.floor(Math.random() * (samples.length - 1))) % samples.length;
@@ -211,9 +211,9 @@ export function createAudioService(settings) {
     oscillator.stop(start + 0.16);
   }
 
-  function playMove(boxCount) {
-    if (settings.sound) {
-      pencilStroke();
+  function playMove(boxCount, soundSetting) {
+    if (settings.sound && settings[soundSetting]) {
+      pencilStroke(soundSetting);
       if (boxCount) {
         tone(440);
         tone(660, 0.12);

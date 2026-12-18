@@ -229,6 +229,7 @@ button:active {
   transform: scale(0.97);
 }
 button:focus-visible,
+a:focus-visible,
 input:focus-visible,
 select:focus-visible {
   outline: 3px solid var(--settings-accent);
@@ -249,12 +250,19 @@ p {
   margin: 0 0 16px;
 }
 h1 {
-  font-family: 'Brush Script MT', 'Segoe Script', 'URW Chancery L', cursive;
+  font-family: 'Brush Script MT', 'Segoe Script', 'URW Chancery L', 'Caveat', cursive;
   font-style: italic;
   font-size: clamp(48px, 12vw, 76px);
   line-height: 1;
   transform: rotate(-4deg);
   font-weight: normal;
+}
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: 'Caveat', cursive;
 }
 h2 {
   font-size: 32px;
@@ -405,7 +413,7 @@ small,
 .game-card-title,
 .game-card h2 {
   margin: 0;
-  font-family: 'Brush Script MT', 'Segoe Script', 'URW Chancery L', cursive;
+  font-family: 'Brush Script MT', 'Segoe Script', 'URW Chancery L', 'Caveat', cursive;
   font-size: clamp(28px, 7vw, 38px);
   font-weight: 600;
   line-height: 1;
@@ -746,7 +754,6 @@ small,
   margin: 0;
   padding-inline: 38px;
   text-align: center;
-  font: inherit;
 }
 .color-selector-close {
   position: absolute;
@@ -1833,6 +1840,7 @@ small,
 }
 .tools {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
 }
@@ -2033,7 +2041,8 @@ small,
   font-size: 0.9rem;
 }
 .game-options-actions button:disabled,
-.splash-audio:disabled {
+.splash-audio:disabled,
+.setting-row input:disabled {
   cursor: default;
   color: var(--note);
   transform: none;
@@ -2042,7 +2051,6 @@ small,
   transform: rotate(180deg);
 }
 .danger-action {
-  margin-top: 12px;
   color: #a52c38;
 }
 :root[data-theme='dark'] .danger-action {

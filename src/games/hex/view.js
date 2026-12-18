@@ -5,7 +5,8 @@ import {
   renderResultDialog,
 } from '../../game/shared-view.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
-import { renderPaperDetails } from '../../screens/menu.js';
+import { renderGameMenu } from '../../screens/menu.js';
+import { gameIds } from '../registry.js';
 import { hexPlayerStats, rankedHexPlayers } from '../../state/app-store.js';
 import { escapeHtml } from '../../utils.js';
 
@@ -93,7 +94,7 @@ export function renderHexBoard(game) {
       const label = swappable
         ? t('hex.swap.firstStone', { player: displayPlayerName(player) })
         : owner === null
-          ? t('hex.emptyCell', { row: formatNumber(row + 1), column: formatNumber(column + 1) })
+          ? t('game.emptyCell', { row: formatNumber(row + 1), column: formatNumber(column + 1) })
           : t('hex.occupiedCell', {
               player: displayPlayerName(player),
               row: formatNumber(row + 1),
@@ -159,7 +160,7 @@ export function renderHexGame(
       ? ''
       : renderGameOptionsControl(settings, {
           hasMoves: game.firstMove !== null,
-          menuLabelKey: 'hex.menu',
+          gameId: gameIds.hex,
         });
   const replayControls = replayState ? renderReplayControls(replayState) : '';
   const liveAnnouncement = replayState
@@ -168,8 +169,8 @@ export function renderHexGame(
   return `<div class="game hex-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap hex-boardwrap">${renderHexBoard(game)}${liveAnnouncement}${replayControls}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 
-export function renderHexMenu(hasActiveGame, random = Math.random) {
-  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Hex</h1><p class="note">${t('catalog.hex.description')}</p><div class="menu">${hasActiveGame ? `<button data-action="hex-resume">${t('menu.resume')}</button>` : ''}<button data-action="hex-new">${t('menu.new')}</button><button data-action="hex-players">${t('menu.players')}</button><button data-action="hex-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
+export function renderHexMenu(hasActiveGame, random, settings) {
+  return renderGameMenu(gameIds.hex, hasActiveGame, settings, random);
 }
 
 export function renderHexPlayers(store) {
@@ -227,5 +228,5 @@ export function renderHexRules() {
         `<article class="rules-step"><div class="rules-illustration">${ruleDiagram(key)}</div><div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`hex.rules.${key}.title`)}</h3><p>${t(`hex.rules.${key}.body`)}</p></div></article>`,
     )
     .join('');
-  return `<section class="static-page rules-page"><header><h2>${t('hex.rules.title')}</h2><p class="rules-tagline">${t('hex.rules.tagline')}</p></header><div class="rules-steps">${steps}</div><button data-action="hex-menu">${t('common.back')}</button></section>`;
+  return `<section class="static-page rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('hex.rules.tagline')}</p></header><div class="rules-steps">${steps}</div><button data-action="hex-menu">${t('common.back')}</button></section>`;
 }

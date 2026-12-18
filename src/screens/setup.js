@@ -1,5 +1,5 @@
 import { colorNames, palette } from '../constants.js';
-import { displayPlayerName, t } from '../i18n.js';
+import { displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
 
 export function renderPlayerSetup(draft, index, firstPlayerBackAction = 'menu') {
@@ -22,17 +22,15 @@ export function renderBoardSetup({ game = 'dots-and-boxes', showPlayerLabel = tr
   const playerLabel = showPlayerLabel
     ? `<span class="note">${t('common.player', { number: 2 })}</span>`
     : '';
-  const sizes = hex
-    ? [
-        [7, 'hex.setup.quickGame'],
-        [9, 'hex.setup.classicGame'],
-      ]
-    : [
-        [4, 'setup.quickGame'],
-        [5, 'setup.classicGame'],
-      ];
+  const sizes = hex ? [7, 9] : [4, 5];
   const choices = sizes
-    .map(([size, key]) => `<button data-${hex ? 'hex-' : ''}size="${size}">${t(key)}</button>`)
+    .map((size, index) => {
+      const measure = hex
+        ? `${formatNumber(size)}×${formatNumber(size)}`
+        : t('setup.pagePoints', { count: formatNumber((size - 1) ** 2) });
+      const label = t(index === 0 ? 'setup.quickGame' : 'setup.classicGame', { measure });
+      return `<button data-${hex ? 'hex-' : ''}size="${size}">${label}</button>`;
+    })
     .join('');
   return `<div class="setup board-setup"><div class="setup-content">${playerLabel}<h2>${title}</h2><div class="board-choices">${choices}</div></div><div class="setup-actions"><button data-action="${hex ? 'hex-backsize' : 'backsize'}">${t('common.back')}</button></div></div>`;
 }
@@ -42,10 +40,11 @@ export function renderSproutsSpotSetup({ showPlayerLabel = true } = {}) {
     ? `<span class="note">${t('common.player', { number: 2 })}</span>`
     : '';
   const choices = [2, 3]
-    .map(
-      (count) =>
-        `<button data-sprouts-spots="${count}">${t(`sprouts.setup.${count === 2 ? 'quick' : 'classic'}`)}</button>`,
-    )
+    .map((count, index) => {
+      const measure = t('sprouts.setup.spotCount', { count: formatNumber(count) });
+      const label = t(index === 0 ? 'setup.quickGame' : 'setup.classicGame', { measure });
+      return `<button data-sprouts-spots="${count}">${label}</button>`;
+    })
     .join('');
   return `<div class="setup board-setup sprouts-spot-setup"><div class="setup-content">${playerLabel}<h2>${t('sprouts.setup.chooseSpots')}</h2><p class="note">${t('sprouts.setup.safePlacement')}</p><div class="board-choices">${choices}</div></div><div class="setup-actions"><button data-action="sprouts-backspots">${t('common.back')}</button></div></div>`;
 }

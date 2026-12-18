@@ -5,7 +5,8 @@ import {
   renderResultDialog,
 } from '../../game/shared-view.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
-import { renderPaperDetails } from '../../screens/menu.js';
+import { renderGameMenu } from '../../screens/menu.js';
+import { gameIds } from '../registry.js';
 import { rankedSproutsPlayers, sproutsPlayerStats } from '../../state/app-store.js';
 import { escapeHtml } from '../../utils.js';
 import { pathData } from './Game.js';
@@ -97,7 +98,7 @@ export function renderSproutsGame(
       ? ''
       : renderGameOptionsControl(settings, {
           hasMoves: game.curves.length > 0,
-          menuLabelKey: 'sprouts.menu',
+          gameId: gameIds.sprouts,
         });
   const help =
     game.done || game.replaying
@@ -107,8 +108,8 @@ export function renderSproutsGame(
   return `<div class="game sprouts-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap sprouts-boardwrap">${renderSproutsBoard(game, selectedSpot)}${help}${replayControls}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 
-export function renderSproutsMenu(hasActiveGame, random = Math.random) {
-  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Sprouts</h1><p class="note">${t('catalog.sprouts.description')}</p><div class="menu">${hasActiveGame ? `<button data-action="sprouts-resume">${t('menu.resume')}</button>` : ''}<button data-action="sprouts-new">${t('menu.new')}</button><button data-action="sprouts-players">${t('menu.players')}</button><button data-action="sprouts-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
+export function renderSproutsMenu(hasActiveGame, random, settings) {
+  return renderGameMenu(gameIds.sprouts, hasActiveGame, settings, random);
 }
 
 export function renderSproutsPlayers(store) {
@@ -184,5 +185,5 @@ export function renderSproutsRules() {
         `<article class="rules-step"><div class="rules-illustration">${diagram}</div><div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`sprouts.rules.${key}.title`)}</h3><p>${t(`sprouts.rules.${key}.body`)}</p></div></article>`,
     )
     .join('');
-  return `<div class="static-page rules-page sprouts-rules-page"><header><h2>${t('sprouts.rules.title')}</h2><p class="rules-tagline">${t('sprouts.rules.tagline')}</p></header><div class="rules-steps sprouts-rules-steps">${content}</div><button data-action="sprouts-menu">${t('common.back')}</button></div>`;
+  return `<div class="static-page rules-page sprouts-rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('sprouts.rules.tagline')}</p></header><div class="rules-steps sprouts-rules-steps">${content}</div><button data-action="sprouts-menu">${t('common.back')}</button></div>`;
 }

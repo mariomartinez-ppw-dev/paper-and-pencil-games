@@ -41,7 +41,6 @@ import {
 import { nearestAvailableSpot, snapDistanceForCanvas } from './games/sprouts/input.js';
 import HangmanGame, { hangmanErrorLimit, hydrateHangmanGame } from './games/hangman/Game.js';
 import {
-  hangmanOptions,
   renderHangmanGame,
   renderHangmanMenu,
   renderHangmanPlayerDetails,
@@ -56,6 +55,7 @@ import {
   syncPlayerColor,
 } from './game/controller.js';
 import { hasReplay, replayFrame, replaySpeeds } from './game/replay.js';
+import { renderSoundOptionLabel } from './game/view.js';
 import { resolveLocale, setLocale, t } from './i18n.js';
 import {
   hexPlayerPath,
@@ -491,7 +491,7 @@ function renderRoute() {
       show(renderCatalog());
       break;
     case 'menu':
-      show(renderMenu(Boolean(dotsStore.active)));
+      show(renderMenu(Boolean(dotsStore.active), undefined, store.settings));
       break;
     case 'setup-player-1':
       show(renderPlayerSetup(draft, 0));
@@ -524,7 +524,7 @@ function renderRoute() {
       break;
     }
     case 'tic-tac-toe-menu':
-      show(renderTicTacToeMenu(Boolean(ticTacToeStore.active)));
+      show(renderTicTacToeMenu(Boolean(ticTacToeStore.active), undefined, store.settings));
       break;
     case 'tic-tac-toe-setup-player-1':
       show(renderPlayerSetup(ticTacToeDraft, 0, 'tic-tac-toe-menu'));
@@ -545,6 +545,8 @@ function renderRoute() {
             ticTacToeStore.session,
             false,
             openTicTacToeColorSelectors,
+            null,
+            store.settings,
           ),
         );
       }
@@ -569,7 +571,7 @@ function renderRoute() {
       show(renderTicTacToeRules());
       break;
     case 'hex-menu':
-      show(renderHexMenu(Boolean(hexStore.active)));
+      show(renderHexMenu(Boolean(hexStore.active), undefined, store.settings));
       break;
     case 'hex-setup-player-1':
       show(renderPlayerSetup(hexDraft, 0, 'hex-menu'));
@@ -609,7 +611,7 @@ function renderRoute() {
       show(renderHexRules());
       break;
     case 'sprouts-menu':
-      show(renderSproutsMenu(Boolean(sproutsStore.active)));
+      show(renderSproutsMenu(Boolean(sproutsStore.active), undefined, store.settings));
       break;
     case 'sprouts-setup-player-1':
       show(renderPlayerSetup(sproutsDraft, 0, 'sprouts-menu'));
@@ -833,7 +835,14 @@ function changeTicTacToePlayerColor(index, color) {
   ticTacToeStore.active = ticTacToeGame;
   save();
   show(
-    renderTicTacToeGame(ticTacToeGame, ticTacToeStore.session, false, openTicTacToeColorSelectors),
+    renderTicTacToeGame(
+      ticTacToeGame,
+      ticTacToeStore.session,
+      false,
+      openTicTacToeColorSelectors,
+      null,
+      store.settings,
+    ),
   );
 }
 
@@ -915,22 +924,10 @@ function showSproutsGameOver(currentGame, focusSide = 0, focusAction = null) {
 
 function resetGameOptions(dialog) {
   restartApprovals.clear();
-  const routeName = routeFromHash(location.hash).name;
-  let options;
-  if (routeName === 'hex-game') {
-    options = { hasMoves: hexGame.firstMove !== null, menuLabelKey: 'hex.menu' };
-  } else if (routeName === 'sprouts-game') {
-    options = { hasMoves: sproutsGame.curves.length > 0, menuLabelKey: 'sprouts.menu' };
-  } else if (['hangman-menu', 'hangman-enter', 'hangman-game'].includes(routeName)) {
-    options = {
-      ...hangmanOptions,
-      showHangmanEffects: routeName !== 'hangman-enter',
-      soundOnly: routeName === 'hangman-menu',
-    };
-  } else {
-    options = { hasMoves: Object.keys(game.edges).length > 0 };
-  }
-  dialog.innerHTML = renderGameOptions(store.settings, options);
+  dialog.innerHTML = renderGameOptions(store.settings, {
+    gameId: dialog.dataset.optionsGame,
+    fromMenu: dialog.dataset.optionsMenu === 'true',
+  });
 }
 
 function showRestartConfirmation(dialog) {
@@ -1040,7 +1037,7 @@ function move(edge) {
   const result = game.play(direction, +row, +column);
   if (!result) return;
 
-  audio.playMove(result.count);
+  audio.playMove(result.count, 'dotsMoveSound');
   persistGame();
   const capturedInStreak = result.ended || game.streak;
   const message = result.count ? captureMessage(capturedInStreak) : '';
@@ -1069,7 +1066,7 @@ function moveTicTacToe(cell) {
   const result = ticTacToeGame.play(cell);
   if (!result) return;
 
-  audio.playMove(result.winner === null ? 0 : 1);
+  audio.playMove(result.winner === null ? 0 : 1, 'ticTacToeMoveSound');
   ticTacToeStore.active = ticTacToeGame;
   if (!result.done) {
     save();
@@ -1079,6 +1076,8 @@ function moveTicTacToe(cell) {
         ticTacToeStore.session,
         false,
         openTicTacToeColorSelectors,
+        null,
+        store.settings,
       ),
     );
     return;
@@ -1096,7 +1095,16 @@ function moveTicTacToe(cell) {
     date: new Date().toISOString(),
   });
   save();
-  show(renderTicTacToeGame(ticTacToeGame, session, false, openTicTacToeColorSelectors));
+  show(
+    renderTicTacToeGame(
+      ticTacToeGame,
+      session,
+      false,
+      openTicTacToeColorSelectors,
+      null,
+      store.settings,
+    ),
+  );
   clearFinishTimer();
   const completedGame = ticTacToeGame;
   finishTimer = setTimeout(() => {
@@ -1113,7 +1121,7 @@ function moveHex(cell) {
   if (routeFromHash(location.hash).name !== 'hex-game' || !hexGame) return;
   const result = hexGame.play(cell);
   if (!result) return;
-  audio.playMove(result.done ? 1 : 0);
+  audio.playMove(result.done ? 1 : 0, 'hexMoveSound');
   hexStore.active = hexGame;
   save();
   show(renderHexGame(hexGame, store.settings, false, openHexColorSelectors));
@@ -1188,7 +1196,7 @@ function moveSprouts(startId, endId, points = null) {
   if (!result) return false;
   sproutsSelectedSpot = null;
   sproutsFeedbackKey = null;
-  audio.playMove(result.done ? 1 : 0);
+  audio.playMove(result.done ? 1 : 0, 'sproutsMoveSound');
   sproutsStore.active = sproutsGame;
   save();
   show(renderSproutsGame(sproutsGame, store.settings, openSproutsColorSelectors));
@@ -1493,6 +1501,13 @@ app.addEventListener('change', (event) => {
     document.documentElement.dataset.paper = store.settings.paper;
     return;
   }
+  if (key === 'sound') {
+    const ambient = app.querySelector('[data-setting="ambient"]');
+    ambient.disabled = !store.settings.sound;
+    if (store.settings.sound) ambient.removeAttribute('aria-describedby');
+    else ambient.setAttribute('aria-describedby', 'settings-sound-disabled');
+    app.querySelector('#settings-sound-disabled').hidden = store.settings.sound;
+  }
   applyTheme();
   audio.ambience();
 });
@@ -1554,8 +1569,6 @@ app.addEventListener('click', (event) => {
   if (event.target.matches('dialog.game-options')) {
     const dialog = event.target;
     dialog.close();
-    resetGameOptions(dialog);
-    scheduleLastMoveCue();
     return;
   }
 
@@ -1729,10 +1742,16 @@ app.addEventListener('click', (event) => {
     case 'sprouts-backspots':
       navigate(store.settings.skipPlayerSetup ? '/games/sprouts' : '/games/sprouts/setup/player-2');
       break;
-    case 'open-game-options': {
+    case 'open-game-options':
+    case 'request-restart': {
       clearLastMoveCue();
       const dialog = document.querySelector('#game-options');
-      resetGameOptions(dialog);
+      if (data.action === 'request-restart') {
+        restartApprovals.clear();
+        showRestartConfirmation(dialog);
+      } else {
+        resetGameOptions(dialog);
+      }
       dialog.addEventListener(
         'close',
         () => {
@@ -1763,6 +1782,8 @@ app.addEventListener('click', (event) => {
           ticTacToeStore.session,
           false,
           openTicTacToeColorSelectors,
+          null,
+          store.settings,
         ),
       );
       document
@@ -1794,25 +1815,9 @@ app.addEventListener('click', (event) => {
       document.querySelector(`[data-action="toggle-sprouts-color"][data-i="${index}"]`)?.focus();
       break;
     }
-    case 'close-game-options': {
-      const dialog = document.querySelector('#game-options');
-      dialog.close();
-      resetGameOptions(dialog);
-      scheduleLastMoveCue();
-      break;
-    }
-    case 'request-restart':
-      if (routeFromHash(location.hash).name === 'hex-game') {
-        if (hexGame.firstMove === null) break;
-      } else if (routeFromHash(location.hash).name === 'sprouts-game') {
-        if (!sproutsGame.curves.length) break;
-      } else if (!Object.keys(game.edges).length) break;
-      restartApprovals.clear();
-      showRestartConfirmation(document.querySelector('#game-options'));
-      break;
+    case 'close-game-options':
     case 'cancel-restart':
-      resetGameOptions(document.querySelector('#game-options'));
-      document.querySelector('[data-action="close-game-options"]')?.focus();
+      document.querySelector('#game-options').close();
       break;
     case 'confirm-restart':
       restartApprovals.add(+data.i);
@@ -1842,6 +1847,7 @@ app.addEventListener('click', (event) => {
         persistGame();
         show(renderGame(game, store.settings, '', 0, openColorSelectors));
       }
+      app.querySelector('[data-action="open-game-options"]').focus();
       break;
     case 'replay-open':
       startReplay(+data.i);
@@ -2084,40 +2090,17 @@ app.addEventListener('click', (event) => {
     case 'credits':
       navigate('/credits');
       break;
-    case 'mute': {
+    case 'toggle-game-sound': {
       const key = data.soundSetting;
       const enabled = !store.settings[key];
       store.settings[key] = enabled;
       save();
-      element.textContent = t(data.soundLabelKey, {
-        state: t(enabled ? 'common.on' : 'common.off'),
-      });
+      element.textContent = renderSoundOptionLabel(data.soundLabelKey, enabled);
       element.setAttribute('aria-pressed', enabled);
-      if (key === 'sound') {
-        audio.ambience();
-        resetGameOptions(element.closest('dialog'));
-        document.querySelector('[data-action="mute"]').focus();
-      }
+      if (key === 'ambient') audio.ambience();
+      if (key === 'hangmanEffects') syncHangmanAudio();
       break;
     }
-    case 'hangman-effects':
-      store.settings.hangmanEffects = !store.settings.hangmanEffects;
-      save();
-      element.textContent = t('hangman.effects', {
-        state: t(store.settings.hangmanEffects ? 'common.on' : 'common.off'),
-      });
-      element.setAttribute('aria-pressed', store.settings.hangmanEffects);
-      syncHangmanAudio();
-      break;
-    case 'amb':
-      store.settings.ambient = !store.settings.ambient;
-      save();
-      audio.ambience();
-      element.textContent = t(data.ambientLabelKey, {
-        state: t(store.settings.ambient ? 'common.on' : 'common.off'),
-      });
-      element.setAttribute('aria-pressed', store.settings.ambient);
-      break;
     case 'export':
       exportData();
       break;

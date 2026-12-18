@@ -1,3 +1,4 @@
+import { renderGameOptionsControl } from '../../game/view.js';
 import { rankedTicTacToePlayers, ticTacToePlayerStats } from '../../state/app-store.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
@@ -6,7 +7,8 @@ import {
   renderReplayControls,
   renderResultDialog,
 } from '../../game/shared-view.js';
-import { renderPaperDetails } from '../../screens/menu.js';
+import { renderGameMenu } from '../../screens/menu.js';
+import { gameIds } from '../registry.js';
 
 const playerBorderPath =
   'M15.5 2h16.7c5 .2 12.7 1 19.1.7 4.3.5 8.6-.3 13 .3 6.1 0 12.3-1 18.4-.7 5.9.4 10.1.5 17.6.4 7.4-.5 10.7 0 10.2 7.3q-.3 9-.1 16c0 8.7 1.3 25-.6 27.6-3 3.8-10 1-14.3 1.2-4-.2-9.6 1-13.5 0-5-.7-8.3.7-13.2.3-5 0-9.7-.8-14.5.3a64 64 0 0 1-19.2-.5c-5.9-.9-10 0-15.9-.1-4.7 0-15 1.8-16.6 0S2.2 43 2.2 39.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4 0-10.2C4.7.5 11.6 2.5 15.5 2';
@@ -86,7 +88,7 @@ function renderBoard(game) {
       const disabled = game.done || game.replaying || player !== null;
       const label =
         player === null
-          ? t('ticTacToe.emptyCell', { row: formatNumber(row), column: formatNumber(column) })
+          ? t('game.emptyCell', { row: formatNumber(row), column: formatNumber(column) })
           : t('ticTacToe.markedCell', {
               row: formatNumber(row),
               column: formatNumber(column),
@@ -131,17 +133,18 @@ export function renderTicTacToeGame(
   gameOver = false,
   openColorSelectors = new Set(),
   replayState = null,
+  settings,
 ) {
   const options =
     game.done || game.replaying
       ? ''
-      : `<div class="tools"><button class="game-options-trigger" data-action="tic-tac-toe-menu">${t('ticTacToe.menu')}</button></div>`;
+      : renderGameOptionsControl(settings, { gameId: gameIds.ticTacToe });
   const replayControls = replayState ? renderReplayControls(replayState) : '';
   return `<div class="game ttt-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, session, 1, openColorSelectors, gameOver)}<div class="boardwrap ttt-boardwrap">${renderBoard(game)}<p class="ttt-draws">${t('ticTacToe.sessionDrawScore', { count: formatNumber(session.draws ?? 0) })}</p>${replayControls}</div>${renderPanel(game, session, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game, session) : ''}</div>`;
 }
 
-export function renderTicTacToeMenu(hasActiveGame, random = Math.random) {
-  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Tic-Tac-Toe</h1><p class="note">${t('catalog.ticTacToe.description')}</p><div class="menu">${hasActiveGame ? `<button data-action="tic-tac-toe-resume">${t('menu.resume')}</button>` : ''}<button data-action="tic-tac-toe-new">${t('menu.new')}</button><button data-action="tic-tac-toe-players">${t('menu.players')}</button><button data-action="tic-tac-toe-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
+export function renderTicTacToeMenu(hasActiveGame, random, settings) {
+  return renderGameMenu(gameIds.ticTacToe, hasActiveGame, settings, random);
 }
 
 export function renderTicTacToePlayers(store) {
@@ -176,5 +179,5 @@ export function renderTicTacToePlayerDetails(store, id) {
 
 export function renderTicTacToeRules() {
   const board = (content) => `<div class="ttt-rules-board" aria-hidden="true">${content}</div>`;
-  return `<div class="static-page rules-page tic-tac-toe-rules-page"><header><h2>${t('ticTacToe.rules.title')}</h2><p class="rules-tagline">${t('ticTacToe.rules.tagline')}</p></header><div class="rules-steps"><article class="rules-step"><div class="rules-illustration">${board('<b>X</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>')}</div><div class="rules-copy"><h3><span>1.</span> ${t('ticTacToe.rules.turn.title')}</h3><p>${t('ticTacToe.rules.turn.body')}</p></div></article><article class="rules-step"><div class="rules-illustration">${board('<b>X</b><i>O</i><i></i><i></i><b>X</b><i>O</i><i></i><i></i><b>X</b>')}</div><div class="rules-copy"><h3><span>2.</span> ${t('ticTacToe.rules.win.title')}</h3><p>${t('ticTacToe.rules.win.body')}</p></div></article><article class="rules-step"><div class="rules-illustration">${board('<b>X</b><i>O</i><b>X</b><b>X</b><i>O</i><i>O</i><i>O</i><b>X</b><b>X</b>')}</div><div class="rules-copy"><h3><span>3.</span> ${t('ticTacToe.rules.draw.title')}</h3><p>${t('ticTacToe.rules.draw.body')}</p></div></article></div><button data-action="tic-tac-toe-menu">${t('common.back')}</button></div>`;
+  return `<div class="static-page rules-page tic-tac-toe-rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('ticTacToe.rules.tagline')}</p></header><div class="rules-steps"><article class="rules-step"><div class="rules-illustration">${board('<b>X</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>')}</div><div class="rules-copy"><h3><span>1.</span> ${t('ticTacToe.rules.turn.title')}</h3><p>${t('ticTacToe.rules.turn.body')}</p></div></article><article class="rules-step"><div class="rules-illustration">${board('<b>X</b><i>O</i><i></i><i></i><b>X</b><i>O</i><i></i><i></i><b>X</b>')}</div><div class="rules-copy"><h3><span>2.</span> ${t('ticTacToe.rules.win.title')}</h3><p>${t('ticTacToe.rules.win.body')}</p></div></article><article class="rules-step"><div class="rules-illustration">${board('<b>X</b><i>O</i><b>X</b><b>X</b><i>O</i><i>O</i><i>O</i><b>X</b><b>X</b>')}</div><div class="rules-copy"><h3><span>3.</span> ${t('ticTacToe.rules.draw.title')}</h3><p>${t('ticTacToe.rules.draw.body')}</p></div></article></div><button data-action="tic-tac-toe-menu">${t('common.back')}</button></div>`;
 }

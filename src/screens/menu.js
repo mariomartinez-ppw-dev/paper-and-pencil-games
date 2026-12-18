@@ -1,13 +1,16 @@
 import { t } from '../i18n.js';
+import { gameById, gameIds } from '../games/registry.js';
+import { renderGameOptionsDialog } from '../game/view.js';
+import { escapeHtml } from '../utils.js';
 
 const paperPages = [
   {
     crease: { x: 57, y: -9, height: 116, angle: 12 },
     texture: 'water-ring',
     marks: [
-      { type: 'note', content: 'p. 12   /   7 × 8 = 5…', x: 4, y: 7, size: 15, angle: -10 },
+      { type: 'note', textKey: 'paperNote.page12', x: 4, y: 7, size: 15, angle: -10 },
       { type: 'sketch', content: 'star-trail', x: 88, y: 24, size: 42, angle: 8 },
-      { type: 'note', content: 'don’t forget homew…', x: 55, y: 93, size: 15, angle: 7 },
+      { type: 'note', textKey: 'paperNote.homework', x: 55, y: 93, size: 15, angle: 7 },
     ],
   },
   {
@@ -17,7 +20,7 @@ const paperPages = [
       { type: 'sketch', content: 'clouds', x: 5, y: 9, size: 50, angle: -5 },
       { type: 'note', content: 'M. + ?', x: 78, y: 20, size: 17, angle: 9 },
       { type: 'sketch faded', content: 'butterflies', x: 82, y: 88, size: 43, angle: -12 },
-      { type: 'note faded', content: 'frid…', x: 7, y: 91, size: 14, angle: -4 },
+      { type: 'note faded', textKey: 'paperNote.friday', x: 7, y: 91, size: 14, angle: -4 },
     ],
   },
   {
@@ -34,7 +37,7 @@ const paperPages = [
     crease: { x: 38, y: 8, height: 103, angle: -13 },
     texture: 'worn-edge',
     marks: [
-      { type: 'note', content: 'bring colors', x: 6, y: 8, size: 15, angle: -8 },
+      { type: 'note', textKey: 'paperNote.colors', x: 6, y: 8, size: 15, angle: -8 },
       { type: 'sketch', content: 'moon', x: 87, y: 22, size: 29, angle: 11 },
       { type: 'sketch', content: 'leaf', x: 5, y: 89, size: 37, angle: -15 },
       { type: 'sketch faded', content: 'sprouts', x: 72, y: 94, size: 47, angle: 5 },
@@ -44,7 +47,7 @@ const paperPages = [
     crease: { x: 68, y: 2, height: 111, angle: -5 },
     texture: 'water-ring-low',
     marks: [
-      { type: 'note faded', content: 'page 34', x: 6, y: 8, size: 14, angle: -6 },
+      { type: 'note faded', textKey: 'paperNote.page34', x: 6, y: 8, size: 14, angle: -6 },
       { type: 'sketch', content: 'half-sun', x: 92, y: 24, size: 36, angle: -2 },
       { type: 'note', content: '3 + 9 +', x: 5, y: 92, size: 16, angle: 8 },
     ],
@@ -82,7 +85,9 @@ function styleFor(mark, random) {
 }
 
 function renderMark(mark, random) {
-  const content = mark.type.includes('sketch') ? sketches[mark.content] : mark.content;
+  const content = mark.type.includes('sketch')
+    ? sketches[mark.content]
+    : escapeHtml(mark.textKey ? t(mark.textKey) : mark.content);
   const sketchName = mark.type.includes('sketch') ? ` data-sketch="${mark.content}"` : '';
   return `<span class="paper-mark ${mark.type}"${sketchName} style="${styleFor(mark, random)}">${content}</span>`;
 }
@@ -96,6 +101,17 @@ export function renderPaperDetails(random = Math.random) {
   return `<div class="paper-details" aria-hidden="true"><span class="paper-crease" style="${creaseStyle}"></span><span class="paper-texture ${page.texture}"></span>${marks}</div>`;
 }
 
-export function renderMenu(hasActiveGame, random = Math.random) {
-  return `<div class="center menu-page">${renderPaperDetails(random)}<h1>Dots &amp; Boxes</h1><p class="note">${t('catalog.dots.description')}</p><div class="menu">${hasActiveGame ? `<button data-action="resume">${t('menu.resume')}</button>` : ''}<button data-action="new">${t('menu.new')}</button><button data-action="players">${t('menu.players')}</button><button data-action="rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
+export function renderGameMenu(gameId, hasActiveGame, settings, random = Math.random) {
+  const game = gameById(gameId);
+  const prefix = gameId === gameIds.dotsAndBoxes ? '' : `${gameId}-`;
+  const className = gameId === gameIds.hangman ? ' hangman-menu' : '';
+  const button = (action, key) => `<button data-action="${prefix}${action}">${t(key)}</button>`;
+  const resume = hasActiveGame ? button('resume', 'menu.resume') : '';
+  const trigger = `<button data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button>`;
+  const options = renderGameOptionsDialog(settings, { gameId, fromMenu: true });
+  return `<div class="center menu-page${className}">${renderPaperDetails(random)}<h1>${escapeHtml(game.title)}</h1><p class="note">${t(game.descriptionKey)}</p><div class="menu">${resume}${button('new', 'menu.new')}${trigger}${button('players', 'players.title')}${button('rules', 'menu.rules')}<button data-action="catalog">${t('menu.catalog')}</button></div></div>${options}`;
+}
+
+export function renderMenu(hasActiveGame, random, settings) {
+  return renderGameMenu(gameIds.dotsAndBoxes, hasActiveGame, settings, random);
 }
