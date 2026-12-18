@@ -107,7 +107,7 @@ function readJson(storage, key) {
   }
 }
 
-function legacyToCurrent(stored) {
+export function legacyToCurrent(stored) {
   const dots = defaultDotsAndBoxes();
   for (const key of ['active', 'completed', 'draft', 'history', 'last']) {
     if (stored[key] !== undefined) dots[key] = stored[key];
@@ -126,7 +126,7 @@ function legacyToCurrent(stored) {
   };
 }
 
-function normalizeStore(stored = {}) {
+export function normalizeStore(stored = {}) {
   const dots = { ...defaultDotsAndBoxes(), ...stored.games?.dotsAndBoxes };
   const history = Array.isArray(dots.history) ? dots.history : [];
   const last = Array.isArray(dots.last) ? dots.last : defaultDotsAndBoxes().last;
@@ -161,7 +161,6 @@ function normalizeStore(stored = {}) {
   if (!paperStyles.includes(settings.paper)) settings.paper = defaultSettings.paper;
   if (typeof settings.hangmanKeySound !== 'boolean') {
     settings.hangmanKeySound = Boolean(settings.sound);
-    settings.hangmanEffects = Boolean(settings.sound && settings.hangmanEffects);
   }
 
   return {

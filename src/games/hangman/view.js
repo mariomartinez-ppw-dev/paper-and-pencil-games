@@ -30,8 +30,13 @@ function renderHangmanTurnHeader(player, messageKey) {
   return `<header class="hangman-turn-header"><h2 aria-label="${t(messageKey, { player: playerName })}">${t(messageKey, { player: playerInitials })}</h2></header>`;
 }
 
-export function renderHangmanMenu(active) {
-  return `<div class="center menu-page hangman-menu">${renderPaperDetails()}<h1>${t('hangman.title')}</h1><p class="note">${t('catalog.hangman.description')}</p><div class="menu">${active ? `<button data-action="hangman-resume">${t('menu.resume')}</button>` : ''}<button data-action="hangman-new">${t('menu.new')}</button><button data-action="hangman-players">${t('menu.players')}</button><button data-action="hangman-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>`;
+export function renderHangmanMenu(active, settings = defaultSettings) {
+  const options = renderGameOptionsDialog(settings, {
+    ...hangmanOptions,
+    showHangmanEffects: true,
+    soundOnly: true,
+  });
+  return `<div class="center menu-page hangman-menu">${renderPaperDetails()}<h1>${t('hangman.title')}</h1><p class="note">${t('catalog.hangman.description')}</p><div class="menu">${active ? `<button data-action="hangman-resume">${t('menu.resume')}</button>` : ''}<button data-action="hangman-new">${t('menu.new')}</button><button data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button><button data-action="hangman-players">${t('menu.players')}</button><button data-action="hangman-rules">${t('menu.rules')}</button><button data-action="catalog">${t('menu.catalog')}</button></div></div>${options}`;
 }
 
 export function renderHangmanRules() {

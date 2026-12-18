@@ -10,9 +10,7 @@ export function renderSettings(settings) {
     .join('');
   const toggle = (key) =>
     `<label class="setting-row">${t(`settings.${key}`)}<input type="checkbox" data-setting="${key}" ${settings[key] ? 'checked' : ''}></label>`;
-  const feedback = ['sound', 'hangmanKeySound', 'hangmanEffects', 'ambient', 'vibration']
-    .map(toggle)
-    .join('');
+  const feedback = ['sound', 'vibration'].map(toggle).join('');
 
   const resolvedLanguage = t(`settings.languageName.${getLocale()}`);
   const languages = [
@@ -54,7 +52,12 @@ export function renderSettings(settings) {
     </section>
     <section class="settings-section" aria-labelledby="settings-data">
       <h3 id="settings-data">${t('settings.data')}</h3>
-      <button data-action="export">${t('settings.export')}</button>
+      <div class="settings-data-actions">
+        <button data-action="export">${t('settings.export')}</button>
+        <button data-action="import">${t('settings.import')}</button>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+      </div>
+      <p id="import-status" role="status" tabindex="-1"></p>
     </section>
     <button data-action="catalog">${t('common.back')}</button>
   </section>`;

@@ -60,7 +60,7 @@ function renderBoard(game) {
           svg += `<path class="last-move-outline" d="${path}" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" stroke-dasharray="3 4" fill="none" pointer-events="none" data-last-move-outline/>`;
           svg += `<path d="${path}" stroke="${color}" stroke-width="6" stroke-linecap="round" fill="none" data-last-move data-wobble-paths="${wobblePaths}"/>`;
         } else {
-          svg += `<path d="${path}" stroke="${color}" stroke-width="${taken ? 6 : 1.5}" stroke-linecap="round" stroke-dasharray="${taken ? 'none' : '2 7'}" opacity="${taken ? 1 : 0.38}" fill="none"/>`;
+          svg += `<path class="board-edge" d="${path}" stroke="${color}" stroke-width="${taken ? 6 : 1.5}" stroke-linecap="round" stroke-dasharray="${taken ? 'none' : '2 7'}" opacity="${taken ? 1 : 0.38}" fill="none"/>`;
         }
         if (!taken && !game.done && !game.replaying) {
           const hitArea =
@@ -123,17 +123,28 @@ export function renderGameOptions(
     soundSetting = 'sound',
     ambientLabelKey = 'game.classroom',
     showHangmanEffects = false,
+    soundOnly = false,
   } = {},
 ) {
   const restart = hasMoves
     ? `<button class="danger-action" data-action="request-restart">${t('game.restart')}</button>`
     : '';
+  const hangmanSound = soundSetting === 'hangmanKeySound';
+  const muted = settings.sound === false;
+  const disabled = muted ? ' disabled aria-describedby="game-sound-disabled"' : '';
   const effectsEnabled = Boolean(settings.hangmanEffects);
-  const soundEnabled = settings[soundSetting] ?? settings.sound;
+  const soundEnabled = settings[soundSetting] ?? settings.sound ?? true;
   const hangmanEffects = showHangmanEffects
-    ? `<button data-action="hangman-effects" aria-pressed="${effectsEnabled}">${t('hangman.effects', { state: t(effectsEnabled ? 'common.on' : 'common.off') })}</button>`
+    ? `<button data-action="hangman-effects" aria-pressed="${effectsEnabled}"${disabled}>${t('hangman.effects', { state: t(effectsEnabled ? 'common.on' : 'common.off') })}</button>`
     : '';
-  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2><div class="game-options-actions"><button data-action="close-game-options" autofocus>${t('game.resume')}</button><button data-action="mute" data-sound-label-key="${soundLabelKey}" data-sound-setting="${soundSetting}" aria-pressed="${soundEnabled}">${t(soundLabelKey, { state: t(soundEnabled ? 'common.on' : 'common.off') })}</button>${hangmanEffects}<button data-action="amb" data-ambient-label-key="${ambientLabelKey}" aria-pressed="${settings.ambient}">${t(ambientLabelKey, { state: t(settings.ambient ? 'common.on' : 'common.off') })}</button><button data-action="${menuAction}">${t(menuLabelKey)}</button>${restart}</div></div>`;
+  const mutedNote = muted
+    ? `<p id="game-sound-disabled" class="sound-disabled-note">${t('game.soundDisabled')}</p>`
+    : '';
+  const closeLabel = t(soundOnly ? 'common.back' : 'game.resume');
+  const otherActions = soundOnly
+    ? ''
+    : `<button data-action="${menuAction}">${t(menuLabelKey)}</button>${restart}`;
+  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2><div class="game-options-actions"><button data-action="close-game-options" autofocus>${closeLabel}</button><button data-action="mute" data-sound-label-key="${soundLabelKey}" data-sound-setting="${soundSetting}" aria-pressed="${soundEnabled}"${hangmanSound ? disabled : ''}>${t(soundLabelKey, { state: t(soundEnabled ? 'common.on' : 'common.off') })}</button>${hangmanEffects}<button data-action="amb" data-ambient-label-key="${ambientLabelKey}" aria-pressed="${settings.ambient}"${disabled}>${t(ambientLabelKey, { state: t(settings.ambient ? 'common.on' : 'common.off') })}</button>${mutedNote}${otherActions}</div></div>`;
 }
 
 export function renderGameOptionsTrigger({ compact = false } = {}) {

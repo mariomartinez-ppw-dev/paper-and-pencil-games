@@ -111,7 +111,7 @@ export function createAudioService(settings) {
   }
 
   function ambience() {
-    const enabled = audioUnlocked && settings.ambient && !document.hidden;
+    const enabled = audioUnlocked && settings.sound && settings.ambient && !document.hidden;
     if (!enabled) {
       stopAmbience();
       return;
@@ -131,7 +131,14 @@ export function createAudioService(settings) {
       .then(async (data) => {
         if (!data) return;
         classroomBuffer ??= await current.decodeAudioData(data.slice(0));
-        if (!audioUnlocked || !settings.ambient || document.hidden || classroomSource) return;
+        if (
+          !audioUnlocked ||
+          !settings.sound ||
+          !settings.ambient ||
+          document.hidden ||
+          classroomSource
+        )
+          return;
 
         if (!classroomGain) {
           classroomGain = current.createGain();
@@ -221,7 +228,7 @@ export function createAudioService(settings) {
 
   function playKeyPress() {
     vibrate(12);
-    if (!settings.hangmanKeySound) return;
+    if (!settings.sound || !settings.hangmanKeySound) return;
     const current = audio();
     if (!current) return;
 
@@ -271,7 +278,7 @@ export function createAudioService(settings) {
   }
 
   function updateHangmanHeartbeat(remaining) {
-    if (!settings.hangmanEffects || document.hidden) {
+    if (!settings.sound || !settings.hangmanEffects || document.hidden) {
       stopHangmanCue();
       return;
     }
@@ -310,7 +317,7 @@ export function createAudioService(settings) {
 
   function playHangmanLoss() {
     stopHangmanCue();
-    if (!settings.hangmanEffects || document.hidden) return;
+    if (!settings.sound || !settings.hangmanEffects || document.hidden) return;
     const current = audio();
     if (!current) return;
     lossBuffer ??= synthesizeCue(current, 0.4, [

@@ -79,6 +79,7 @@ import {
   resolveSecondPlayerColor,
 } from './state/player-colors.js';
 import { loadStore, saveStore, ticTacToeSessionForPlayers } from './state/app-store.js';
+import { exportStore, parseImport, replaceStore } from './state/data-transfer.js';
 
 const app = document.querySelector('#app');
 const store = loadStore();
@@ -655,7 +656,7 @@ function renderRoute() {
       show(renderSproutsRules());
       break;
     case 'hangman-menu':
-      show(renderHangmanMenu(Boolean(hangmanStore.active)));
+      show(renderHangmanMenu(Boolean(hangmanStore.active), store.settings));
       break;
     case 'hangman-setup-player-1':
       show(renderPlayerSetup(hangmanDraft, 0, 'hangman-menu'));
@@ -696,6 +697,12 @@ function renderRoute() {
       break;
     case 'settings':
       show(renderSettings(store.settings));
+      if (history.state?.dataImported) {
+        const state = { ...history.state };
+        delete state.dataImported;
+        history.replaceState(state, '');
+        showImportStatus('settings.importSuccess');
+      }
       break;
     case 'rules':
       show(renderRules());
@@ -914,8 +921,12 @@ function resetGameOptions(dialog) {
     options = { hasMoves: hexGame.firstMove !== null, menuLabelKey: 'hex.menu' };
   } else if (routeName === 'sprouts-game') {
     options = { hasMoves: sproutsGame.curves.length > 0, menuLabelKey: 'sprouts.menu' };
-  } else if (routeName === 'hangman-enter' || routeName === 'hangman-game') {
-    options = { ...hangmanOptions, showHangmanEffects: routeName === 'hangman-game' };
+  } else if (['hangman-menu', 'hangman-enter', 'hangman-game'].includes(routeName)) {
+    options = {
+      ...hangmanOptions,
+      showHangmanEffects: routeName !== 'hangman-enter',
+      soundOnly: routeName === 'hangman-menu',
+    };
   } else {
     options = { hasMoves: Object.keys(game.edges).length > 0 };
   }
@@ -1253,14 +1264,46 @@ function setSproutsSnapTarget(id = null) {
 }
 
 function exportData() {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }),
-  );
+  const url = URL.createObjectURL(new Blob([exportStore(store)], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = 'paper-pencil-games-data.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function showImportStatus(key) {
+  const status = document.querySelector('#import-status');
+  if (!status) return;
+  status.textContent = t(key);
+  status.focus();
+}
+
+async function importData(input) {
+  const [file] = input.files;
+  input.value = '';
+  if (!file) return;
+
+  const button = app.querySelector('[data-action="import"]');
+  button.disabled = true;
+  try {
+    const source = await file.text();
+    if (!input.isConnected) return;
+    const incoming = parseImport(source);
+    if (!incoming) {
+      showImportStatus('settings.importInvalid');
+      return;
+    }
+    if (!confirm(t('settings.importConfirm'))) return;
+    replaceStore(store, incoming);
+    history.replaceState({ ...history.state, dataImported: true }, '');
+    location.reload();
+  } catch {
+    if (input.isConnected) showImportStatus('settings.importFailed');
+  } finally {
+    button.disabled = false;
+    if (input.isConnected && document.activeElement === document.body) button.focus();
+  }
 }
 
 function setHangmanWordRevealed(revealed) {
@@ -1424,6 +1467,10 @@ app.addEventListener('submit', (event) => {
 });
 
 app.addEventListener('change', (event) => {
+  if (event.target.id === 'import-file') {
+    importData(event.target);
+    return;
+  }
   if (event.target.id === 'name') {
     const context = setupContext();
     context.draft[context.index].name = event.target.value.trim();
@@ -1515,7 +1562,7 @@ app.addEventListener('click', (event) => {
   const element = event.target.closest(
     '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-sprouts-player],[data-hangman-player],[data-hangman-letter],[data-hangman-key]',
   );
-  if (!element) return;
+  if (!element || element.disabled) return;
   const data = element.dataset;
 
   if (data.hangmanKey) {
@@ -2046,6 +2093,11 @@ app.addEventListener('click', (event) => {
         state: t(enabled ? 'common.on' : 'common.off'),
       });
       element.setAttribute('aria-pressed', enabled);
+      if (key === 'sound') {
+        audio.ambience();
+        resetGameOptions(element.closest('dialog'));
+        document.querySelector('[data-action="mute"]').focus();
+      }
       break;
     }
     case 'hangman-effects':
@@ -2068,6 +2120,10 @@ app.addEventListener('click', (event) => {
       break;
     case 'export':
       exportData();
+      break;
+    case 'import':
+      app.querySelector('#import-status').textContent = '';
+      app.querySelector('#import-file').click();
       break;
   }
 });

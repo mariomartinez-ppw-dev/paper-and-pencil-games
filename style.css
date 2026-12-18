@@ -6,7 +6,6 @@
   --settings-heading: #2f4a6b;
   --settings-accent: #a94d22;
   --settings-accent-ink: #fff8eb;
-  --settings-focus: #2f6ca1;
   --card: #ffffff35;
   --paper-shadow: #756a4b;
   --paper-highlight: #fffdf3;
@@ -24,7 +23,6 @@
   --settings-heading: #cedceb;
   --settings-accent: #efa66f;
   --settings-accent-ink: #302515;
-  --settings-focus: #7fbbeb;
   --paper-label-ink: color-mix(in srgb-linear, var(--ink) 80%, var(--paper));
   --card: #ffffff09;
   --paper-shadow: #0c1118;
@@ -233,7 +231,7 @@ button:active {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #29adff;
+  outline: 3px solid var(--settings-accent);
   outline-offset: 3px;
 }
 #app {
@@ -368,7 +366,6 @@ small,
 }
 .catalog-page h1 {
   max-width: 430px;
-  font-family: 'Caveat', cursive;
   font-size: clamp(42px, 12vw, 62px);
   font-style: normal;
   font-weight: 600;
@@ -408,7 +405,7 @@ small,
 .game-card-title,
 .game-card h2 {
   margin: 0;
-  font-family: 'Caveat', cursive;
+  font-family: 'Brush Script MT', 'Segoe Script', 'URW Chancery L', cursive;
   font-size: clamp(28px, 7vw, 38px);
   font-weight: 600;
   line-height: 1;
@@ -745,10 +742,11 @@ small,
   margin-bottom: 6px;
   place-items: center;
 }
-.color-selector-header p {
+.color-selector-header h3 {
   margin: 0;
   padding-inline: 38px;
   text-align: center;
+  font: inherit;
 }
 .color-selector-close {
   position: absolute;
@@ -938,9 +936,12 @@ small,
     stroke 0.12s ease-out,
     transform 0.12s ease-out;
 }
-.hex-space:has(.hex-cell.swappable:hover) .hex-stone,
-.hex-space:has(.hex-cell.swappable:focus-visible) .hex-stone {
+.hex-space:has(.hex-cell.swappable:hover) .hex-stone {
   stroke: var(--hex-turn-color);
+  transform: scale(1.08);
+}
+.hex-space:has(.hex-cell.swappable:focus-visible) .hex-stone {
+  stroke: var(--settings-accent);
   transform: scale(1.08);
 }
 .hex-swap-indicator {
@@ -980,7 +981,7 @@ small,
 .hex-cell[role='button']:focus-visible {
   outline: none;
   fill: color-mix(in srgb, var(--hex-turn-color) 34%, var(--paper));
-  stroke: var(--hex-turn-color);
+  stroke: var(--settings-accent);
   stroke-width: 4;
 }
 @keyframes hex-winning-fill {
@@ -1115,6 +1116,9 @@ small,
 .sprouts-spot-hit.selected {
   outline: 3px dashed var(--note);
   outline-offset: -4px;
+}
+.sprouts-spot-hit:focus-visible {
+  outline-color: var(--settings-accent);
 }
 .sprouts-spot-hit.snap-target {
   outline: 4px solid color-mix(in srgb, var(--note) 72%, transparent);
@@ -1260,7 +1264,6 @@ small,
 .ttt-player-mark {
   min-width: 24px;
   color: var(--note);
-  font-family: 'Caveat', cursive;
   font-size: 25px;
   text-align: center;
 }
@@ -1312,9 +1315,11 @@ small,
   cursor: pointer;
   outline: none;
 }
-.edgehit:focus-visible {
-  stroke: #29adff;
-  stroke-opacity: 0.35;
+.board-edge:has(+ .edgehit:focus-visible) {
+  stroke: var(--settings-accent);
+  stroke-width: 5;
+  stroke-dasharray: none;
+  opacity: 1;
 }
 .last-move-outline {
   opacity: 0;
@@ -1530,8 +1535,16 @@ small,
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(40deg);
 }
-.settings :is(select, input):focus-visible {
-  outline-color: var(--settings-focus);
+.settings-data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+#import-status {
+  margin: 8px 0 0;
+}
+#import-status:empty {
+  margin: 0;
 }
 @media (forced-colors: active) {
   .settings select,
@@ -1557,6 +1570,8 @@ small,
 .paper-settings legend {
   margin-bottom: 8px;
   padding: 0;
+  font-family: 'Caveat', cursive;
+  font-weight: 600;
 }
 .paper-choices {
   display: grid;
@@ -1606,7 +1621,7 @@ small,
   transform: rotate(40deg);
 }
 .paper-choices input:focus-visible + .paper-swatch {
-  box-shadow: 0 0 0 3px var(--settings-focus);
+  box-shadow: 0 0 0 3px var(--settings-accent);
 }
 @media (forced-colors: active) {
   .paper-choices input:focus-visible + .paper-swatch {
@@ -2012,6 +2027,17 @@ small,
   gap: 14px;
   margin-top: 24px;
 }
+.sound-disabled-note {
+  margin: 0;
+  color: var(--note);
+  font-size: 0.9rem;
+}
+.game-options-actions button:disabled,
+.splash-audio:disabled {
+  cursor: default;
+  color: var(--note);
+  transform: none;
+}
 .game-options.face-top > .game-options-card {
   transform: rotate(180deg);
 }
@@ -2268,7 +2294,6 @@ small,
   margin: 0;
   transform: rotate(-3deg);
   color: var(--ink);
-  font-family: 'Caveat', cursive;
   font-style: normal;
   font-weight: 600;
   line-height: 0.84;

@@ -14,7 +14,7 @@ export function renderColorSelector({ game, index, id, toggleAction, colorDataAt
     })
     .join('');
 
-  return `<div id="${id}" class="floating-window color-selector" role="dialog" aria-label="${t('game.chooseColor')}"><div class="color-selector-header"><p>${t('game.chooseColor')}</p><button class="color-selector-close" data-action="${toggleAction}" data-i="${index}" aria-label="${t('game.closeColor')}">×</button></div><div class="color-options">${swatches}</div></div>`;
+  return `<div id="${id}" class="floating-window color-selector" role="dialog" aria-labelledby="${id}-title"><div class="color-selector-header"><h3 id="${id}-title">${t('game.chooseColor')}</h3><button class="color-selector-close" data-action="${toggleAction}" data-i="${index}" aria-label="${t('game.closeColor')}">×</button></div><div class="color-options">${swatches}</div></div>`;
 }
 
 export function renderPlayerPanel({

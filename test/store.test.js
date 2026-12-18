@@ -35,7 +35,7 @@ function game(first, second, firstScore, secondScore) {
   };
 }
 
-test('keeps old Hangman sounds muted until the player enables them independently', () => {
+test('preserves explicit Hangman preferences when migrating data with the master sound off', () => {
   const entries = new Map([
     [storageKey, JSON.stringify({ games: {}, settings: { sound: false, hangmanEffects: true } })],
   ]);
@@ -46,13 +46,7 @@ test('keeps old Hangman sounds muted until the player enables them independently
 
   const store = loadStore(storage);
   assert.equal(store.settings.hangmanKeySound, false);
-  assert.equal(store.settings.hangmanEffects, false);
-  assert.equal(loadStore(storage).settings.hangmanEffects, false);
-
-  saveStore(store, storage);
-  assert.equal(loadStore(storage).settings.hangmanEffects, false);
-
-  store.settings.hangmanEffects = true;
+  assert.equal(store.settings.hangmanEffects, true);
   saveStore(store, storage);
   const saved = loadStore(storage).settings;
   assert.equal(saved.sound, false);
