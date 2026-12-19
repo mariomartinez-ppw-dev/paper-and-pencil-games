@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, restoreGame } from '../src/games/battleship/Game.js';
 import { renderBattleshipMenu, renderBattleshipRules } from '../src/games/battleship/menu-view.js';
 import { renderBattleshipPlacement } from '../src/games/battleship/placement-view.js';
-import { previewDraftShip } from '../src/games/battleship/placement.js';
+import { blockedPlacementCells, previewDraftShip } from '../src/games/battleship/placement.js';
 import { createBattleshipSession } from '../src/games/battleship/session.js';
 import { normalizeStore } from '../src/state/app-store.js';
 import { exportStore, parseImport } from '../src/state/data-transfer.js';
@@ -15,25 +15,71 @@ const fleet = [
   { id: 'patrolBoat', cells: [24, 25] },
 ];
 
-test('draft movement previews show both ends of a conflict and clip positions beyond the board', () => {
+test('draft movement clamps the whole ship to the board and marks conflicts', () => {
   const moved = previewDraftShip(6, fleet, 'cruiser', { row: 0, column: 3 });
   assert.equal(moved.valid, true);
   assert.deepEqual(moved.ship.cells, [3, 4, 5]);
   const rotated = previewDraftShip(6, [moved.ship, ...fleet.slice(1)], 'cruiser', {
-    row: 0,
-    column: 3,
-    rotate: true,
+    rotateAround: 3,
   });
   assert.equal(rotated.valid, true);
   assert.deepEqual(rotated.ship.cells, [3, 9, 15]);
-  const edge = previewDraftShip(6, fleet, 'cruiser', { row: 0, column: 4 });
-  assert.equal(edge.valid, false);
-  assert.deepEqual(edge.ship.cells, [4, 5]);
-  assert.deepEqual(edge.conflicts, [4, 5]);
+  const edge = previewDraftShip(6, fleet, 'cruiser', { row: -1, column: 7 });
+  assert.equal(edge.valid, true);
+  assert.deepEqual(edge.ship.cells, [3, 4, 5]);
+  assert.deepEqual(edge.conflicts, []);
+  const bottom = previewDraftShip(6, [rotated.ship, ...fleet.slice(1)], 'cruiser', {
+    row: 7,
+    column: 7,
+  });
+  assert.equal(bottom.valid, true);
+  assert.deepEqual(bottom.ship.cells, [23, 29, 35]);
   const touching = previewDraftShip(6, fleet, 'cruiser', { row: 1, column: 2 });
   assert.equal(touching.valid, false);
   assert.deepEqual(touching.conflicts, [8, 13]);
   assert.deepEqual(fleet[0].cells, [0, 1, 2]);
+});
+
+test('rotating a selected ship uses the tapped square as pivot and shifts at the edge', () => {
+  const start = [{ id: 'cruiser', cells: [15, 16, 17] }, ...fleet.slice(1)];
+  const game = createGame({ size: 6 });
+  const session = createBattleshipSession(game, () => {}, {
+    savedDraft: { player: 0, fleet: start },
+  });
+  session.place('edit');
+  session.place('cell', '16');
+  assert.deepEqual(session.view().fleet[0].cells, [15, 16, 17]);
+  session.place('cell', '16');
+  assert.deepEqual(session.view().fleet[0].cells, [10, 16, 22]);
+  session.place('cell', '16');
+  assert.deepEqual(session.view().fleet[0].cells, [15, 16, 17]);
+
+  const top = previewDraftShip(6, [fleet[0]], 'cruiser', { rotateAround: 2 });
+  assert.equal(top.valid, true);
+  assert.deepEqual(top.ship.cells, [2, 8, 14]);
+  const blocked = blockedPlacementCells(6, fleet, 'cruiser');
+  assert.ok(blocked.includes(8) && blocked.includes(20));
+  assert.ok(!blocked.includes(0) && !blocked.includes(11));
+});
+
+test('the Rotate button keeps the starting square when both orientations fit', () => {
+  const start = [
+    { id: 'cruiser', cells: [3, 4, 5] },
+    { id: 'destroyer', cells: [0, 1] },
+    { id: 'patrolBoat', cells: [24, 25] },
+  ];
+  const session = createBattleshipSession(createGame({ size: 6 }), () => {}, {
+    savedDraft: { player: 0, fleet: start },
+  });
+  session.place('edit');
+  session.place('cell', '4');
+  session.place('rotate');
+  assert.deepEqual(session.view().fleet[0].cells, [3, 9, 15]);
+  session.place('rotate');
+  assert.deepEqual(session.view().fleet, start);
+  assert.equal(session.view().preview, null);
+  session.place('ready');
+  assert.deepEqual(session.view(), { stage: 'pass' });
 });
 
 test('Ready gates P2 behind a handoff that contains no fleet, including after restore', () => {
@@ -48,7 +94,8 @@ test('Ready gates P2 behind a handoff that contains no fleet, including after re
   assert.equal(flow.view().selected, null);
   flow.place('ship', 'cruiser');
   assert.equal(flow.view().selected, 'cruiser');
-  flow.place('move', { row: 5, column: 5 });
+  const other = flow.view().fleet.find(({ id }) => id !== 'cruiser').cells[0];
+  flow.place('move', { row: Math.floor(other / 6), column: other % 6 });
   assert.equal(flow.view().preview.valid, false);
   flow.place('ready');
   assert.equal(saved.boards[0].fleet, null);
@@ -142,7 +189,7 @@ test('valid draft edits survive storage for both players without exposing the ha
     session.place('cell', '0');
     session.place('move', { row: 0, column: 3 });
     session.place('rotate');
-    session.place('move', { row: 5, column: 5 });
+    session.place('move', { row: 2, column: 1 });
     assert.equal(session.view().preview.valid, false);
     assert.equal(saved.active.boards[player].fleet, null);
     assert.deepEqual(saved.draft.fleet[0].cells, [3, 9, 15]);
@@ -166,10 +213,23 @@ test('Battleship menu links to its illustrated rules and renders the saved optio
   const menu = renderBattleshipMenu(false, false, {}, options);
   assert.match(menu, /<h1>Sea Battle<\/h1>/);
   assert.match(menu, /data-battleship="rules"/);
-  assert.match(menu, /<option value="6" selected>6 × 6 · 3, 2, 2</);
-  assert.match(menu, /data-battleship-option="salvo"[^>]* checked/);
-  assert.match(menu, /data-battleship-option="peek" aria-describedby="battleship-peek-help">/);
-  assert.match(menu, /Hold to see your fleet\./);
+  assert.match(menu, /data-battleship-option="size"[^>]*>Board: 6 × 6</);
+  assert.match(menu, /3 ships: 3, 2 and 2 squares/);
+  assert.match(
+    menu,
+    /data-battleship-option="salvo" aria-pressed="true" aria-describedby="battleship-salvo-help">Salvo: On</,
+  );
+  assert.match(menu, /One shot per ship still afloat\./);
+  assert.match(
+    menu,
+    /data-battleship-option="peek" aria-pressed="false" aria-describedby="battleship-peek-help">Peek: Off</,
+  );
+  assert.match(menu, /id="battleship-peek-help">Hold to see your fleet\.<\/p>/);
+  assert.match(
+    menu,
+    /Resume game<\/button>\s*<section[^>]*aria-labelledby="game-options-next">\s*<h3 id="game-options-next">Next game<\/h3>[\s\S]*<h3 id="game-options-sound">Sound<\/h3>[\s\S]*Exit to menu<\/button>/,
+  );
+  assert.doesNotMatch(menu, /Applies to the next game\./);
   assert.equal(routeFromHash('#/games/battleship/how-to-play').name, 'battleship-rules');
   const rules = renderBattleshipRules();
   assert.equal((rules.match(/class="rules-step"/g) ?? []).length, 4);
@@ -178,12 +238,22 @@ test('Battleship menu links to its illustrated rules and renders the saved optio
   assert.match(rules, /Hide your fleet/);
   assert.match(
     rules,
-    /Place your ships while your rival looks away\. Hold Peek to check them later\./,
+    /Place your ships while your rival looks away\. Hold Peek to see them later\./,
   );
-  assert.match(rules, /<p>A ship sinks when every square is hit\.<\/p>/);
-  assert.match(rules, /Sink the whole fleet first/);
-  assert.equal((rules.match(/battleship-rule-ship sunk/g) ?? []).length, 4);
-  const revisedRules = renderBattleshipRules(options);
-  assert.doesNotMatch(revisedRules, /Hold Peek/);
-  assert.equal((revisedRules.match(/battleship-rule-ship sunk/g) ?? []).length, 3);
+  assert.match(rules, /Hit, miss, sink<\/h3>/);
+  assert.match(rules, /Each shot marks a hit or a miss\. Hit every square of a ship to sink it\./);
+  assert.match(rules, /Sink your rival's whole fleet\u00a0first\./);
+  const hide = rules.match(/<svg class="battleship-rule-hide"[^>]*>[\s\S]*?<\/svg>/)[0];
+  const win = rules.match(/<svg class="battleship-rule-win"[^>]*>[\s\S]*?<\/svg>/)[0];
+  assert.match(win, /viewBox="0 0 112 92"/);
+  assert.match(win, /battleship-rule-grid/);
+  assert.equal((win.match(/battleship-strike/g) ?? []).length, 2);
+  assert.equal(
+    win
+      .replaceAll('battleship-rule-win', 'battleship-rule-hide')
+      .replaceAll('battleship-rule-ship sunk', 'battleship-rule-ship')
+      .replace(/<path class="battleship-strike"[^>]*\/>/g, ''),
+    hide,
+  );
+  assert.doesNotMatch(renderBattleshipRules(options), /Hold Peek/);
 });

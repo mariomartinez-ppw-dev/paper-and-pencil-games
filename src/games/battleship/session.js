@@ -127,18 +127,17 @@ export function createBattleshipSession(
           const cell = Number(value);
           if (!draft.editing || !isCell(size, cell)) break;
           const ship = draft.fleet.find(({ cells }) => cells.includes(cell));
-          if (ship) selectShip(ship.id);
+          if (ship?.id === draft.selected) commitPreview({ rotateAround: cell });
+          else if (ship) selectShip(ship.id);
           else commitPreview(cellPosition(size, cell));
           break;
         }
         case 'move':
           commitPreview(value);
           break;
-        case 'rotate': {
-          const ship = draft.fleet.find(({ id }) => id === draft.selected);
-          if (ship) commitPreview({ ...cellPosition(size, Math.min(...ship.cells)), rotate: true });
+        case 'rotate':
+          commitPreview({ rotate: true });
           break;
-        }
         case 'ready':
           if (!draft.preview && submit(player, (human) => human.placeFleet(draft.fleet)))
             draft = null;

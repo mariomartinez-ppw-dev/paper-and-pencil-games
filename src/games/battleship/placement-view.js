@@ -1,21 +1,25 @@
+import { renderGameOptionsTrigger } from '../../game/view.js';
 import { t } from '../../i18n.js';
 import { renderBoard, renderShip } from './board-view.js';
 
 const action = (id, label, attributes = '') =>
   `<button type="button" data-action="battleship-placement" data-battleship="${id}" ${attributes}>${label}</button>`;
 
-export function renderPlacementPreview(size, preview) {
+export function renderPlacementPreview(size, preview, blocked = []) {
   if (!preview) return '';
-  const conflicts = preview.conflicts
-    .map(
-      (cell) =>
-        `<span aria-hidden="true" class="battleship-conflict" style="grid-area:${Math.floor(cell / size) + 2}/${(cell % size) + 2}"></span>`,
-    )
-    .join('');
-  const ship = preview.ship.cells.length
-    ? renderShip(size, preview.ship, { preview: true, invalid: !preview.valid })
-    : '';
-  return conflicts + ship;
+  const markers = (cells, className) =>
+    cells
+      .map(
+        (cell) =>
+          `<span aria-hidden="true" class="${className}" style="grid-area:${Math.floor(cell / size) + 2}/${(cell % size) + 2}"></span>`,
+      )
+      .join('');
+  const ship = renderShip(size, preview.ship, { preview: true, invalid: !preview.valid });
+  return (
+    markers(blocked, 'battleship-blocked') +
+    markers(preview.conflicts, 'battleship-conflict') +
+    ship
+  );
 }
 
 function renderPlacementBoard({ size, fleet, editing, selected, preview }) {
@@ -50,7 +54,6 @@ export function renderBattleshipPlacement(view) {
   const { editing, preview, selected } = view;
   return `<section class="battleship-placement${editing ? ' editing' : ''}" data-player-side="${view.player}">
     <header class="battleship-heading">
-      <button type="button" class="battleship-back" data-action="battleship-placement" data-battleship="menu" aria-label="${t('battleship.back')}">←</button>
       <span class="battleship-player">${t('battleship.player', { number: view.player + 1 })}</span>
       <h1 tabindex="-1" id="battleship-heading">${t('battleship.place')}</h1>
       <p class="note">${t('battleship.private')}</p>
@@ -61,6 +64,9 @@ export function renderBattleshipPlacement(view) {
     </div>
     ${renderPlacementBoard(view)}
     <p class="battleship-help${preview ? ' invalid' : ''}" role="status">${preview ? t('battleship.invalid') : editing ? t('battleship.editHelp') : ''}</p>
-    ${action('ready', t('battleship.ready'), `class="battleship-ready"${preview ? ' disabled' : ''}`)}
+    <div class="battleship-placement-actions">
+      ${action('ready', t('battleship.ready'), `class="battleship-ready"${preview ? ' disabled' : ''}`)}
+      ${renderGameOptionsTrigger({ compact: true })}
+    </div>
   </section>`;
 }

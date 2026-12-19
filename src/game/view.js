@@ -1,6 +1,6 @@
 import { displayPlayerInitials, displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
-import { gameById, gameIds } from '../games/registry.js';
+import { gameIds } from '../games/registry.js';
 import { renderPlayerPanel, renderReplayControls, renderResultDialog } from './shared-view.js';
 
 const playerBorderPath =
@@ -126,20 +126,26 @@ const gameSoundOptions = {
   ],
 };
 
-export function renderSoundOptionLabel(key, enabled) {
+export function renderOptionStateLabel(key, enabled) {
   const label = t(key);
   const state = t(enabled ? 'common.on' : 'common.off');
   return t('game.optionState', { label, state });
 }
 
+export function renderGameOptionsSection(id, title, controls) {
+  return `<section class="settings-section game-options-section" aria-labelledby="${id}">
+    <h3 id="${id}">${t(title)}</h3>${controls}
+  </section>`;
+}
+
 export function renderGameOptions(
   settings = {},
-  { gameId = gameIds.dotsAndBoxes, fromMenu = false, matchControls = '' } = {},
+  { gameId = gameIds.dotsAndBoxes, fromMenu = false, matchControls = '', menuResume } = {},
 ) {
   const muted = settings.sound === false;
   const disabled = muted ? ' disabled aria-describedby="game-sound-disabled"' : '';
   const soundButton = (key, labelKey, enabled) =>
-    `<button data-action="toggle-game-sound" data-sound-setting="${key}" data-sound-label-key="${labelKey}" aria-pressed="${enabled}"${disabled}>${renderSoundOptionLabel(labelKey, enabled)}</button>`;
+    `<button data-action="toggle-game-sound" data-sound-setting="${key}" data-sound-label-key="${labelKey}" aria-pressed="${enabled}"${disabled}>${renderOptionStateLabel(labelKey, enabled)}</button>`;
   const sounds = gameSoundOptions[gameId]
     .map(([key, label]) => soundButton(key, label, settings[key] ?? key !== 'hangmanEffects'))
     .join('');
@@ -147,10 +153,24 @@ export function renderGameOptions(
   const mutedNote = muted
     ? `<p id="game-sound-disabled" class="sound-disabled-note">${t('game.soundDisabled')}</p>`
     : '';
-  const close = (key) => `<button data-action="close-game-options" autofocus>${t(key)}</button>`;
+  const soundSection = renderGameOptionsSection(
+    'game-options-sound',
+    'game.sound',
+    sounds + ambience + mutedNote,
+  );
   const menuAction = gameId === gameIds.dotsAndBoxes ? 'pause' : `${gameId}-menu`;
-  const menu = `<button data-action="${menuAction}">${t('game.returnToMenu', { game: escapeHtml(gameById(gameId).title) })}</button>`;
-  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2>${matchControls}<div class="game-options-actions">${fromMenu ? '' : close('menu.resume')}${sounds}${ambience}${mutedNote}${fromMenu ? close('common.back') : menu}</div></div>`;
+  const resume = fromMenu
+    ? (menuResume ?? '')
+    : `<button data-action="close-game-options" autofocus>${t('menu.resume')}</button>`;
+  return `<div class="game-options-layout">
+    <div class="game-options-scroll">
+      <div class="game-options-card">
+        <h2 id="game-options-title">${t('game.options')}</h2>
+        <div class="game-options-actions">${resume}${matchControls}${soundSection}</div>
+      </div>
+    </div>
+    <button type="button" class="game-options-exit" data-action="${fromMenu ? 'close-game-options' : menuAction}"${fromMenu && !menuResume ? ' autofocus' : ''}>${t('game.exitToMenu')}</button>
+  </div>`;
 }
 
 export function renderGameOptionsTrigger({ compact = false, hasMoves = false } = {}) {

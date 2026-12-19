@@ -1,11 +1,10 @@
-import { renderGameOptionsDialog } from '../../game/view.js';
 import { describePeekFleet, renderBattleBoard, renderBattleshipBattle } from './battle-view.js';
 
 const noticeDuration = 1100;
 const sunkNoticeDuration = 1800;
 const activationKeys = ['Enter', ' '];
 
-export function bindBattleshipBattle(app, session, show, audio, settings) {
+export function bindBattleshipBattle(app, session, show, audio, renderOptions) {
   let hold = null;
   let noticeTimer;
 
@@ -62,10 +61,7 @@ export function bindBattleshipBattle(app, session, show, audio, settings) {
 
   function render(view, shot = null) {
     leave();
-    show(
-      renderBattleshipBattle(view, shot) +
-        renderGameOptionsDialog(settings, { gameId: 'battleship' }),
-    );
+    show(renderBattleshipBattle(view, shot) + renderOptions(view.turn === 1));
     if (shot) {
       noticeTimer = setTimeout(
         () => {

@@ -1,13 +1,9 @@
 import { t } from '../../i18n.js';
-import { cellPosition } from './placement.js';
-import { renderBattleshipPlacement, renderPlacementPreview } from './placement-view.js';
+import { blockedPlacementCells, cellPosition } from './placement.js';
+import { renderPlacementPreview } from './placement-view.js';
 
-export function bindBattleshipPlacement(app, session, show) {
+export function bindBattleshipPlacement(app, session, render) {
   let drag = null;
-
-  function render() {
-    show(renderBattleshipPlacement(session.view()));
-  }
 
   function cancel() {
     const previous = drag;
@@ -19,6 +15,7 @@ export function bindBattleshipPlacement(app, session, show) {
     board.querySelector('[data-placement-preview]').innerHTML = renderPlacementPreview(
       view.size,
       preview,
+      drag.blocked,
     );
     for (const ship of board.querySelectorAll('[data-ship]')) {
       ship.classList.toggle('selected', ship.dataset.ship === view.selected);
@@ -68,6 +65,8 @@ export function bindBattleshipPlacement(app, session, show) {
     if (!drag.moving) {
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 7) return;
       session.place('ship', drag.id);
+      const { size, fleet } = session.view();
+      drag.blocked = blockedPlacementCells(size, fleet, drag.id);
       drag.board.setPointerCapture(drag.pointerId);
       drag.board.classList.add('dragging');
       drag.moving = true;

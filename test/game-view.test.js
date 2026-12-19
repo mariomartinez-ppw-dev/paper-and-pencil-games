@@ -30,14 +30,21 @@ test('renders conquered boxes without exposed rounded corners and hides controls
   assert.match(html, /Move and box capture sounds: On/);
   assert.match(html, /Classroom ambience: Off/);
   assert.match(html, /Restart match<\/button><\/div><dialog/);
-  assert.match(html, /Return to Dots &amp; Boxes menu<\/button><\/div>/);
+  assert.match(
+    html,
+    /<\/section><\/div>\s*<\/div>\s*<\/div>\s*<button type="button" class="game-options-exit" data-action="pause">Exit to menu<\/button>/,
+  );
 });
 
 test('configures the shared options menu for a specific game', () => {
   setLocale('en');
   const html = renderGameOptions({ sound: true, ambient: false }, { gameId: 'hangman' });
 
-  assert.match(html, /data-action="hangman-menu">Return to Hangman menu/);
+  assert.match(html, /data-action="hangman-menu">Exit to menu/);
+  assert.match(
+    html,
+    /<section class="settings-section game-options-section" aria-labelledby="game-options-sound">\s*<h3 id="game-options-sound">Sound<\/h3>[\s\S]*data-sound-setting="hangmanKeySound"[\s\S]*Classroom ambience: Off<\/button>\s*<\/section>/,
+  );
   assert.doesNotMatch(html, /data-action="pause"|Restart match/);
 });
 

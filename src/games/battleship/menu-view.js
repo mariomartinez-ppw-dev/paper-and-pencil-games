@@ -1,54 +1,75 @@
-import { renderGameOptionsDialog } from '../../game/view.js';
-import { t } from '../../i18n.js';
+import {
+  renderGameOptionsDialog,
+  renderGameOptionsSection,
+  renderOptionStateLabel,
+} from '../../game/view.js';
+import { getLocale, t } from '../../i18n.js';
 import { renderPaperDetails } from '../../screens/menu.js';
 import { gameById, gameIds } from '../registry.js';
-import { battleshipSizes, fleetSpec } from './fleet.js';
+import { fleetSpec } from './fleet.js';
 import { shipLines } from './board-view.js';
 import { defaultOptions } from './Game.js';
 
-export function renderMatchOptions({ size, salvo, peek }) {
-  const sizes = battleshipSizes
-    .map((boardSize) => {
-      const lengths = fleetSpec(boardSize)
-        .map(({ length }) => length)
-        .join(', ');
-      return `<option value="${boardSize}"${boardSize === size ? ' selected' : ''}>${boardSize} × ${boardSize} · ${lengths}</option>`;
-    })
-    .join('');
-  return `<fieldset class="battleship-match-options">
-    <legend>${t('battleship.nextGame')}</legend>
-    <label class="setting-row">
-      <span>${t('battleship.boardSize')}</span>
-      <span class="setting-select"><select data-battleship-option="size">${sizes}</select></span>
-    </label>
-    <label class="setting-row">
-      <span>${t('battleship.salvoOption')}</span>
-      <input type="checkbox" data-battleship-option="salvo" aria-describedby="battleship-salvo-help"${salvo ? ' checked' : ''}>
-    </label>
-    <p id="battleship-salvo-help">${t('battleship.salvoHelp')}</p>
-    <label class="setting-row">
-      <span>${t('battleship.peek')}</span>
-      <input type="checkbox" data-battleship-option="peek" aria-describedby="battleship-peek-help"${peek ? ' checked' : ''}>
-    </label>
-    <p id="battleship-peek-help">${t('battleship.peekHelp')}</p>
-  </fieldset>`;
+const placementButton = (action, key, attributes = '') =>
+  `<button type="button" data-action="battleship-placement" data-battleship="${action}"${attributes}>${t(key)}</button>`;
+
+export function battleshipDialogOptions(options, { fromMenu = false, hasGame, faceTop } = {}) {
+  const { size, salvo, peek } = options;
+  const lengths = fleetSpec(size).map(({ length }) => String(length));
+  const locale = getLocale() === 'en' ? 'en-GB' : getLocale();
+  const fleet = new Intl.ListFormat(locale).format(lengths);
+  const control = (option, label, note, attributes) => {
+    const noteId = `battleship-${option}-help`;
+    return `<div class="battleship-option-with-note">
+      <button type="button" data-action="battleship-option" data-battleship-option="${option}" ${attributes} aria-describedby="${noteId}">${label}</button>
+      <p class="battleship-option-note" id="${noteId}">${note}</p>
+    </div>`;
+  };
+  const board = control(
+    'size',
+    t('battleship.boardSize', { size }),
+    t('battleship.fleetSize', { count: lengths.length, fleet }),
+    fromMenu && !hasGame ? 'autofocus' : '',
+  );
+  const salvoControl = control(
+    'salvo',
+    renderOptionStateLabel('battleship.salvoOption', salvo),
+    t('battleship.salvoHelp'),
+    `aria-pressed="${salvo}"`,
+  );
+  const peekControl = control(
+    'peek',
+    renderOptionStateLabel('battleship.peek', peek),
+    t('battleship.peekHelp'),
+    `aria-pressed="${peek}"`,
+  );
+  return {
+    gameId: gameIds.battleship,
+    fromMenu,
+    faceTop,
+    menuResume: fromMenu
+      ? placementButton('resume', 'menu.resume', hasGame ? ' autofocus' : ' disabled')
+      : undefined,
+    matchControls: renderGameOptionsSection(
+      'game-options-next',
+      'battleship.nextGame',
+      board + salvoControl + peekControl,
+    ),
+  };
 }
 
 export function renderBattleshipMenu(hasGame, inProgress, settings, options) {
-  const button = (action, key) =>
-    `<button type="button" data-action="battleship-placement" data-battleship="${action}">${t(key)}</button>`;
-  const dialog = renderGameOptionsDialog(settings, {
-    gameId: 'battleship',
-    fromMenu: true,
-    matchControls: renderMatchOptions(options),
-  });
+  const dialog = renderGameOptionsDialog(
+    settings,
+    battleshipDialogOptions(options, { fromMenu: true, hasGame }),
+  );
   return `<div class="center menu-page">${renderPaperDetails()}<h1>${gameById(gameIds.battleship).title}</h1>
     <p class="note">${t('catalog.battleship.description')}</p>
     <div class="menu">
-      ${hasGame ? button('resume', inProgress ? 'menu.resume' : 'battleship.viewResult') : ''}
-      ${button('new', 'menu.new')}
+      ${hasGame ? placementButton('resume', inProgress ? 'menu.resume' : 'battleship.viewResult') : ''}
+      ${placementButton('new', 'menu.new')}
       <button type="button" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button>
-      ${button('rules', 'menu.rules')}
+      ${placementButton('rules', 'menu.rules')}
       <button type="button" data-action="catalog">${t('menu.catalog')}</button>
     </div>
   </div>${dialog}`;
@@ -56,48 +77,39 @@ export function renderBattleshipMenu(hasGame, inProgress, settings, options) {
 
 const sea =
   '<path class="battleship-rule-grid" d="M10 10Q48 9 101 10l-1 72q-43 1-90 0Z M10 34Q59 33 101 34M10 58Q59 57 100 58M33 10l-1 72M55 10v72M78 10l-1 72"/>';
-const hit = '<path class="rules-stroke accent" d="M39 40l11 12m0-12L39 52"/>';
-const hull = (id, transform, sunk = false) =>
-  `<g class="battleship-rule-ship${sunk ? ' sunk' : ''}" transform="${transform}">${shipLines(id, sunk)}</g>`;
+const hit = '<path class="rules-stroke accent" d="M39 16l11 12m0-12L39 28"/>';
 
-function sunkFleet(size) {
-  const fleet = fleetSpec(size);
-  const cellWidth = 10;
-  const gap = 3;
-  let x = 1;
-  const ships = fleet
-    .map(({ id, length }) => {
-      const width = cellWidth * length;
-      const ship = hull(id, `translate(${x} 14) scale(${width / 100} .85)`, true);
-      x += width + gap;
-      return ship;
-    })
-    .join('');
-  return { ships, viewBox: `0 0 ${x - gap + 1} 56` };
+function ruleShip(id, row, column, length, sunk = false) {
+  const cellWidth = 22.5;
+  const cellHeight = 24;
+  const x = 10 + column * cellWidth;
+  const y = 10 + row * cellHeight;
+  const width = length * cellWidth;
+  return `<g class="battleship-rule-ship${sunk ? ' sunk' : ''}" transform="translate(${x} ${y}) scale(${width / 100} .7)">${shipLines(id, sunk)}</g>`;
 }
 
-export function renderBattleshipRules({ size, peek } = defaultOptions) {
-  const fleet = sunkFleet(size);
+function ruleFleet(sunk) {
+  return ruleShip('cruiser', 0, 0, 3, sunk) + ruleShip('destroyer', 2, 2, 2, sunk);
+}
+
+export function renderBattleshipRules({ peek } = defaultOptions) {
   const diagrams = [
-    [
-      'hide',
-      `${sea}${hull('cruiser', 'translate(11 11) scale(.65 .62)')}${hull('destroyer', 'translate(57 60) scale(.41 .57)')}`,
-    ],
+    ['hide', `${sea}${ruleFleet(false)}`],
     [
       'fire',
       `${sea}<path class="rules-stroke accent" d="M45 35q9 0 10 11-1 10-10 11-10-1-11-11 0-10 11-11Z M44 40v12m-5-6h12"/><path class="rules-stroke" d="M59 71l-6-14q-1-4 3-5l9 8q1-5 5-3l14 9 5 12"/>`,
     ],
     [
       'hit',
-      `${sea}${hit}<circle class="battleship-rule-miss" cx="22" cy="22" r="2.6"/><g class="battleship-rule-ship" transform="translate(35 60) scale(.62 .57)">${shipLines('cruiser', true)}</g>`,
+      `${sea}${hit}<circle class="battleship-rule-miss" cx="22" cy="22" r="2.6"/>${ruleShip('cruiser', 2, 1, 3, true)}`,
     ],
-    ['win', fleet.ships, fleet.viewBox],
+    ['win', `${sea}${ruleFleet(true)}`],
   ];
   const steps = diagrams
     .map(
-      ([key, diagram, viewBox = '0 0 112 92'], index) =>
+      ([key, diagram], index) =>
         `<article class="rules-step">
-      <div class="rules-illustration"><svg class="battleship-rule-${key}" viewBox="${viewBox}" aria-hidden="true" focusable="false">${diagram}</svg></div>
+      <div class="rules-illustration"><svg class="battleship-rule-${key}" viewBox="0 0 112 92" aria-hidden="true" focusable="false">${diagram}</svg></div>
       <div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`battleship.rules.${key}.title`)}</h3><p>${t(`battleship.rules.${key}.body`)}${key === 'hide' && peek ? ` ${t('battleship.rules.hide.peek')}` : ''}</p></div>
     </article>`,
     )

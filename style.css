@@ -211,7 +211,6 @@ select {
 }
 button,
 .settings select,
-.battleship-match-options select,
 .setting-row input[type='checkbox'],
 .paper-swatch {
   border-style: solid;
@@ -345,15 +344,6 @@ small,
   margin-bottom: 8px;
 }
 
-.battleship-back {
-  position: absolute;
-  inset: 0 auto auto 0;
-  min-width: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
 .battleship-tools {
   display: flex;
   justify-content: center;
@@ -361,8 +351,19 @@ small,
   gap: 5px 8px;
 }
 
-.battleship-ready {
-  background-color: var(--fleet-wash);
+.battleship-placement-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  width: min(100%, 440px);
+}
+
+.battleship-placement-actions > .tools {
+  grid-column: 2;
+}
+
+.battleship-placement-actions .game-options-trigger {
+  height: 100%;
 }
 
 .battleship-board {
@@ -373,6 +374,12 @@ small,
   width: min(100%, 440px);
   aspect-ratio: 1;
   isolation: isolate;
+}
+
+.battleship-placement .battleship-board {
+  width: min(100%, 464px);
+  /* Center the playing area, leaving the row labels outside it. */
+  transform: translateX(-12px);
 }
 
 .battleship-board::before {
@@ -467,9 +474,17 @@ button.battleship-cell:active {
   display: contents;
 }
 
+.battleship-blocked,
 .battleship-conflict {
   z-index: 1;
   pointer-events: none;
+}
+
+.battleship-blocked {
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+}
+
+.battleship-conflict {
   background: color-mix(in srgb, var(--error) 21%, var(--paper));
   box-shadow: inset 0 0 0 1px var(--error);
 }
@@ -503,10 +518,6 @@ button.battleship-cell:active {
 
 .battleship-help.invalid {
   color: var(--error);
-}
-
-.battleship-ready {
-  min-width: 132px;
 }
 
 .battleship-ready:disabled {
@@ -595,10 +606,6 @@ button.battleship-cell:active {
 .battleship-half:has(.battleship-peek[aria-pressed='true']) .battleship-board {
   --fleet-ink: var(--own-ink);
   --strike-ink: var(--rival-ink);
-}
-
-.battleship-half .battleship-coordinate {
-  font-size: 17px;
 }
 
 .battleship-half .battleship-cell {
@@ -813,43 +820,15 @@ button.battleship-cell:active {
   height: 20px;
 }
 
-.battleship-match-options {
+.battleship-option-with-note {
   display: grid;
-  gap: 2px;
-  min-width: 0;
+  gap: 4px;
+}
+
+.battleship-option-note {
   margin: 0;
-  padding: 8px 12px 10px;
-  border: 1px dashed var(--edge);
-  border-radius: 8px 5px 7px 5px;
-  background: var(--card);
-  text-align: start;
-}
-
-.battleship-match-options legend {
-  padding: 0 6px;
-  color: var(--settings-heading);
-  font:
-    700 25px/1 'Caveat',
-    cursive;
-}
-
-.battleship-match-options .setting-row {
-  cursor: pointer;
-}
-
-.battleship-match-options .setting-select {
-  flex-basis: min(100%, 12rem);
-}
-
-.battleship-match-options p {
-  margin: -4px 0 2px;
   color: var(--note);
-  font-size: 0.84em;
-}
-
-.battleship-match-options + .game-options-actions {
-  margin-top: 9px;
-  gap: 10px;
+  font-size: 0.9rem;
 }
 
 .rules-page.battleship-rules {
@@ -880,13 +859,17 @@ button.battleship-cell:active {
   fill: var(--rules-diagram-ink);
 }
 
+.battleship-rules .battleship-rule-fire .accent,
 .battleship-rules .battleship-rule-hit :is(.accent, .battleship-strike) {
   stroke: var(--rules-player-one);
 }
 
-.battleship-rules .rules-step:has(.battleship-rule-win) {
-  --rules-illustration-width: clamp(110px, 40vw, 180px);
-  --rules-illustration-inset: 0px;
+.battleship-rule-win .battleship-rule-ship {
+  --strike-ink: var(--rules-player-one);
+}
+
+.battleship-rule-win .battleship-strike {
+  --rules-stroke: 1.4px;
 }
 .doodle {
   position: absolute;
@@ -2018,8 +2001,7 @@ button.battleship-cell:active {
   gap: 12px;
   min-height: 44px;
 }
-.settings select,
-.battleship-match-options select {
+.settings select {
   inline-size: 100%;
   min-height: 44px;
   appearance: none;
@@ -2579,8 +2561,33 @@ button.battleship-cell:active {
   display: grid;
   place-items: center;
 }
+.game-options:has(> .game-options-layout) {
+  grid-template-rows: minmax(0, 1fr);
+  padding-block: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-bottom));
+  overflow: hidden;
+}
 .game-options::backdrop {
   background: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+.game-options-layout {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  width: 100%;
+  height: 100%;
+  gap: 18px;
+}
+.game-options-scroll {
+  display: grid;
+  align-items: safe center;
+  justify-items: center;
+  width: 100%;
+  padding: 6px;
+  overflow-y: auto;
+}
+.game-options-exit {
+  grid-row: 2;
+  width: min(100%, 540px);
 }
 .game-options-card {
   display: flex;
@@ -2592,7 +2599,14 @@ button.battleship-cell:active {
 .game-options-actions {
   display: grid;
   gap: 14px;
-  margin-top: 24px;
+  margin-top: 12px;
+}
+.game-options-section {
+  display: grid;
+  gap: 8px;
+}
+.game-options-section h3 {
+  text-align: start;
 }
 .sound-disabled-note {
   margin: 0;
@@ -2605,6 +2619,9 @@ button.battleship-cell:active {
   cursor: default;
   color: var(--note);
   transform: none;
+}
+.game-options.face-top :is(.game-options-scroll, .game-options-exit) {
+  rotate: 180deg;
 }
 .game-options.face-top > .game-options-card {
   transform: rotate(180deg);

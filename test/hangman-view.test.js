@@ -42,7 +42,7 @@ test('renders a complete word-entry title for automatic players', () => {
     /class="hangman-entry-actions">[\s\S]*class="hangman-confirm"[\s\S]*data-action="open-game-options"/,
   );
   assert.doesNotMatch(html, /hangman-turn-header[\s\S]*open-game-options[\s\S]*<form/);
-  assert.match(html, /data-action="hangman-menu">Return to Hangman menu/);
+  assert.match(html, /data-action="hangman-menu">Exit to menu/);
   assert.match(html, /class="hangman-confirm" type="submit" disabled/);
   assert.match(html, /data-hangman-reveal/);
   assert.match(html, /aria-label="Press and hold to show word"/);
@@ -65,7 +65,7 @@ test('localizes the shared Hangman options', () => {
   const html = renderHangmanWordEntry({ name: '', autoPlayer: 1 });
 
   assert.match(html, /J1, escribe una palabra secreta/);
-  assert.match(html, /data-action="hangman-menu">Volver al menú de Ahorcado/);
+  assert.match(html, /data-action="hangman-menu">Salir al menú/);
   setLocale('en');
 });
 
@@ -86,7 +86,7 @@ test('orients play toward the guesser and renders clean hidden letter slots', ()
   assert.match(bottomHtml, /<h2 aria-label="Player 1, guess the word">P1, guess the word<\/h2>/);
   assert.match(topHtml, /data-action="open-game-options"/);
   assert.match(topHtml, /class="game-options-trigger compact"/);
-  assert.match(topHtml, /data-action="hangman-menu">Return to Hangman menu/);
+  assert.match(topHtml, /data-action="hangman-menu">Exit to menu/);
   assert.match(
     topHtml,
     /class="hangman-guess-summary">[\s\S]*class="hangman-word"[\s\S]*class="hangman-status"/,
