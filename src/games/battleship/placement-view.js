@@ -52,6 +52,15 @@ export function renderBattleshipPlacement(view) {
     </section>`;
   }
   const { editing, preview, selected } = view;
+  const editHelp = t('battleship.editHelp');
+  const invalidHelp = t('battleship.invalid');
+  const help = editing
+    ? `<div class="battleship-help">
+      <span aria-hidden="true">${editHelp}</span>
+      <span aria-hidden="true">${invalidHelp}</span>
+      <span role="status"${preview ? ' class="invalid"' : ''}>${preview ? invalidHelp : editHelp}</span>
+    </div>`
+    : '';
   return `<section class="battleship-placement${editing ? ' editing' : ''}" data-player-side="${view.player}">
     <header class="battleship-heading">
       <span class="battleship-player">${t('battleship.player', { number: view.player + 1 })}</span>
@@ -62,11 +71,13 @@ export function renderBattleshipPlacement(view) {
       ${action('random', t('battleship.random'))}
       ${editing ? action('rotate', t('battleship.rotate'), selected ? '' : 'hidden') : action('edit', t('battleship.edit'))}
     </div>
-    ${renderPlacementBoard(view)}
-    <p class="battleship-help${preview ? ' invalid' : ''}" role="status">${preview ? t('battleship.invalid') : editing ? t('battleship.editHelp') : ''}</p>
-    <div class="battleship-placement-actions">
-      ${action('ready', t('battleship.ready'), `class="battleship-ready"${preview ? ' disabled' : ''}`)}
-      ${renderGameOptionsTrigger({ compact: true })}
-    </div>
+    <div class="battleship-placement-board">${renderPlacementBoard(view)}</div>
+    <footer class="battleship-placement-footer">
+      ${help}
+      <div class="battleship-placement-actions">
+        ${action('ready', t('battleship.ready'), `class="battleship-ready"${preview ? ' disabled' : ''}`)}
+        ${renderGameOptionsTrigger({ compact: true })}
+      </div>
+    </footer>
   </section>`;
 }

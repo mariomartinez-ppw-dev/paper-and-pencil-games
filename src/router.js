@@ -40,6 +40,7 @@ const staticRoutes = new Map([
   ['/games/hangman/players', 'hangman-players'],
   ['/games/hangman/how-to-play', 'hangman-rules'],
   ['/games/battleship', 'battleship-menu'],
+  ['/games/battleship/players', 'battleship-players'],
   ['/games/battleship/play', 'battleship-placement'],
   ['/games/battleship/how-to-play', 'battleship-rules'],
   ['/settings', 'settings'],
@@ -77,6 +78,20 @@ export function routeFromHash(hash) {
   const hexPlayerMatch = path.match(/^\/games\/hex\/players\/([^/]+)$/);
   const sproutsPlayerMatch = path.match(/^\/games\/sprouts\/players\/([^/]+)$/);
   const hangmanPlayerMatch = path.match(/^\/games\/hangman\/players\/([^/]+)$/);
+
+  const battleshipPlayerMatch = path.match(/^\/games\/battleship\/players\/([^/]+)$/);
+
+  if (battleshipPlayerMatch) {
+    try {
+      return {
+        name: 'battleship-player-details',
+        path,
+        playerId: decodeURIComponent(battleshipPlayerMatch[1]),
+      };
+    } catch {
+      return { name: 'not-found', path };
+    }
+  }
 
   if (hangmanPlayerMatch) {
     try {
@@ -151,6 +166,10 @@ export function sproutsPlayerPath(id) {
 
 export function hangmanPlayerPath(id) {
   return `/games/hangman/players/${encodeURIComponent(id)}`;
+}
+
+export function battleshipPlayerPath(id) {
+  return `/games/battleship/players/${encodeURIComponent(id)}`;
 }
 
 export function navigate(path, { replace = false } = {}) {

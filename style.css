@@ -294,6 +294,7 @@ small,
 
 .battleship-placement,
 .battleship-battle {
+  --coordinate-gutter: 26px;
   --shot-blue: color-mix(in srgb, var(--ink) 22%, #1876ac);
   --shot-rose: color-mix(in srgb, var(--ink) 25%, #b43463);
 }
@@ -307,9 +308,12 @@ small,
   --fleet-ink: var(--shot-blue);
   --fleet-wash: color-mix(in srgb, var(--fleet-ink) 19%, var(--paper));
   display: grid;
+  flex: 1;
+  grid-template-rows: auto auto minmax(180px, 1fr) auto;
   justify-items: center;
   gap: 12px;
-  padding-block: 12px 24px;
+  width: min(100%, 30rem);
+  margin-inline: auto;
 }
 
 .battleship-placement[data-player-side='1'] {
@@ -351,35 +355,45 @@ small,
   gap: 5px 8px;
 }
 
-.battleship-placement-actions {
+/* Keep the space for Rotate while starting a drag with no ship selected. */
+.battleship-tools [hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
+
+#app:has(.battleship-placement) {
+  height: 100dvh;
+}
+
+.battleship-placement-board {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
-  width: min(100%, 440px);
+  width: 100%;
+  place-items: center;
+  container-type: size;
 }
 
-.battleship-placement-actions > .tools {
-  grid-column: 2;
-}
-
-.battleship-placement-actions .game-options-trigger {
-  height: 100%;
+.battleship-placement-footer {
+  display: grid;
+  gap: 12px;
+  width: 100%;
 }
 
 .battleship-board {
-  --sea-line: color-mix(in srgb, var(--fleet-ink) 35%, transparent);
+  --sea-line: color-mix(
+    in srgb,
+    var(--fleet-ink) calc(var(--board-visibility, 100%) * 0.35),
+    transparent
+  );
   display: grid;
-  grid-template-columns: 24px repeat(var(--board-size), minmax(0, 1fr));
-  grid-template-rows: 24px repeat(var(--board-size), minmax(0, 1fr));
+  grid-template-columns: var(--coordinate-gutter) repeat(var(--board-size), minmax(0, 1fr));
+  grid-template-rows: var(--coordinate-gutter) repeat(var(--board-size), minmax(0, 1fr));
   width: min(100%, 440px);
   aspect-ratio: 1;
   isolation: isolate;
 }
 
 .battleship-placement .battleship-board {
-  width: min(100%, 464px);
-  /* Center the playing area, leaving the row labels outside it. */
-  transform: translateX(-12px);
+  width: min(100cqw, 100cqh);
 }
 
 .battleship-board::before {
@@ -397,7 +411,12 @@ small,
   font:
     700 20px/1 'Caveat',
     cursive;
-  color: var(--fleet-ink);
+  color: var(--ink);
+}
+
+.battleship-coordinate.row-number {
+  font-size: 28px;
+  line-height: 20px;
 }
 
 .battleship-cell,
@@ -409,7 +428,11 @@ button.battleship-cell {
   border-block-end: 1px solid var(--sea-line);
   border-inline-end: 1px solid var(--sea-line);
   border-radius: 0;
-  background-color: color-mix(in srgb, var(--fleet-ink) 5%, var(--paper));
+  background-color: color-mix(
+    in srgb,
+    var(--fleet-ink) calc(var(--board-visibility, 100%) * 0.05),
+    var(--paper)
+  );
 }
 
 button.battleship-cell:hover,
@@ -429,6 +452,13 @@ button.battleship-cell:active {
   padding: 3px;
   color: var(--fleet-ink);
   pointer-events: none;
+}
+
+.battleship-board .battleship-ship {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
 }
 
 .battleship-ship svg {
@@ -503,8 +533,7 @@ button.battleship-cell:active {
 }
 
 .battleship-help {
-  margin: 0;
-  min-height: 1.5em;
+  display: grid;
   text-align: center;
   text-wrap: pretty;
   font:
@@ -512,11 +541,16 @@ button.battleship-cell:active {
     cursive;
 }
 
-.battleship-help:empty {
-  display: none;
+/* Both messages reserve space so the board stays still when the status changes. */
+.battleship-help span {
+  grid-area: 1 / 1;
 }
 
-.battleship-help.invalid {
+.battleship-help [aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.battleship-help .invalid {
   color: var(--error);
 }
 
@@ -526,29 +560,42 @@ button.battleship-cell:active {
 }
 
 #app:has(.battleship-battle) {
-  padding: max(6px, env(safe-area-inset-top)) 10px max(6px, env(safe-area-inset-bottom));
+  --battle-top: max(8px, env(safe-area-inset-top));
+  --battle-bottom: max(8px, env(safe-area-inset-bottom));
+  padding: var(--battle-top) max(16px, env(safe-area-inset-right)) var(--battle-bottom)
+    max(16px, env(safe-area-inset-left));
 }
 
 .battleship-battle {
-  --battle-board-size: min(
-    calc(100% - 20px),
-    410px,
-    max(
-      260px,
-      calc(
-        (
-            100dvh - 179px - max(6px, env(safe-area-inset-top)) -
-              max(6px, env(safe-area-inset-bottom))
-          ) /
-          2
-      )
+  --panel-padding: 8px;
+  --panel-border: 2px;
+  --panel-height: calc(44px + 2 * (var(--panel-padding) + var(--panel-border)));
+  --panel-gap: 8px;
+  --waters-gap: 4px;
+  --waters-line-height: 16px;
+  --strip-gap: 6px;
+  --strip-height: 44px;
+  --board-height: max(
+    160px,
+    calc(
+      (
+          100dvh - var(--battle-top) - var(--battle-bottom) - var(--strip-height) - 2 *
+            (
+              var(--panel-height) + var(--panel-gap) + var(--waters-gap) +
+                var(--waters-line-height) + var(--strip-gap)
+            )
+        ) /
+        2
     )
   );
   display: grid;
   flex: 1;
   grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
-  align-items: center;
-  gap: 2px;
+  gap: var(--strip-gap);
+}
+
+.battleship-battle.finished {
+  --strip-height: 64px;
 }
 
 .battleship-half {
@@ -558,35 +605,39 @@ button.battleship-cell:active {
   --fleet-wash: color-mix(in srgb, var(--fleet-ink) 19%, var(--paper));
   display: grid;
   justify-items: center;
-  align-content: start;
-  gap: 2px;
+  align-self: start;
+  gap: var(--panel-gap);
 }
 
 .battleship-half.top {
   --own-ink: var(--shot-rose);
   --rival-ink: var(--shot-blue);
+  align-self: end;
   transform: rotate(180deg);
 }
 
 .battleship-waters {
-  width: var(--battle-board-size);
-  margin-inline-end: 20px;
+  width: 100%;
 }
 
 .battleship-waters-label {
-  margin: 0 0 0 20px;
+  margin: 0 0 var(--waters-gap) var(--coordinate-gutter);
   color: var(--note);
   text-align: center;
   font:
-    14px/1 'Patrick Hand',
+    14px / var(--waters-line-height) 'Patrick Hand',
     cursive;
 }
 
-.battleship-half.idle:not(.peeking, .peek-rival) .battleship-board {
-  opacity: 0.62;
+.battleship-half.idle:not(.peeking, .peek-rival) {
+  --board-visibility: 62%;
 }
 
-.battleship-half.peek-rival :is(.battleship-board, .battleship-panel) {
+.battleship-half.peek-rival {
+  --board-visibility: 42%;
+}
+
+.battleship-half.peek-rival .battleship-panel {
   opacity: 0.42;
 }
 
@@ -599,8 +650,7 @@ button.battleship-cell:active {
   --fleet-ink: var(--rival-ink);
   --strike-ink: var(--own-ink);
   width: 100%;
-  grid-template-columns: 20px repeat(var(--board-size), minmax(0, 1fr));
-  grid-template-rows: 20px repeat(var(--board-size), minmax(0, 1fr));
+  max-height: var(--board-height);
 }
 
 .battleship-half:has(.battleship-peek[aria-pressed='true']) .battleship-board {
@@ -611,6 +661,11 @@ button.battleship-cell:active {
 .battleship-half .battleship-cell {
   display: grid;
   place-items: center;
+}
+
+.battleship-half .battleship-board .battleship-ship,
+.battleship-cell > :is(.battleship-hit, .battleship-miss) {
+  opacity: var(--board-visibility, 100%);
 }
 
 .battleship-half [data-shot-ink='0'] {
@@ -652,6 +707,12 @@ button.battleship-cell:active {
   stroke-width: 2.2;
 }
 
+.battleship-board .battleship-strike {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 0.86 0.64;
+}
+
 .battleship-ship.sunk .battleship-hull {
   fill: color-mix(in srgb, var(--fleet-ink) 8%, var(--paper));
 }
@@ -674,12 +735,12 @@ button.battleship-cell:active {
 }
 
 .battleship-panel.player {
-  min-height: 48px;
-  width: var(--battle-board-size);
+  min-height: var(--panel-height);
+  width: calc(100% - var(--coordinate-gutter));
+  margin-inline-start: var(--coordinate-gutter);
   gap: 4px;
-  padding: 0 3px;
-  border-block-width: 2px;
-  border-inline-width: 4px;
+  padding: var(--panel-padding);
+  border: var(--panel-border) solid transparent;
   font:
     18px/1 'Patrick Hand',
     cursive;
@@ -687,26 +748,22 @@ button.battleship-cell:active {
 
 .player.battleship-panel:is(.active, .winner) {
   border-image: none;
-  border: 2px solid var(--own-ink);
+  border-color: var(--own-ink);
   border-radius: 6px 8px 5px 7px;
-  background-color: color-mix(in srgb, var(--own-ink) 17%, var(--paper));
+  background: transparent;
 }
 
 .battleship-panel .battleship-result {
   margin: 0;
   padding-inline: 5px;
   color: var(--note);
-  font-size: clamp(23px, 7vw, 40px);
+  font-size: clamp(22px, 6vw, 34px);
+  line-height: 1;
   text-wrap: balance;
 }
 
 .battleship-panel.winner .battleship-result {
   color: var(--own-ink);
-}
-
-.battleship-panel.finished:not(.winner) {
-  border: 1px dashed var(--edge);
-  background-color: var(--card);
 }
 
 .battleship-battle-name {
@@ -727,13 +784,14 @@ button.battleship-cell:active {
 .battleship-fleet-status {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  min-width: 0;
   padding: 0;
   margin: 0;
   list-style: none;
 }
 
 .battleship-fleet-status .battleship-ship {
+  min-width: 0;
   width: calc(9px + var(--ship-length) * clamp(4px, 1.45vw, 6px));
   height: 23px;
   padding: 3px 1px;
@@ -741,8 +799,8 @@ button.battleship-cell:active {
 
 .battleship-peek {
   align-self: center;
-  min-width: 49px;
-  padding: 1px 3px;
+  flex-shrink: 0;
+  padding: 5px 8px;
   touch-action: none;
   user-select: none;
 }
@@ -752,10 +810,11 @@ button.battleship-cell:active {
 }
 
 .battleship-center {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
   align-items: center;
-  min-height: 46px;
+  min-height: var(--strip-height);
   border-block: 1px dashed color-mix(in srgb, var(--ink) 24%, transparent);
 }
 
@@ -771,6 +830,11 @@ button.battleship-cell:active {
     cursive;
 }
 
+.battleship-message span:not([data-notice]) {
+  font-size: 14px;
+  line-height: 12px;
+}
+
 .battleship-message.top {
   transform: rotate(180deg);
 }
@@ -780,31 +844,27 @@ button.battleship-cell:active {
 }
 
 .battleship-message:has(button) {
-  position: relative;
-  z-index: 3;
+  flex-direction: column;
 }
 
-.battleship-message:has(button) span:not(:empty) {
-  position: absolute;
-  bottom: 100%;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: var(--paper);
-}
-
-.battleship-message [data-notice='sunk']:not(:empty) {
-  padding: 4px 8px;
+.battleship-message [data-notice='sunk']:not(:empty, .sr-only) {
+  padding: 3px 8px;
   border: 1px solid var(--settings-accent);
   border-radius: 7px 5px 6px 5px;
   background: color-mix(in srgb, var(--settings-accent) 22%, var(--paper));
   color: var(--ink);
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .battleship-center > .tools {
-  grid-column: 2;
-  grid-row: 1;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+}
+
+.battleship-center .battleship-message:last-child {
+  grid-column: 3;
 }
 
 .battleship-center .game-options-trigger.compact {
@@ -818,6 +878,10 @@ button.battleship-cell:active {
 .battleship-center .game-options-icon {
   width: 20px;
   height: 20px;
+}
+
+.battleship-current-rules {
+  margin: 0;
 }
 
 .battleship-option-with-note {
@@ -1886,6 +1950,7 @@ button.battleship-cell:active {
   z-index: 3;
 }
 .toast-message {
+  --toast-rise: -30px;
   font-size: 29px;
   font-weight: bold;
   white-space: nowrap;
@@ -1893,10 +1958,11 @@ button.battleship-cell:active {
   padding: 8px 16px;
   border: 1px dashed var(--ink);
   animation: float 1.2s forwards;
-  transform: rotate(-8deg);
+  rotate: -8deg;
 }
 .toast-message.top {
-  transform: rotate(172deg);
+  --toast-rise: 30px;
+  rotate: 172deg;
 }
 @keyframes float {
   0% {
@@ -1908,23 +1974,7 @@ button.battleship-cell:active {
   }
   100% {
     opacity: 0;
-    transform: translateY(-30px) rotate(-8deg);
-  }
-}
-.toast-message.top {
-  animation-name: float-top;
-}
-@keyframes float-top {
-  0% {
-    opacity: 0;
-  }
-  15%,
-  65% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(30px) rotate(172deg);
+    translate: 0 var(--toast-rise);
   }
 }
 .history {
@@ -2620,11 +2670,8 @@ button.battleship-cell:active {
   color: var(--note);
   transform: none;
 }
-.game-options.face-top :is(.game-options-scroll, .game-options-exit) {
+.game-options.face-top > :is(.game-options-layout, .game-options-card) {
   rotate: 180deg;
-}
-.game-options.face-top > .game-options-card {
-  transform: rotate(180deg);
 }
 .danger-action {
   color: var(--error);
@@ -3130,14 +3177,20 @@ button.battleship-cell:active {
 .hangman-word-error[data-error] {
   color: var(--error);
 }
-.hangman-entry-actions {
+.hangman-entry-actions,
+.battleship-placement-actions {
   display: grid;
   flex-shrink: 0;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.5rem;
   margin-top: auto;
 }
-.hangman-entry-actions .game-options-trigger {
+.hangman-entry-actions > button,
+.battleship-placement-actions > button {
+  min-height: 48px;
+}
+.hangman-entry-actions .game-options-trigger,
+.battleship-placement-actions .game-options-trigger {
   height: 100%;
 }
 .hangman-confirm {

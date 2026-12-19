@@ -43,9 +43,9 @@ test('configures the shared options menu for a specific game', () => {
   assert.match(html, /data-action="hangman-menu">Exit to menu/);
   assert.match(
     html,
-    /<section class="settings-section game-options-section" aria-labelledby="game-options-sound">\s*<h3 id="game-options-sound">Sound<\/h3>[\s\S]*data-sound-setting="hangmanKeySound"[\s\S]*Classroom ambience: Off<\/button>\s*<\/section>/,
+    /<section class="settings-section game-options-section">[\s\S]*data-sound-setting="hangmanKeySound"[\s\S]*Classroom ambience: Off<\/button>\s*<\/section>/,
   );
-  assert.doesNotMatch(html, /data-action="pause"|Restart match/);
+  assert.doesNotMatch(html, /data-action="pause"|Restart match|<h3/);
 });
 
 test('asks both named players to confirm a restart from their side', () => {

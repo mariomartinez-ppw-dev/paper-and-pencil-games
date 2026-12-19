@@ -125,11 +125,11 @@ export function renderBattleshipBattle(view, shot = null) {
   const opening = !view.boards.some((board) => board.shots.length);
   const message = shot ? shotMessage(shot) : opening ? t('battleship.tableNote') : '';
   const face = (player) => `<div class="battleship-message${player ? ' top' : ''}">
-    <span data-battleship-message${shot ? ` data-notice="${shot.result}"` : ''}${player ? ' aria-hidden="true"' : ' role="status"'}>${message}</span>
-    ${finished ? `<button type="button" data-action="battleship-placement" data-battleship="rematch" data-value="${player}">${t('battleship.playAgain')}</button>` : ''}
+    <span data-battleship-message${finished ? ' class="sr-only"' : ''}${shot ? ` data-notice="${shot.result}"` : ''}${player ? ' aria-hidden="true"' : ' role="status"'}>${message}</span>
+    ${finished ? `<button type="button" data-action="battleship-rematch" data-value="${player}">${t('battleship.playAgain')}</button>` : ''}
   </div>`;
 
-  return `<div class="battleship-battle" aria-label="${gameById(gameIds.battleship).title}">
+  return `<div class="battleship-battle${finished ? ' finished' : ''}" aria-label="${gameById(gameIds.battleship).title}">
     ${renderHalf(view, 1, shot)}
     <div class="battleship-center">
       ${face(1)}

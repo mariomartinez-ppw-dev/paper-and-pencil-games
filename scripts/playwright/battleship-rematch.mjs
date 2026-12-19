@@ -49,14 +49,17 @@ export const runBattleshipRematch = async (page) => {
   await page.reload();
   await page.goto(new URL('/#/games/battleship/play', page.url()).href);
   await button('Game options').click();
+  await button('Exit to menu').click();
+  await button('Game options').click();
   await button('Board: 6 × 6').click();
   await button('Board: 8 × 8').click();
   await button('Salvo: Off').click();
   await button('Peek: On').click();
-  await button('Resume game').click();
+  await button('Exit to menu').click();
   const { active: finished, options } = await readGame();
   assertOptions(options, nextOptions, 'Pending preferences');
 
+  await page.goto(new URL('/#/games/battleship/play', page.url()).href);
   await button('Play again').last().click();
   await button('Ready').waitFor();
   assertOptions((await readGame()).active.options, finishedOptions, 'Play again');

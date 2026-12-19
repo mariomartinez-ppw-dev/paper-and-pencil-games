@@ -9,7 +9,13 @@ import { hexSizes, hydrateHexGame } from '../games/hex/Game.js';
 import { hydrateSproutsGame } from '../games/sprouts/Game.js';
 import { sproutsSpotCounts } from '../games/sprouts/geometry.js';
 import { hydrateTicTacToeGame } from '../games/tic-tac-toe/Game.js';
-import { legacyToCurrent, normalizeStore, paperStyles, storageKey } from './app-store.js';
+import {
+  legacyToCurrent,
+  normalizeStore,
+  paperStyles,
+  storageKey,
+  validBattleshipHistoryEntry,
+} from './app-store.js';
 
 const exportVersion = 3;
 
@@ -306,6 +312,10 @@ export function parseImport(source) {
           record(game) &&
           (game.active === null || Boolean(restoreBattleshipGame(game.active))) &&
           optional(game.options, validBattleshipOptions) &&
+          optional(
+            game.history,
+            (history) => Array.isArray(history) && history.every(validBattleshipHistoryEntry),
+          ) &&
           (game.draft == null || Boolean(restorePlacementDraft(game.active, game.draft))),
       ) ||
       !Object.keys(models).every((name) =>

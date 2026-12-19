@@ -132,15 +132,15 @@ export function renderOptionStateLabel(key, enabled) {
   return t('game.optionState', { label, state });
 }
 
-export function renderGameOptionsSection(id, title, controls) {
-  return `<section class="settings-section game-options-section" aria-labelledby="${id}">
-    <h3 id="${id}">${t(title)}</h3>${controls}
-  </section>`;
+function renderGameOptionsSection({ id, title, controls }, showTitle) {
+  const label = showTitle ? ` aria-labelledby="${id}"` : '';
+  const heading = showTitle ? `<h3 id="${id}">${t(title)}</h3>` : '';
+  return `<section class="settings-section game-options-section"${label}>${heading}${controls}</section>`;
 }
 
 export function renderGameOptions(
   settings = {},
-  { gameId = gameIds.dotsAndBoxes, fromMenu = false, matchControls = '', menuResume } = {},
+  { gameId = gameIds.dotsAndBoxes, fromMenu = false, matchSummary = '', matchSection } = {},
 ) {
   const muted = settings.sound === false;
   const disabled = muted ? ' disabled aria-describedby="game-sound-disabled"' : '';
@@ -153,23 +153,25 @@ export function renderGameOptions(
   const mutedNote = muted
     ? `<p id="game-sound-disabled" class="sound-disabled-note">${t('game.soundDisabled')}</p>`
     : '';
-  const soundSection = renderGameOptionsSection(
-    'game-options-sound',
-    'game.sound',
-    sounds + ambience + mutedNote,
-  );
+  const sections = [
+    ...(matchSection ? [matchSection] : []),
+    { id: 'game-options-sound', title: 'game.sound', controls: sounds + ambience + mutedNote },
+  ];
+  const controls = sections
+    .map((section) => renderGameOptionsSection(section, sections.length > 1))
+    .join('');
   const menuAction = gameId === gameIds.dotsAndBoxes ? 'pause' : `${gameId}-menu`;
   const resume = fromMenu
-    ? (menuResume ?? '')
+    ? ''
     : `<button data-action="close-game-options" autofocus>${t('menu.resume')}</button>`;
   return `<div class="game-options-layout">
     <div class="game-options-scroll">
       <div class="game-options-card">
         <h2 id="game-options-title">${t('game.options')}</h2>
-        <div class="game-options-actions">${resume}${matchControls}${soundSection}</div>
+        <div class="game-options-actions">${resume}${matchSummary}${controls}</div>
       </div>
     </div>
-    <button type="button" class="game-options-exit" data-action="${fromMenu ? 'close-game-options' : menuAction}"${fromMenu && !menuResume ? ' autofocus' : ''}>${t('game.exitToMenu')}</button>
+    <button type="button" class="game-options-exit" data-action="${fromMenu ? 'close-game-options' : menuAction}"${fromMenu && !matchSection ? ' autofocus' : ''}>${t('game.exitToMenu')}</button>
   </div>`;
 }
 

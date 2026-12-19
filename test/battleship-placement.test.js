@@ -1,7 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, restoreGame } from '../src/games/battleship/Game.js';
-import { renderBattleshipMenu, renderBattleshipRules } from '../src/games/battleship/menu-view.js';
+import {
+  applyAction,
+  createGame,
+  fire,
+  placeFleet,
+  restoreGame,
+} from '../src/games/battleship/Game.js';
+import { renderGameOptions } from '../src/game/view.js';
+import { renderBattleshipBattle } from '../src/games/battleship/battle-view.js';
+import {
+  battleshipDialogOptions,
+  renderBattleshipMenu,
+  renderBattleshipPlayerDetails,
+  renderBattleshipPlayers,
+  renderBattleshipRules,
+} from '../src/games/battleship/menu-view.js';
 import { renderBattleshipPlacement } from '../src/games/battleship/placement-view.js';
 import { blockedPlacementCells, previewDraftShip } from '../src/games/battleship/placement.js';
 import { createBattleshipSession } from '../src/games/battleship/session.js';
@@ -146,7 +160,12 @@ test('next game options round trip independently of a match already in progress'
   const store = normalizeStore({ games: { battleship: { active: continuing, options } } });
   store.settings.battleshipMoveSound = false;
   const imported = parseImport(exportStore(store));
-  assert.deepEqual(imported.games.battleship, { active: continuing, options, draft: null });
+  assert.deepEqual(imported.games.battleship, {
+    active: continuing,
+    options,
+    draft: null,
+    history: [],
+  });
   assert.equal(imported.settings.battleshipMoveSound, false);
 
   const oldStore = JSON.parse(exportStore(store));
@@ -167,6 +186,41 @@ test('next game options round trip independently of a match already in progress'
   flow.start(options);
   assert.equal(flow.view().size, 10);
   assert.deepEqual(store.games.battleship.active.options, options);
+});
+
+test('new battles use configured shot counts and Peek and show their own read-only rules', () => {
+  for (const enabled of [false, true]) {
+    const store = normalizeStore({
+      games: { battleship: { options: { size: 6, salvo: enabled, peek: enabled } } },
+    }).games.battleship;
+    const session = createBattleshipSession(null, (active) => {
+      store.active = active;
+    });
+    session.start(store.options);
+    session.place('ready');
+    session.place('pass');
+    session.place('ready');
+
+    const battle = session.view();
+    const turnText = enabled ? /Shots left: 3/ : /Your turn/;
+    assert.match(renderBattleshipBattle(battle), turnText);
+    assert.equal(renderBattleshipBattle(battle).includes('data-battleship-peek='), enabled);
+    assert.equal(battle.shotsRemaining, enabled ? 3 : 1);
+    assert.ok(session.fire(0, 0));
+    assert.equal(session.view().turn, enabled ? 0 : 1);
+    if (enabled) {
+      assert.match(renderBattleshipBattle(session.view()), /Shots left: 2/);
+    }
+
+    store.options.size = 8;
+    store.options.salvo = !enabled;
+    store.options.peek = !enabled;
+    const dialog = renderGameOptions({}, battleshipDialogOptions(session.view().options));
+    const suffix = enabled ? ' · Salvo · Peek' : '';
+    assert.ok(dialog.includes(`This game: 6 × 6${suffix}</p>`));
+    assert.doesNotMatch(dialog, /data-battleship-option|Next game|<h3/);
+    assert.match(dialog, /Resume game[\s\S]*This game:[\s\S]*Shot sounds[\s\S]*Exit to menu/);
+  }
 });
 
 test('valid draft edits survive storage for both players without exposing the handoff', () => {
@@ -210,9 +264,13 @@ test('valid draft edits survive storage for both players without exposing the ha
 
 test('Battleship menu links to its illustrated rules and renders the saved options', () => {
   const options = { size: 6, salvo: true, peek: false };
-  const menu = renderBattleshipMenu(false, false, {}, options);
+  const menu = renderBattleshipMenu(false, {}, options);
   assert.match(menu, /<h1>Sea Battle<\/h1>/);
-  assert.match(menu, /data-battleship="rules"/);
+  assert.match(menu, /data-action="battleship-rules"/);
+  assert.match(
+    menu,
+    /data-action="battleship-new"[^>]*>New game<\/button>\s*<button[^>]*data-action="open-game-options"[\s\S]*data-action="battleship-players"/,
+  );
   assert.match(menu, /data-battleship-option="size"[^>]*>Board: 6 × 6</);
   assert.match(menu, /3 ships: 3, 2 and 2 squares/);
   assert.match(
@@ -227,9 +285,10 @@ test('Battleship menu links to its illustrated rules and renders the saved optio
   assert.match(menu, /id="battleship-peek-help">Hold to see your fleet\.<\/p>/);
   assert.match(
     menu,
-    /Resume game<\/button>\s*<section[^>]*aria-labelledby="game-options-next">\s*<h3 id="game-options-next">Next game<\/h3>[\s\S]*<h3 id="game-options-sound">Sound<\/h3>[\s\S]*Exit to menu<\/button>/,
+    /<section[^>]*aria-labelledby="game-options-next">\s*<h3 id="game-options-next">Next game<\/h3>[\s\S]*<h3 id="game-options-sound">Sound<\/h3>[\s\S]*Exit to menu<\/button>/,
   );
-  assert.doesNotMatch(menu, /Applies to the next game\./);
+  assert.doesNotMatch(menu, /Resume game|View result/);
+  assert.match(renderBattleshipMenu(true, {}, options), /battleship-resume">Resume game/);
   assert.equal(routeFromHash('#/games/battleship/how-to-play').name, 'battleship-rules');
   const rules = renderBattleshipRules();
   assert.equal((rules.match(/class="rules-step"/g) ?? []).length, 4);
@@ -256,4 +315,47 @@ test('Battleship menu links to its illustrated rules and renders the saved optio
     hide,
   );
   assert.doesNotMatch(renderBattleshipRules(options), /Hold Peek/);
+});
+
+test('Sea Battle scores survive export and show the opponent, outcome, board and variant', () => {
+  const history = [
+    { date: '2026-08-03T12:00:00Z', winner: 0, size: 6, salvo: false },
+    { date: '2026-08-04T12:00:00Z', winner: 1, size: 10, salvo: true },
+  ];
+  const store = normalizeStore({ games: { battleship: { history } } });
+  const imported = parseImport(exportStore(store));
+  assert.deepEqual(imported.games.battleship.history, history);
+
+  const summary = renderBattleshipPlayers(history);
+  assert.match(
+    summary,
+    /data-battleship-player="player-1">Player 1<br><small>1 win · 2 games · 50% win rate/,
+  );
+  const details = renderBattleshipPlayerDetails(history, 'player-1');
+  assert.match(details, /Player 2 · Loss<br><small>[\d/]+ · 10 × 10 · Salvo<\/small>/);
+  assert.match(details, /Player 2 · Win<br><small>[\d/]+ · 6 × 6<\/small>/);
+  assert.equal(routeFromHash('#/games/battleship/players/player-1').playerId, 'player-1');
+
+  store.games.battleship.history[0] = { ...history[0], size: 9 };
+  assert.equal(parseImport(exportStore(store)), null);
+});
+
+test('a legacy finished Sea Battle imports as a single result with an unknown date', () => {
+  const fleet = [
+    { id: 'cruiser', cells: [0, 1, 2] },
+    { id: 'destroyer', cells: [12, 13] },
+    { id: 'patrolBoat', cells: [24, 25] },
+  ];
+  let active = createGame({ size: 6 });
+  for (const player of [0, 1]) active = applyAction(active, placeFleet(player, fleet)).state;
+  const targets = fleet.flatMap(({ cells }) => cells);
+  for (const [index, cell] of targets.entries()) {
+    active = applyAction(active, fire(0, cell)).state;
+    if (active.phase === 'battle') active = applyAction(active, fire(1, 28 + index)).state;
+  }
+  const store = normalizeStore({ games: { battleship: { active } } });
+  const history = [{ date: null, winner: 0, size: 6, salvo: false }];
+  assert.deepEqual(store.games.battleship.history, history);
+  assert.deepEqual(normalizeStore(store).games.battleship.history, history);
+  assert.match(renderBattleshipPlayerDetails(history, 'player-1'), /Date unavailable/);
 });

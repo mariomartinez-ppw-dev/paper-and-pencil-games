@@ -101,14 +101,20 @@ export function renderPaperDetails(random = Math.random) {
   return `<div class="paper-details" aria-hidden="true"><span class="paper-crease" style="${creaseStyle}"></span><span class="paper-texture ${page.texture}"></span>${marks}</div>`;
 }
 
-export function renderGameMenu(gameId, hasActiveGame, settings, random = Math.random) {
+export function renderGameMenu(
+  gameId,
+  hasActiveGame,
+  settings,
+  random = Math.random,
+  dialogOptions = {},
+) {
   const game = gameById(gameId);
   const prefix = gameId === gameIds.dotsAndBoxes ? '' : `${gameId}-`;
   const className = gameId === gameIds.hangman ? ' hangman-menu' : '';
   const button = (action, key) => `<button data-action="${prefix}${action}">${t(key)}</button>`;
   const resume = hasActiveGame ? button('resume', 'menu.resume') : '';
   const trigger = `<button data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button>`;
-  const options = renderGameOptionsDialog(settings, { gameId, fromMenu: true });
+  const options = renderGameOptionsDialog(settings, { ...dialogOptions, gameId, fromMenu: true });
   return `<div class="center menu-page${className}">${renderPaperDetails(random)}<h1>${escapeHtml(game.title)}</h1><p class="note">${t(game.descriptionKey)}</p><div class="menu">${resume}${button('new', 'menu.new')}${trigger}${button('players', 'players.title')}${button('rules', 'menu.rules')}<button data-action="catalog">${t('menu.catalog')}</button></div></div>${options}`;
 }
 

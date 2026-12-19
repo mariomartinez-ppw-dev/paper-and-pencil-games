@@ -26,7 +26,7 @@ export function bindBattleshipPlacement(app, session, render) {
     const editor = board.closest('.battleship-placement');
     editor.querySelector('[data-battleship="rotate"]').hidden = false;
     editor.querySelector('[data-battleship="ready"]').disabled = true;
-    const help = editor.querySelector('.battleship-help');
+    const help = editor.querySelector('.battleship-help [role="status"]');
     const invalid = !preview.valid;
     help.classList.toggle('invalid', invalid);
     const message = t(invalid ? 'battleship.invalid' : 'battleship.editHelp');

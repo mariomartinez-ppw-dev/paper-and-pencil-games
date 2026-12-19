@@ -84,7 +84,7 @@ export function renderBoard(size, label, renderCell, ships) {
   const rowLabels = coords
     .map(
       (_, i) =>
-        `<span aria-hidden="true" class="battleship-coordinate" style="grid-area:${i + 2}/1">${i + 1}</span>`,
+        `<span aria-hidden="true" class="battleship-coordinate row-number" style="grid-area:${i + 2}/1">${i + 1}</span>`,
     )
     .join('');
   const cells = Array.from({ length: size ** 2 }, (_, cell) => {

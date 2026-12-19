@@ -86,7 +86,7 @@ export function bindBattleshipBattle(app, session, show, audio, renderOptions) {
     if (event.detail === 0) {
       const selector =
         view.phase === 'finished'
-          ? `[data-battleship="rematch"][data-value="${shot.player}"]`
+          ? `[data-action="battleship-rematch"][data-value="${shot.player}"]`
           : `[data-fire-player="${view.turn}"]`;
       app.querySelector(selector)?.focus({ preventScroll: true });
     }

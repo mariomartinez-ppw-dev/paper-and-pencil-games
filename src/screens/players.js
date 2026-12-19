@@ -33,3 +33,31 @@ export function renderPlayerDetails(store, id) {
   const rate = stats.rows.length ? Math.round((stats.wins / stats.rows.length) * 100) : 0;
   return `<h2>${escapeHtml(displayPlayerName(player))}</h2><p>${plural('players.wins', stats.wins)} · ${plural('players.losses', stats.losses)} · ${plural('players.draws', stats.draws)}<br>${plural('players.boxesCaptured', stats.boxes)} · ${t('players.winRate', { value: formatNumber(rate) })}</p><div class="history">${history}</div><button data-action="players">${t('common.back')}</button>`;
 }
+
+export function renderRankedPlayers(gameId, ranked) {
+  const content = ranked.length
+    ? ranked
+        .map(({ player, stats }) => {
+          const rate = Math.round((stats.wins / stats.rows.length) * 100);
+          return `<button data-${gameId}-player="${escapeHtml(player.id)}">${escapeHtml(displayPlayerName(player))}<br><small>${plural('players.wins', stats.wins)} · ${plural('players.games', stats.rows.length)} · ${t('players.winRate', { value: formatNumber(rate) })}</small></button>`;
+        })
+        .join('')
+    : `<p>${t('players.empty')}</p>`;
+  return `<h2>${t('players.title')}</h2><div class="history">${content}</div><button data-action="${gameId}-menu">${t('common.back')}</button>`;
+}
+
+export function renderMatchHistory(gameId, player, stats, matchNote = () => '') {
+  const { id } = player;
+  const rows = stats.rows
+    .slice()
+    .reverse()
+    .map((entry) => {
+      const opponent = entry.players.find((candidate) => candidate.id !== id);
+      const result = entry.winnerId === id ? 'win' : 'loss';
+      const date = entry.date ? formatDate(entry.date) : t('players.dateUnavailable');
+      return `<article>${escapeHtml(displayPlayerName(opponent))} · ${t(`players.result.${result}`)}<br><small>${date} · ${formatNumber(entry.size)} × ${formatNumber(entry.size)}${matchNote(entry)}</small></article>`;
+    })
+    .join('');
+  const rate = stats.rows.length ? Math.round((stats.wins / stats.rows.length) * 100) : 0;
+  return `<h2>${escapeHtml(displayPlayerName(player))}</h2><p>${plural('players.wins', stats.wins)} · ${plural('players.losses', stats.losses)}<br>${t('players.winRate', { value: formatNumber(rate) })}</p><div class="history">${rows}</div><button data-action="${gameId}-players">${t('common.back')}</button>`;
+}

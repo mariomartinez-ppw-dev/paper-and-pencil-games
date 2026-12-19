@@ -5,7 +5,8 @@ import {
   renderReplayControls,
   renderResultDialog,
 } from '../../game/shared-view.js';
-import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
+import { displayPlayerName, formatNumber, getLocale, t } from '../../i18n.js';
+import { renderMatchHistory, renderRankedPlayers } from '../../screens/players.js';
 import { renderGameMenu } from '../../screens/menu.js';
 import { gameIds } from '../registry.js';
 import { hexPlayerStats, rankedHexPlayers } from '../../state/app-store.js';
@@ -175,33 +176,12 @@ export function renderHexMenu(hasActiveGame, random, settings) {
 }
 
 export function renderHexPlayers(store) {
-  const ranked = rankedHexPlayers(store, getLocale());
-  const content = ranked.length
-    ? ranked
-        .map(({ player, stats }) => {
-          const rate = Math.round((stats.wins / stats.rows.length) * 100);
-          return `<button data-hex-player="${escapeHtml(player.id)}">${escapeHtml(displayPlayerName(player))}<br><small>${plural('players.wins', stats.wins)} · ${plural('players.games', stats.rows.length)} · ${t('players.winRate', { value: formatNumber(rate) })}</small></button>`;
-        })
-        .join('')
-    : `<p>${t('players.empty')}</p>`;
-  return `<h2>${t('players.title')}</h2><div class="history">${content}</div><button data-action="hex-menu">${t('common.back')}</button>`;
+  return renderRankedPlayers('hex', rankedHexPlayers(store, getLocale()));
 }
 
 export function renderHexPlayerDetails(store, id) {
   const player = store.players.find((candidate) => candidate.id === id);
-  if (!player) return null;
-  const stats = hexPlayerStats(store, id);
-  const rows = stats.rows
-    .slice()
-    .reverse()
-    .map((entry) => {
-      const opponent = entry.players.find((candidate) => candidate.id !== id);
-      const result = entry.winnerId === id ? 'win' : 'loss';
-      return `<article>${escapeHtml(displayPlayerName(opponent))} · ${t(`players.result.${result}`)}<br><small>${formatDate(entry.date)} · ${formatNumber(entry.size)} × ${formatNumber(entry.size)}</small></article>`;
-    })
-    .join('');
-  const rate = stats.rows.length ? Math.round((stats.wins / stats.rows.length) * 100) : 0;
-  return `<h2>${escapeHtml(displayPlayerName(player))}</h2><p>${plural('players.wins', stats.wins)} · ${plural('players.losses', stats.losses)}<br>${t('players.winRate', { value: formatNumber(rate) })}</p><div class="history">${rows}</div><button data-action="hex-players">${t('common.back')}</button>`;
+  return player ? renderMatchHistory('hex', player, hexPlayerStats(store, id)) : null;
 }
 
 function ruleDiagrams() {

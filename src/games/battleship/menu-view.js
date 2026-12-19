@@ -1,20 +1,26 @@
-import {
-  renderGameOptionsDialog,
-  renderGameOptionsSection,
-  renderOptionStateLabel,
-} from '../../game/view.js';
+import { renderOptionStateLabel } from '../../game/view.js';
 import { getLocale, t } from '../../i18n.js';
-import { renderPaperDetails } from '../../screens/menu.js';
-import { gameById, gameIds } from '../registry.js';
+import { renderMatchHistory, renderRankedPlayers } from '../../screens/players.js';
+import { matchPlayerStats, rankMatchPlayers } from '../../state/app-store.js';
+import { renderGameMenu } from '../../screens/menu.js';
+import { gameIds } from '../registry.js';
 import { fleetSpec } from './fleet.js';
 import { shipLines } from './board-view.js';
 import { defaultOptions } from './Game.js';
 
-const placementButton = (action, key, attributes = '') =>
-  `<button type="button" data-action="battleship-placement" data-battleship="${action}"${attributes}>${t(key)}</button>`;
-
-export function battleshipDialogOptions(options, { fromMenu = false, hasGame, faceTop } = {}) {
+export function battleshipDialogOptions(options, { fromMenu = false, faceTop } = {}) {
   const { size, salvo, peek } = options;
+  if (!fromMenu) {
+    const rules = [`${size} × ${size}`];
+    if (salvo) rules.push(t('battleship.salvoOption'));
+    if (peek) rules.push(t('battleship.peek'));
+    return {
+      gameId: gameIds.battleship,
+      faceTop,
+      matchSummary: `<p class="note battleship-current-rules">${t('battleship.currentGame', { rules: rules.join(' · ') })}</p>`,
+    };
+  }
+
   const lengths = fleetSpec(size).map(({ length }) => String(length));
   const locale = getLocale() === 'en' ? 'en-GB' : getLocale();
   const fleet = new Intl.ListFormat(locale).format(lengths);
@@ -29,7 +35,7 @@ export function battleshipDialogOptions(options, { fromMenu = false, hasGame, fa
     'size',
     t('battleship.boardSize', { size }),
     t('battleship.fleetSize', { count: lengths.length, fleet }),
-    fromMenu && !hasGame ? 'autofocus' : '',
+    'autofocus',
   );
   const salvoControl = control(
     'salvo',
@@ -46,33 +52,45 @@ export function battleshipDialogOptions(options, { fromMenu = false, hasGame, fa
   return {
     gameId: gameIds.battleship,
     fromMenu,
-    faceTop,
-    menuResume: fromMenu
-      ? placementButton('resume', 'menu.resume', hasGame ? ' autofocus' : ' disabled')
-      : undefined,
-    matchControls: renderGameOptionsSection(
-      'game-options-next',
-      'battleship.nextGame',
-      board + salvoControl + peekControl,
-    ),
+    matchSection: {
+      id: 'game-options-next',
+      title: 'battleship.nextGame',
+      controls: board + salvoControl + peekControl,
+    },
   };
 }
 
-export function renderBattleshipMenu(hasGame, inProgress, settings, options) {
-  const dialog = renderGameOptionsDialog(
+export function renderBattleshipMenu(inProgress, settings, options) {
+  return renderGameMenu(
+    gameIds.battleship,
+    inProgress,
     settings,
-    battleshipDialogOptions(options, { fromMenu: true, hasGame }),
+    undefined,
+    battleshipDialogOptions(options, { fromMenu: true }),
   );
-  return `<div class="center menu-page">${renderPaperDetails()}<h1>${gameById(gameIds.battleship).title}</h1>
-    <p class="note">${t('catalog.battleship.description')}</p>
-    <div class="menu">
-      ${hasGame ? placementButton('resume', inProgress ? 'menu.resume' : 'battleship.viewResult') : ''}
-      ${placementButton('new', 'menu.new')}
-      <button type="button" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button>
-      ${placementButton('rules', 'menu.rules')}
-      <button type="button" data-action="catalog">${t('menu.catalog')}</button>
-    </div>
-  </div>${dialog}`;
+}
+
+const players = [
+  { id: 'player-1', autoPlayer: 1 },
+  { id: 'player-2', autoPlayer: 2 },
+];
+
+function historyWithPlayers(history) {
+  return history.map((entry) => ({ ...entry, players, winnerId: players[entry.winner].id }));
+}
+
+export function renderBattleshipPlayers(history) {
+  const ranked = rankMatchPlayers(players, historyWithPlayers(history), getLocale());
+  return renderRankedPlayers(gameIds.battleship, ranked);
+}
+
+export function renderBattleshipPlayerDetails(history, id) {
+  const player = players.find((candidate) => candidate.id === id);
+  if (!player) return null;
+  const stats = matchPlayerStats(historyWithPlayers(history), id);
+  return renderMatchHistory(gameIds.battleship, player, stats, ({ salvo }) =>
+    salvo ? ` · ${t('battleship.salvoOption')}` : '',
+  );
 }
 
 const sea =

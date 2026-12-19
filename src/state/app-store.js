@@ -4,6 +4,7 @@ import {
   restoreGame as restoreBattleshipGame,
   validOptions as validBattleshipOptions,
 } from '../games/battleship/Game.js';
+import { battleshipSizes } from '../games/battleship/fleet.js';
 import { restorePlacementDraft } from '../games/battleship/placement.js';
 import { displayPlayerName } from '../i18n.js';
 
@@ -137,6 +138,20 @@ export function legacyToCurrent(stored) {
   };
 }
 
+export function battleshipHistoryEntry(game, date = new Date().toISOString()) {
+  return { date, winner: game.winner, size: game.options.size, salvo: game.options.salvo };
+}
+
+export function validBattleshipHistoryEntry(entry) {
+  return (
+    (entry?.winner === 0 || entry?.winner === 1) &&
+    battleshipSizes.includes(entry.size) &&
+    typeof entry.salvo === 'boolean' &&
+    (entry.date === null ||
+      (typeof entry.date === 'string' && Number.isFinite(Date.parse(entry.date))))
+  );
+}
+
 export function normalizeStore(stored = {}) {
   const dots = { ...defaultDotsAndBoxes(), ...stored.games?.dotsAndBoxes };
   const history = Array.isArray(dots.history) ? dots.history : [];
@@ -178,6 +193,12 @@ export function normalizeStore(stored = {}) {
   }
 
   const activeBattleship = restoreBattleshipGame(stored.games?.battleship?.active);
+  const savedBattleshipHistory = stored.games?.battleship?.history;
+  const battleshipHistory = Array.isArray(savedBattleshipHistory)
+    ? savedBattleshipHistory.filter(validBattleshipHistoryEntry)
+    : activeBattleship?.phase === 'finished'
+      ? [battleshipHistoryEntry(activeBattleship, null)]
+      : [];
   const savedBattleshipOptions = stored.games?.battleship?.options;
   const { size, salvo, peek } = validBattleshipOptions(savedBattleshipOptions)
     ? savedBattleshipOptions
@@ -195,6 +216,7 @@ export function normalizeStore(stored = {}) {
       hangman: { ...hangman, history: hangmanHistory, last: hangmanLast },
       battleship: {
         active: activeBattleship,
+        history: battleshipHistory,
         options: { size, salvo, peek },
         draft: restorePlacementDraft(activeBattleship, stored.games?.battleship?.draft),
       },
@@ -321,17 +343,16 @@ export function ticTacToeSessionForPlayers(previous, players) {
   };
 }
 
-export function hexPlayerStats(store, id) {
-  const history = store.games?.hex?.history ?? [];
+export function matchPlayerStats(history, id) {
   const rows = history.filter((entry) => entry.players.some((player) => player.id === id));
   const wins = rows.filter((entry) => entry.winnerId === id).length;
   return { rows, wins, losses: rows.length - wins };
 }
 
-export function rankedHexPlayers(store, locale = 'en') {
+export function rankMatchPlayers(players, history, locale) {
   const collator = new Intl.Collator(locale);
-  return store.players
-    .map((player) => ({ player, stats: hexPlayerStats(store, player.id) }))
+  return players
+    .map((player) => ({ player, stats: matchPlayerStats(history, player.id) }))
     .filter(({ stats }) => stats.rows.length)
     .sort((first, second) => {
       const wins = second.stats.wins - first.stats.wins;
@@ -342,6 +363,14 @@ export function rankedHexPlayers(store, locale = 'en') {
         rate || collator.compare(displayPlayerName(first.player), displayPlayerName(second.player))
       );
     });
+}
+
+export function hexPlayerStats(store, id) {
+  return matchPlayerStats(store.games?.hex?.history ?? [], id);
+}
+
+export function rankedHexPlayers(store, locale = 'en') {
+  return rankMatchPlayers(store.players, store.games?.hex?.history ?? [], locale);
 }
 
 export function sproutsPlayerStats(store, id) {
