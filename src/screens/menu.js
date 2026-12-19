@@ -1,5 +1,5 @@
 import { t } from '../i18n.js';
-import { gameById, gameIds } from '../games/registry.js';
+import { gameActionPrefix, gameById, gameIds } from '../games/registry.js';
 import { renderGameOptionsDialog } from '../game/view.js';
 import { escapeHtml } from '../utils.js';
 
@@ -109,7 +109,7 @@ export function renderGameMenu(
   dialogOptions = {},
 ) {
   const game = gameById(gameId);
-  const prefix = gameId === gameIds.dotsAndBoxes ? '' : `${gameId}-`;
+  const prefix = gameActionPrefix(gameId);
   const className = gameId === gameIds.hangman ? ' hangman-menu' : '';
   const button = (action, key) => `<button data-action="${prefix}${action}">${t(key)}</button>`;
   const resume = hasActiveGame ? button('resume', 'menu.resume') : '';

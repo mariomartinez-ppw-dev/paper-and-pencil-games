@@ -966,7 +966,8 @@ button.battleship-cell:active {
 }
 .catalog-page {
   justify-content: flex-start;
-  padding-block: clamp(54px, 12dvh, 110px) 38px;
+  padding-block: clamp(12px, 5dvh, 50px) 14px;
+  gap: 16px;
 }
 .catalog-page > header,
 .catalog-page > .game-catalog,
@@ -976,51 +977,83 @@ button.battleship-cell:active {
 }
 .catalog-page h1 {
   max-width: 430px;
-  font-size: clamp(42px, 12vw, 62px);
-  line-height: 0.92;
+  margin-bottom: 8px;
+  font-size: clamp(38px, 11vw, 58px);
+  line-height: 0.95;
+  text-wrap: balance;
 }
 .game-catalog {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 10px;
   width: min(100%, 460px);
-  margin-top: 12px;
 }
 .game-card {
   position: relative;
-  min-height: 180px;
-  padding: 20px 14px;
+  min-height: 108px;
+  padding: 7px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  overflow: hidden;
+  gap: 4px;
 }
-.game-card:nth-child(2) {
+.game-card[data-game='tic-tac-toe'],
+.game-card[data-game='hangman'] {
   border-image-source: var(--button-border-loose);
 }
-.game-card:nth-child(3) {
-  border-image-source: var(--button-border-open);
-}
-.game-card:nth-child(4) {
+.game-card[data-game='sprouts'] {
   border-image-source: var(--button-border-skewed);
-}
-.game-card:nth-child(5) {
-  border-image-source: var(--button-border-loose);
-  border-image-slice: 11 9 9 12;
 }
 .game-card-title,
 .game-card h2 {
   margin: 0;
-  font-size: clamp(28px, 7vw, 38px);
+  font-size: clamp(23px, 6.5vw, 32px);
   line-height: 1;
 }
 .game-card-subtitle,
 .game-card p {
   margin: 0;
   color: var(--note);
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.12;
+}
+.game-icon {
+  display: block;
+  flex: none;
+}
+.game-card .game-icon {
+  width: 28px;
+  height: 28px;
+}
+.game-progress-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--settings-accent);
+}
+.game-card-continue[data-game] {
+  grid-column: 1 / -1;
+  min-height: 62px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding-inline: 14px;
+  border-image-source: var(--button-border);
+  background-color: color-mix(in srgb, var(--settings-accent) 9%, var(--paper));
+  text-align: start;
+}
+.game-card-continue .game-icon {
+  color: var(--settings-accent);
+}
+.game-card-continue-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
 }
 .game-card.coming-soon {
   position: relative;
@@ -1043,8 +1076,6 @@ button.battleship-cell:active {
   display: flex;
   gap: 10px;
   width: min(100%, 460px);
-  margin-top: auto;
-  padding-top: 18px;
 }
 .catalog-links button {
   flex: 1;
@@ -2620,6 +2651,30 @@ button.battleship-cell:active {
 .game-options-section h3 {
   text-align: start;
 }
+#switch-game-title {
+  margin: 0;
+}
+.game-switch-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.game-switch-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 5px 7px 5px 6px;
+}
+.game-switch-button[aria-current='true'] {
+  border: 2px dotted var(--settings-accent);
+}
+.game-switch-button .game-progress-dot {
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+}
 .sound-disabled-note {
   margin: 0;
   color: var(--note);
@@ -3036,18 +3091,6 @@ button.battleship-cell:active {
   line-height: 1.45;
   opacity: 0.82;
   transform: rotate(-0.6deg);
-}
-@media (max-width: 420px) {
-  .game-catalog {
-    grid-template-columns: 1fr;
-    width: min(100%, 320px);
-  }
-  .game-card {
-    min-height: 130px;
-  }
-  .catalog-page {
-    padding-block: 38px 24px;
-  }
 }
 @keyframes reveal-title {
   to {

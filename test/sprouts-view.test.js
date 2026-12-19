@@ -23,7 +23,9 @@ test('renders the saved starting spots without drawing controls', () => {
   assert.match(html, /Sprouts board with 3 starting spots/);
   assert.equal((html.match(/class="sprouts-spot"/g) ?? []).length, 3);
   assert.equal((html.match(/class="sprouts-spot-count"[^>]*>3</g) ?? []).length, 3);
-  assert.doesNotMatch(html, /sprouts-spot-sketch|stroke=/);
+  const board = html.match(/<svg class="sprouts-board"[\s\S]+?<\/svg>/)?.[0];
+  assert.ok(board);
+  assert.doesNotMatch(board, /sprouts-spot-sketch|stroke=/);
   assert.equal(
     new Set([...html.matchAll(/class="sprouts-spot" d="([^"]+)/g)].map((match) => match[1])).size,
     3,

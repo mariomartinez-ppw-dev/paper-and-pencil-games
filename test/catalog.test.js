@@ -20,6 +20,9 @@ test('renders all available games without progress labels', () => {
   assert.match(html, /data-game="sprouts"/);
   assert.match(html, /Connect dots without crossing/);
   assert.match(html, /data-game="hangman"/);
+  assert.match(html, /data-game="battleship"/);
+  assert.equal((html.match(/class="game-icon"/g) ?? []).length, 6);
+  assert.doesNotMatch(html, /game-card-continue/);
   assert.doesNotMatch(html, /Coming soon/);
   assert.match(html, /data-action="settings"/);
   assert.match(html, /data-action="credits"/);
@@ -39,4 +42,20 @@ test('localizes catalog descriptions without a tagline', () => {
   assert.doesNotMatch(html, /Próximamente/);
 
   setLocale('en');
+});
+
+test('shows a direct resume action and dots for the active games', () => {
+  setLocale('en');
+  const html = renderCatalog(() => 0.5, {
+    activeGames: new Map([
+      ['hex', { turn: 1, players: [{ name: 'A' }, { name: '<B>' }] }],
+      ['tic-tac-toe', { turn: 0 }],
+    ]),
+    recentId: 'hex',
+  });
+
+  assert.match(html, /game-card-continue" data-action="hex-resume" data-game="hex"/);
+  assert.ok(html.indexOf('Continue · Hex') < html.indexOf('data-action="open-game"'));
+  assert.match(html, /&lt;B&gt; to play/);
+  assert.equal((html.match(/class="game-progress-dot"/g) ?? []).length, 2);
 });

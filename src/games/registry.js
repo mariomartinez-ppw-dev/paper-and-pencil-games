@@ -59,3 +59,7 @@ export const games = [
 export function gameById(id) {
   return games.find((game) => game.id === id);
 }
+
+export function gameActionPrefix(id) {
+  return id === gameIds.dotsAndBoxes ? '' : `${id}-`;
+}

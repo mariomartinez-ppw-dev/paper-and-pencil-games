@@ -66,7 +66,8 @@ import {
   renderHangmanRules,
   renderHangmanWordEntry,
 } from './games/hangman/view.js';
-import { gameIds } from './games/registry.js';
+import { gameById, gameIds, games } from './games/registry.js';
+import { activeGamesFor, mostRecentActiveGame, recordPlayedGame } from './state/game-navigation.js';
 import {
   completeGameStore,
   ensureRegisteredGamePlayers,
@@ -649,13 +650,18 @@ function renderRoute() {
     redirect(route.to);
     return;
   }
+  const played = games.find(({ entryPath }) => route.path === `${entryPath}/play`);
+  if (played && activeGamesFor(store).has(played.id)) recordPlayedGame(played.id);
+
   switch (route.name) {
     case 'welcome':
       show(renderWelcome(store.settings));
       break;
-    case 'catalog':
-      show(renderCatalog());
+    case 'catalog': {
+      const activeGames = activeGamesFor(store);
+      show(renderCatalog(undefined, { activeGames, recentId: mostRecentActiveGame(activeGames) }));
       break;
+    }
     case 'battleship-menu':
       show(renderBattleshipMenu(battleship.inProgress, store.settings, battleshipStore.options));
       break;
@@ -1129,7 +1135,10 @@ function resetGameOptions(dialog) {
           { fromMenu },
         )
       : { gameId, fromMenu };
-  dialog.innerHTML = renderGameOptions(store.settings, options);
+  dialog.innerHTML = renderGameOptions(store.settings, {
+    ...options,
+    activeGames: fromMenu ? undefined : activeGamesFor(store),
+  });
 }
 
 function showRestartConfirmation(dialog) {
@@ -2125,14 +2134,21 @@ app.addEventListener('click', (event) => {
     case 'catalog':
       navigate('/games');
       break;
-    case 'open-game':
-      if (data.game === gameIds.dotsAndBoxes) navigate('/games/dots-and-boxes');
-      else if (data.game === gameIds.ticTacToe) navigate('/games/tic-tac-toe');
-      else if (data.game === gameIds.hex) navigate('/games/hex');
-      else if (data.game === gameIds.sprouts) navigate('/games/sprouts');
-      else if (data.game === gameIds.hangman) navigate('/games/hangman');
-      else if (data.game === gameIds.battleship) navigate('/games/battleship');
+    case 'switch-game':
+    case 'open-game': {
+      const target = gameById(data.game);
+      if (target?.status !== 'available') break;
+      if (data.action === 'switch-game') {
+        const dialog = element.closest('#game-options');
+        if (!dialog?.open || dialog.dataset.optionsGame === target.id) break;
+        openTicTacToeColorSelectors.clear();
+        openHexColorSelectors.clear();
+        openSproutsColorSelectors.clear();
+        save();
+      }
+      navigate(target.entryPath);
       break;
+    }
     case 'battleship-menu':
       battleshipBattle.leave();
       navigate('/games/battleship');

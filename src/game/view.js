@@ -1,5 +1,6 @@
 import { displayPlayerInitials, displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
+import { renderGameSwitcher } from './game-picker.js';
 import { gameIds } from '../games/registry.js';
 import { renderPlayerPanel, renderReplayControls, renderResultDialog } from './shared-view.js';
 import { pencilStrokeAttributes } from './stroke.js';
@@ -131,7 +132,13 @@ function renderGameOptionsSection({ id, title, controls }, showTitle) {
 
 export function renderGameOptions(
   settings = {},
-  { gameId = gameIds.dotsAndBoxes, fromMenu = false, matchSummary = '', matchSection } = {},
+  {
+    gameId = gameIds.dotsAndBoxes,
+    fromMenu = false,
+    matchSummary = '',
+    matchSection,
+    activeGames,
+  } = {},
 ) {
   const muted = settings.sound === false;
   const disabled = muted ? ' disabled aria-describedby="game-sound-disabled"' : '';
@@ -155,11 +162,12 @@ export function renderGameOptions(
   const resume = fromMenu
     ? ''
     : `<button data-action="close-game-options" autofocus>${t('menu.resume')}</button>`;
+  const switcher = fromMenu ? '' : renderGameSwitcher(gameId, activeGames);
   return `<div class="game-options-layout">
     <div class="game-options-scroll">
       <div class="game-options-card">
         <h2 id="game-options-title">${t('game.options')}</h2>
-        <div class="game-options-actions">${resume}${matchSummary}${controls}</div>
+        <div class="game-options-actions">${resume}${switcher}${matchSummary}${controls}</div>
       </div>
     </div>
     <button type="button" class="game-options-exit" data-action="${fromMenu ? 'close-game-options' : menuAction}"${fromMenu && !matchSection ? ' autofocus' : ''}>${t('game.exitToMenu')}</button>

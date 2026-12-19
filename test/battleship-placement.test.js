@@ -218,7 +218,7 @@ test('new battles use configured shot counts and Peek and show their own read-on
     const dialog = renderGameOptions({}, battleshipDialogOptions(session.view().options));
     const suffix = enabled ? ' · Salvo · Peek' : '';
     assert.ok(dialog.includes(`This game: 6 × 6${suffix}</p>`));
-    assert.doesNotMatch(dialog, /data-battleship-option|Next game|<h3/);
+    assert.doesNotMatch(dialog, /data-battleship-option|Next game|id="game-options-sound"/);
     assert.match(dialog, /Resume game[\s\S]*This game:[\s\S]*Shot sounds[\s\S]*Exit to menu/);
   }
 });
