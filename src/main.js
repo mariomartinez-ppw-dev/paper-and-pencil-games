@@ -127,16 +127,17 @@ const battleship = createBattleshipSession(
   { savedDraft: battleshipStore.draft },
 );
 const audio = createAudioService(store.settings);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const battleshipBattle = bindBattleshipBattle(
   app,
   battleship,
   show,
   audio,
   renderBattleshipOptions,
+  reducedMotion,
   () => redirect('/games/battleship/game-over'),
 );
 const battleshipPlacementInput = bindBattleshipPlacement(app, battleship, showBattleshipPlacement);
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const dotsStrokeDuration = 160;
 const dotsMoveSound = 'dotsMoveSound';
 const resultRevealDelay = 1000;

@@ -1,3 +1,5 @@
+import { pencilStrokeAttributes } from '../../game/stroke.js';
+
 const shipProfiles = {
   carrier: {
     hull: 'M4 6Q37 4 78 6L97 10 90 24Q62 29 8 28L4 23Z',
@@ -39,10 +41,20 @@ export function shipLines(id, sunk = false) {
     ${sunk ? '<path class="battleship-strike" d="M4 4 Q53 20 95 30 M4 30 Q54 18 96 3"/>' : ''}`;
 }
 
-export function shipDrawing(id, horizontal, sunk = false) {
+function sunkStrokes() {
+  const curl = 'M0 15C-6 11-7 5-3 2C1-1 8 1 8 6Q8 10 4 10';
+  return `<g fill="none" ${pencilStrokeAttributes}>
+    <path class="battleship-sunk-line" data-sunk-stroke="strike" d="M4 17Q49 14 96 18"/>
+    <path class="battleship-smoke" data-sunk-stroke="smoke" transform="translate(50 3) scale(.65)" d="${curl}"/>
+    <path class="battleship-smoke" data-sunk-stroke="smoke" transform="translate(69 2.5) scale(.65)" d="${curl}"/>
+  </g>`;
+}
+
+export function shipDrawing(id, horizontal, sunk = false, { onBoard = false } = {}) {
   return `<svg aria-hidden="true" viewBox="0 0 ${horizontal ? '100 34' : '34 100'}" preserveAspectRatio="none">
     <g${horizontal ? '' : ' transform="translate(34 0) rotate(90)"'}>
-      ${shipLines(id, sunk)}
+      ${shipLines(id, sunk && !onBoard)}
+      ${sunk && onBoard ? sunkStrokes() : ''}
     </g>
   </svg>`;
 }
@@ -66,7 +78,7 @@ export function renderShip(
     .filter(Boolean)
     .join(' ');
   return `<span aria-hidden="true" ${preview ? 'data-preview-ship' : 'data-ship'}="${id}" class="${classes}"
-    style="grid-area:${row}/${col}/span ${horizontal ? 1 : cells.length}/span ${horizontal ? cells.length : 1}">${shipDrawing(id, horizontal, sunk)}</span>`;
+    style="grid-area:${row}/${col}/span ${horizontal ? 1 : cells.length}/span ${horizontal ? cells.length : 1}">${shipDrawing(id, horizontal, sunk, { onBoard: true })}</span>`;
 }
 
 export function boardCoordinate(size, cell) {

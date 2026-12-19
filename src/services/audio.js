@@ -193,9 +193,13 @@ export function createAudioService(settings) {
     const gain = current.createGain();
     source.buffer = sample.buffer;
     const minRate = 1 - pitchVariation;
-    const maxRate = continuous
-      ? Math.min(1 + pitchVariation, sample.buffer.duration / duration)
-      : 1 + pitchVariation;
+    const sustainedRate = continuous ? sample.buffer.duration / duration : Infinity;
+    if (sustainedRate < minRate) {
+      source.loop = true;
+      source.loopStart = sample.buffer.duration * 0.22;
+      source.loopEnd = sample.buffer.duration * 0.8;
+    }
+    const maxRate = source.loop ? 1 + pitchVariation : Math.min(1 + pitchVariation, sustainedRate);
     const rate = minRate + Math.random() * (maxRate - minRate);
     const volume = sample.volume * (1 + (Math.random() * 2 - 1) * volumeVariation);
     source.playbackRate.value = rate;
@@ -237,8 +241,7 @@ export function createAudioService(settings) {
     const candidates = continuous
       ? samples.filter(({ buffer }) => buffer.duration >= seconds * (1 - pitchVariation))
       : samples;
-    if (!candidates.length) return;
-    playPencilSample(context, candidates, {
+    playPencilSample(context, candidates.length ? candidates : samples, {
       pitchVariation,
       volumeVariation: 0.05,
       duration: seconds,

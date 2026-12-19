@@ -107,7 +107,12 @@ test('short pencil strokes end on time and continuous strokes use a full-length 
       connect: (gain) => gain,
       playbackRate: {},
       start(time) {
-        played.push({ length: this.buffer.duration, rate: this.playbackRate.value, start: time });
+        played.push({
+          length: this.buffer.duration,
+          rate: this.playbackRate.value,
+          start: time,
+          ...(this.loop ? { loopStart: this.loopStart, loopEnd: this.loopEnd } : {}),
+        });
       },
       stop(time) {
         played.at(-1).end = time;
@@ -135,10 +140,12 @@ test('short pencil strokes end on time and continuous strokes use a full-length 
   audio.playPencilStroke('ticTacToeMoveSound', { duration: 90 });
   audio.playPencilStroke('ticTacToeMoveSound', { duration: 180, continuous: true });
   audio.playPencilStroke('ticTacToeMoveSound', { duration: 200, continuous: true });
+  audio.playPencilStroke('ticTacToeMoveSound', { duration: 250, continuous: true });
 
   assert.deepEqual(played, [
     { length: 0.14, rate: 1, start: 1, end: 1.09 },
     { length: 0.19, rate: 1, start: 1, end: 1.18 },
     { length: 0.19, rate: 0.95, start: 1, end: 1.2 },
+    { length: 0.14, rate: 1, start: 1, end: 1.25, loopStart: 0.14 * 0.22, loopEnd: 0.14 * 0.8 },
   ]);
 });

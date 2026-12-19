@@ -1,12 +1,29 @@
+import { animateStrokeSequence } from '../../game/stroke.js';
+import { routeFromHash } from '../../router.js';
 import { describePeekFleet, renderBattleBoard, renderBattleshipBattle } from './battle-view.js';
 
 const noticeDuration = 1100;
 const sunkNoticeDuration = 1800;
+const salvoPause = 80;
 const activationKeys = ['Enter', ' '];
 
-export function bindBattleshipBattle(app, session, show, audio, renderOptions, onFinish) {
+export function bindBattleshipBattle(
+  app,
+  session,
+  show,
+  audio,
+  renderOptions,
+  reducedMotion,
+  onFinish,
+) {
   let hold = null;
   let noticeTimer;
+  let currentShot;
+  let sequence;
+  let salvoTimer;
+  let focusShots = false;
+  let refreshOnReturn = false;
+  const queuedShots = [];
 
   function setPeekLabels({ half, rival }, peeking) {
     half.classList.toggle('peeking', peeking);
@@ -34,7 +51,7 @@ export function bindBattleshipBattle(app, session, show, audio, renderOptions, o
   }
 
   function startPeek(button, input) {
-    if (hold) return false;
+    if (hold || button.disabled) return false;
     const player = Number(button.dataset.battleshipPeek);
     const peek = session.peek(player);
     if (!peek) return false;
@@ -54,41 +71,177 @@ export function bindBattleshipBattle(app, session, show, audio, renderOptions, o
     return true;
   }
 
-  function leave() {
-    endPeek();
-    clearTimeout(noticeTimer);
+  function isDrawing() {
+    return Boolean(currentShot || salvoTimer);
   }
 
-  function render(view, shot = null) {
+  function cancelDrawings() {
+    sequence?.cancel();
+    sequence = undefined;
+    currentShot = undefined;
+    clearTimeout(salvoTimer);
+    salvoTimer = undefined;
+    queuedShots.length = 0;
+  }
+
+  function leave() {
+    endPeek();
+    cancelDrawings();
+    clearTimeout(noticeTimer);
+    focusShots = false;
+  }
+
+  function orientOptions() {
+    const dialog = app.querySelector('#game-options');
+    if (!dialog?.open) {
+      const topTurn = app.querySelector('[data-battle-side="1"] .battleship-panel.active');
+      dialog?.classList.toggle('face-top', Boolean(topTurn));
+    }
+  }
+
+  function render(view) {
     leave();
-    show(renderBattleshipBattle(view, shot) + renderOptions(view.turn === 1));
-    if (shot) {
+    show(renderBattleshipBattle(view) + renderOptions(view.turn === 1));
+    app.querySelector('#game-options')?.addEventListener('close', orientOptions);
+  }
+
+  function present(view, shot, drawing) {
+    const battlefield = app.querySelector('.battleship-battle');
+    if (!battlefield) return;
+    clearTimeout(noticeTimer);
+    const activeElement = document.activeElement;
+    const optionsFocused = activeElement?.matches('[data-action="open-game-options"]');
+    const focusedShot = activeElement?.matches('[data-fire-cell]')
+      ? {
+          player: activeElement.dataset.firePlayer,
+          cell: activeElement.dataset.fireCell,
+        }
+      : null;
+    battlefield.outerHTML = renderBattleshipBattle(view, shot, null, drawing);
+    orientOptions();
+    if (optionsFocused) app.querySelector('[data-action="open-game-options"]')?.focus();
+    else if (focusShots && !app.querySelector('#game-options')?.open) {
+      const sameShot = focusedShot
+        ? app.querySelector(
+            `[data-fire-player="${focusedShot.player}"][data-fire-cell="${focusedShot.cell}"]:not(:disabled)`,
+          )
+        : null;
+      (sameShot ?? app.querySelector('[data-fire-cell]:not(:disabled)'))?.focus({
+        preventScroll: true,
+      });
+    }
+
+    if (shot && !drawing) {
       noticeTimer = setTimeout(
         () => {
           app.querySelectorAll('[data-battleship-message]').forEach((message) => {
             message.textContent = '';
           });
-          app.querySelector('.shot-flash')?.classList.remove('shot-flash');
         },
         shot.result === 'sunk' ? sunkNoticeDuration : noticeDuration,
       );
     }
   }
 
+  function shotStrokes(shot) {
+    const half = app.querySelector(`[data-battle-side="${shot.player}"]`);
+    const mark = half.querySelectorAll(`[data-shot-cell="${shot.cell}"] [data-shot-stroke]`);
+    const stroke = (path, duration) => ({
+      path,
+      duration,
+      sound: () => audio.playPencilStroke('battleshipMoveSound', { duration, continuous: true }),
+    });
+    const strokes = Array.from(mark, (path) => stroke(path, shot.result === 'miss' ? 80 : 90));
+    if (shot.result === 'sunk') {
+      const ship = half.querySelector(`[data-battle-board] [data-ship="${shot.shipId}"]`);
+      for (const path of ship?.querySelectorAll('[data-sunk-stroke]') ?? []) {
+        strokes.push(stroke(path, path.dataset.sunkStroke === 'strike' ? 250 : 110));
+      }
+    }
+    return strokes;
+  }
+
+  function drawNextShot() {
+    currentShot = queuedShots.shift();
+    const { view, shot } = currentShot;
+    const finished = view.phase === 'finished';
+    const instant = reducedMotion.matches;
+    if (instant && !finished) present(view, shot);
+    else {
+      const shown = finished
+        ? view
+        : {
+            ...view,
+            turn: shot.player,
+            shotsRemaining: view.turn === shot.player ? view.shotsRemaining : 0,
+          };
+      present(shown, shot, {
+        locked: session.view().turn !== shot.player,
+        queuedCells: new Set(queuedShots.map(({ shot }) => shot.cell)),
+      });
+    }
+
+    sequence = animateStrokeSequence(shotStrokes(shot), {
+      reducedMotion: instant,
+      onFinish() {
+        sequence = undefined;
+        currentShot = undefined;
+        if (finished) onFinish();
+        else if (
+          queuedShots.length &&
+          !reducedMotion.matches &&
+          view.options.salvo &&
+          view.turn === shot.player
+        ) {
+          salvoTimer = setTimeout(() => {
+            salvoTimer = undefined;
+            if (queuedShots.length) drawNextShot();
+            else present(view, shot);
+          }, salvoPause);
+        } else if (queuedShots.length) drawNextShot();
+        else if (reducedMotion.matches || instant) return;
+        else present(view, shot);
+      },
+    });
+  }
+
   app.addEventListener('click', (event) => {
     const control = event.target.closest('[data-fire-cell]');
-    if (!control || hold) return;
+    if (!control || control.disabled || hold) return;
     const shot = session.fire(Number(control.dataset.firePlayer), Number(control.dataset.fireCell));
     if (!shot) return;
-    audio.playMove(shot.result === 'miss' ? 0 : 1, 'battleshipMoveSound');
     const view = session.view();
-    if (view.phase === 'finished') {
-      onFinish();
-      return;
+    focusShots = event.detail === 0;
+    audio.vibrate(shot.result === 'miss' ? 12 : 35);
+    if (reducedMotion.matches) cancelDrawings();
+    queuedShots.push({ view, shot });
+    if (!isDrawing()) drawNextShot();
+    else {
+      control.disabled = true;
+      if (view.turn !== shot.player) {
+        app.querySelectorAll('[data-fire-cell]').forEach((button) => (button.disabled = true));
+      } else if (focusShots) {
+        app.querySelector('[data-fire-cell]:not(:disabled)')?.focus({ preventScroll: true });
+      }
     }
-    render(view, shot);
-    if (event.detail === 0) {
-      app.querySelector(`[data-fire-player="${view.turn}"]`)?.focus({ preventScroll: true });
+  });
+
+  function revealSavedBattle() {
+    if (routeFromHash(location.hash).name !== 'battleship-placement') return;
+    const view = session.view();
+    if (view?.phase === 'finished') onFinish();
+    else if (view?.stage === 'battle') present(view);
+  }
+
+  reducedMotion.addEventListener('change', () => {
+    if (!reducedMotion.matches || !isDrawing()) return;
+    if (queuedShots.length || salvoTimer) {
+      cancelDrawings();
+      revealSavedBattle();
+    } else if (currentShot) {
+      const { view, shot } = currentShot;
+      sequence?.reduceMotion();
+      if (view.phase !== 'finished') present(view, shot);
     }
   });
 
@@ -126,9 +279,21 @@ export function bindBattleshipBattle(app, session, show, audio, renderOptions, o
     if (hold?.button === event.target) endPeek();
   });
   window.addEventListener('blur', endPeek);
-  window.addEventListener('pagehide', endPeek);
+  window.addEventListener('pagehide', () => {
+    refreshOnReturn = isDrawing();
+    leave();
+  });
+  window.addEventListener('pageshow', () => {
+    if (!refreshOnReturn) return;
+    refreshOnReturn = false;
+    revealSavedBattle();
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) endPeek();
+    if (!document.hidden) return;
+    endPeek();
+    if (!isDrawing()) return;
+    cancelDrawings();
+    revealSavedBattle();
   });
 
   return { render, leave, endPeek };

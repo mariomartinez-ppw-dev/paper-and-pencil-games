@@ -684,10 +684,7 @@ button.battleship-cell:active {
 .battleship-hit {
   width: 56%;
   max-width: 24px;
-  fill: none;
   stroke: var(--shot-ink);
-  stroke-width: 2.6px;
-  stroke-linecap: round;
 }
 
 .battleship-cell > :is(.battleship-hit, .battleship-miss) {
@@ -695,15 +692,9 @@ button.battleship-cell:active {
   z-index: 3;
 }
 
-.battleship-hit path {
-  vector-effect: non-scaling-stroke;
-}
-
 .battleship-miss {
-  width: 5px;
-  aspect-ratio: 1;
-  border-radius: 50% 44% 50% 56%;
-  background: var(--note);
+  width: 9px;
+  stroke: var(--note);
 }
 
 .battleship-strike {
@@ -712,18 +703,21 @@ button.battleship-cell:active {
   stroke-width: 2.2;
 }
 
-.battleship-board .battleship-strike {
-  transform-box: fill-box;
-  transform-origin: center;
-  scale: 0.86 0.64;
+.battleship-ship [data-sunk-stroke] {
+  vector-effect: none;
+}
+
+.battleship-sunk-line {
+  stroke: var(--strike-ink);
+}
+
+.battleship-smoke {
+  stroke: var(--note);
+  opacity: 0.8;
 }
 
 .battleship-ship.sunk .battleship-hull {
   fill: color-mix(in srgb, var(--fleet-ink) 8%, var(--paper));
-}
-
-.battleship-cell.shot-flash {
-  animation: battleship-shot 620ms ease-out;
 }
 
 .battleship-cell.replay-shot-target {
@@ -741,19 +735,6 @@ button.battleship-cell:active {
   40%,
   60% {
     background-color: var(--target-water);
-  }
-}
-
-@keyframes battleship-shot {
-  0%,
-  18% {
-    background-color: color-mix(in srgb, var(--shot-ink) 42%, var(--paper));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .battleship-cell.shot-flash {
-    animation: none;
   }
 }
 

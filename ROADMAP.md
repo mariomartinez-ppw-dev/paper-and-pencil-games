@@ -74,6 +74,12 @@ registry, router, persistence, controller, views, localization, statistics, and 
 Define the game adapter, extract repeated orchestration, add a registration conformance suite, and
 finish the Dots & Boxes namespace migration before committing to a sixth game.
 
+## Optional follow-up
+
+The shared pencil effects can be extended to Hex and Sprouts after approval. The handoff describes
+the proposed Hex stone shading and Sprouts dot reveal, their integration points, and validation.
+[Hex and Sprouts pencil effects](HEX_SPROUTS_PENCIL_PLAN.md)
+
 ## Completed foundation work
 
 ### 1. Establish the Paper & Pencil Games catalog

@@ -43,7 +43,7 @@ test('the shared battle renders only current targets and public results', () => 
   assert.equal((html.match(/data-fire-player="1"/g) ?? []).length, 36);
   assert.doesNotMatch(html, /data-fire-player="0"|data-ship=/);
   assert.equal((html.match(/>Hit!<\/span>/g) ?? []).length, 2);
-  assert.match(html, /shot-flash/);
+  assert.equal((html.match(/<path data-shot-stroke/g) ?? []).length, 2);
   assert.match(html, /data-shot-result="hit"/);
 });
 
@@ -79,6 +79,11 @@ test('victory reveals both fleets and rematch keeps the same options', () => {
   }
   assert.equal(saved.winner, 0);
   assert.equal(session.peek(0), null);
+  const drawing = renderBattleshipBattle(session.view(), shot, null, { locked: true });
+  assert.equal((drawing.match(/data-ship=/g) ?? []).length, 3);
+  assert.equal((drawing.match(/data-sunk-stroke="strike"/g) ?? []).length, 3);
+  assert.equal((drawing.match(/data-sunk-stroke="smoke"/g) ?? []).length, 6);
+  assert.doesNotMatch(drawing, /data-action="show-result"|data-fire-cell|data-battleship-peek/);
   const html = renderBattleshipGameOver(session.view());
   assert.equal((html.match(/data-ship=/g) ?? []).length, 6);
   for (const action of [
