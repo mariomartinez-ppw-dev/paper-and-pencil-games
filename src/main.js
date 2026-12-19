@@ -74,6 +74,7 @@ import {
 } from './game/controller.js';
 import { battleshipReplaySource, hasReplay, replayFrame, replaySpeeds } from './game/replay.js';
 import { renderGameOptionsDialog, renderOptionStateLabel } from './game/view.js';
+import { animateStroke } from './game/stroke.js';
 import { resolveLocale, setLocale, t } from './i18n.js';
 import {
   battleshipPlayerPath,
@@ -136,8 +137,8 @@ const battleshipBattle = bindBattleshipBattle(
 );
 const battleshipPlacementInput = bindBattleshipPlacement(app, battleship, showBattleshipPlacement);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const lastMoveDelay = 5000;
-const lastMoveInterval = 5000;
+const dotsStrokeDuration = 160;
+const dotsMoveSound = 'dotsMoveSound';
 const resultRevealDelay = 1000;
 const hexWinningStepDuration = 160;
 const replayStartDelay = 600;
@@ -160,8 +161,8 @@ let sproutsFeedbackKey = null;
 let sproutsDrawing = null;
 let suppressSproutsClick = false;
 let finishTimer;
-let lastMoveTimer;
-let lastMoveFrameTimers = [];
+let dotsStroke;
+let stopDotsCapture;
 let resultActionPending = false;
 let resultFocusSide = 0;
 let resultReturnFocus = null;
@@ -326,11 +327,10 @@ function applyTheme() {
 
 function show(html) {
   battleshipPlacementInput.clear();
-  clearLastMoveCue();
+  clearDotsMoveEffects();
   app.innerHTML = html;
   audio.ambience();
   syncHangmanAudio();
-  scheduleLastMoveCue();
 }
 
 function renderBattleshipOptions(faceTop) {
@@ -474,57 +474,31 @@ function playHexWinningTrace() {
   });
 }
 
-function clearLastMoveCue() {
-  clearTimeout(lastMoveTimer);
-  lastMoveTimer = undefined;
-  lastMoveFrameTimers.forEach(clearTimeout);
-  lastMoveFrameTimers = [];
-  const line = document.querySelector('[data-last-move]');
-  const originalPath = line?.dataset.wobblePaths?.split(';')[0];
-  if (originalPath) line.setAttribute('d', originalPath);
-  document.querySelector('[data-last-move-outline]')?.classList.remove('visible');
+function clearDotsMoveEffects() {
+  dotsStroke?.cancel();
+  dotsStroke = undefined;
+  stopDotsCapture?.();
+  stopDotsCapture = undefined;
 }
 
-function canShowLastMoveCue() {
-  const options = document.querySelector('#game-options');
-  return (
-    routeFromHash(location.hash).name === 'game' &&
-    game &&
-    !game.done &&
-    Object.keys(game.edges).length >= 6 &&
-    !openColorSelectors.size &&
-    !options?.open &&
-    document.visibilityState === 'visible' &&
-    Boolean(document.querySelector('[data-last-move]'))
+function playDotsStroke(boxCount, reverse) {
+  const line = app.querySelector('[data-last-move]');
+  audio.vibrate(boxCount ? 35 : 12);
+  dotsStroke = animateStroke(
+    line,
+    dotsStrokeDuration,
+    () => audio.playPencilStroke(dotsMoveSound),
+    {
+      reducedMotion: reducedMotion.matches,
+      reverse,
+      onFinish() {
+        dotsStroke = undefined;
+        if (boxCount && routeFromHash(location.hash).name === 'game') {
+          stopDotsCapture = audio.playCaptureTone(dotsMoveSound);
+        }
+      },
+    },
   );
-}
-
-function showLastMoveCue() {
-  if (!canShowLastMoveCue()) {
-    clearLastMoveCue();
-    return;
-  }
-
-  if (reducedMotion.matches) {
-    document.querySelector('[data-last-move-outline]')?.classList.add('visible');
-    return;
-  }
-
-  const line = document.querySelector('[data-last-move]');
-  const paths = line?.dataset.wobblePaths?.split(';') ?? [];
-  lastMoveFrameTimers = paths.map((path, index) =>
-    setTimeout(() => {
-      if (line?.isConnected && canShowLastMoveCue()) line.setAttribute('d', path);
-    }, index * 100),
-  );
-  lastMoveTimer = setTimeout(showLastMoveCue, lastMoveInterval);
-}
-
-function scheduleLastMoveCue() {
-  clearTimeout(lastMoveTimer);
-  lastMoveTimer = undefined;
-  if (!canShowLastMoveCue()) return;
-  lastMoveTimer = setTimeout(showLastMoveCue, lastMoveDelay);
 }
 
 function showGameOver(game, focusSide = 0, focusAction = null) {
@@ -1168,13 +1142,12 @@ function registerHangmanGamePlayers(currentGame) {
   return players;
 }
 
-function move(edge) {
+function move(edge, reverse = false) {
   if (routeFromHash(location.hash).name !== 'game' || !game) return;
   const [direction, row, column] = edge.split('-');
   const result = game.play(direction, +row, +column);
   if (!result) return;
 
-  audio.playMove(result.count, 'dotsMoveSound');
   persistGame();
   const capturedInStreak = result.ended || game.streak;
   const message = result.count ? captureMessage(capturedInStreak) : '';
@@ -1196,6 +1169,7 @@ function move(edge) {
       }
     }, resultRevealDelay);
   }
+  playDotsStroke(result.count, reverse);
 }
 
 function moveTicTacToe(cell) {
@@ -1774,7 +1748,13 @@ app.addEventListener('click', (event) => {
     document.querySelectorAll('[data-result-action]').forEach((button) => (button.disabled = true));
   }
 
-  if (data.edge) return move(data.edge);
+  if (data.edge) {
+    if (!event.detail) return move(data.edge);
+    const midpoint = element.getPointAtLength(element.getTotalLength() / 2);
+    const { x, y } = midpoint.matrixTransform(element.getScreenCTM());
+    const reverse = data.edge.startsWith('h-') ? event.clientX < x : event.clientY < y;
+    return move(data.edge, reverse);
+  }
   if (data.cell) return moveTicTacToe(+data.cell);
   if (data.hexCell) return moveHex(+data.hexCell);
   if (data.sproutsSpot) {
@@ -1882,7 +1862,6 @@ app.addEventListener('click', (event) => {
       break;
     case 'open-game-options':
     case 'request-restart': {
-      clearLastMoveCue();
       const dialog = document.querySelector('#game-options');
       if (dialog.dataset.optionsGame === gameIds.battleship) battleshipBattle.endPeek();
       if (data.action === 'request-restart') {
@@ -1891,14 +1870,7 @@ app.addEventListener('click', (event) => {
       } else {
         resetGameOptions(dialog);
       }
-      dialog.addEventListener(
-        'close',
-        () => {
-          scheduleLastMoveCue();
-          syncHangmanAudio();
-        },
-        { once: true },
-      );
+      dialog.addEventListener('close', syncHangmanAudio, { once: true });
       dialog.showModal();
       syncHangmanAudio();
       break;
@@ -2328,17 +2300,16 @@ app.addEventListener('click', (event) => {
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 reducedMotion.addEventListener('change', () => {
-  clearLastMoveCue();
+  if (reducedMotion.matches) dotsStroke?.finish();
   if (reducedMotion.matches && replayState?.playing) {
     clearTimeout(replayTimer);
     replayState.previewing = false;
     replayState.playing = false;
     renderReplay();
   }
-  scheduleLastMoveCue();
 });
 document.addEventListener('visibilitychange', () => {
-  clearLastMoveCue();
+  if (document.hidden) clearDotsMoveEffects();
   syncHangmanAudio();
   if (document.visibilityState !== 'visible' && (replayState?.playing || replayState?.previewing)) {
     clearTimeout(replayTimer);
@@ -2347,7 +2318,6 @@ document.addEventListener('visibilitychange', () => {
     renderReplay();
     renderReplay();
   }
-  if (document.visibilityState === 'visible') scheduleLastMoveCue();
 });
 window.addEventListener('languagechange', () => {
   if (store.settings.language !== 'auto') return;
@@ -2360,6 +2330,7 @@ window.addEventListener('hashchange', () => {
   renderRoute();
 });
 window.addEventListener('pagehide', audio.stopHangmanCue);
+window.addEventListener('pagehide', clearDotsMoveEffects);
 window.addEventListener('pageshow', syncHangmanAudio);
 applyLanguage();
 applyTheme();

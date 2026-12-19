@@ -1931,12 +1931,6 @@ button.battleship-cell:active {
   stroke-dasharray: none;
   opacity: 1;
 }
-.last-move-outline {
-  opacity: 0;
-}
-.last-move-outline.visible {
-  opacity: 0.5;
-}
 .mark {
   animation: ink 0.18s ease-out;
   transform-box: fill-box;

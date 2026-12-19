@@ -107,31 +107,27 @@ test('colors only the active player border with that player ink', () => {
   );
 });
 
-test('marks only the latest line after the sixth move', () => {
+test('marks only the last line, including the first and final moves', () => {
   const game = new Game(3, [
     { name: 'Ada', color: '#ff004d' },
     { name: 'Linus', color: '#1d2b53' },
   ]);
-  const moves = [
-    ['h', 0, 0],
-    ['h', 0, 1],
-    ['h', 1, 0],
-    ['h', 1, 1],
-    ['v', 0, 0],
-    ['v', 0, 1],
-  ];
+  const settings = { sound: true, ambient: true };
 
-  for (const move of moves.slice(0, 5)) game.play(...move);
-  assert.doesNotMatch(renderGame(game, { sound: true, ambient: true }), /data-last-move/);
+  assert.doesNotMatch(renderGame(game, settings), /data-last-move/);
+  game.play('h', 0, 0);
+  assert.match(renderGame(game, settings), /d="M22 22 Q64 20\.5 106 22"[^>]+ data-last-move\/>/);
 
-  game.play(...moves[5]);
-  const html = renderGame(game, { sound: true, ambient: true });
-  assert.equal(html.match(/data-last-move data-wobble-paths/g)?.length, 1);
-  assert.equal(html.match(/data-wobble-paths/g)?.length, 1);
-  assert.equal(html.match(/data-last-move-outline/g)?.length, 1);
-
+  game.play('v', 0, 1);
   game.done = true;
-  assert.doesNotMatch(renderGame(game, { sound: true, ambient: true }), /data-last-move/);
+  const html = renderGame(game, settings);
+  assert.match(html, /d="M106 22 Q107\.5 64 106 106"[^>]+ data-last-move\/>/);
+  assert.equal(html.match(/data-last-move\/>/g)?.length, 1);
+  assert.doesNotMatch(html, /data-last-move-outline/);
+  assert.match(renderGameOver(game), /data-last-move\/>/);
+
+  game.replaying = true;
+  assert.doesNotMatch(renderGame(game, settings), /data-last-move/);
 });
 
 test('offers an in-game color selector without the opponent color', () => {

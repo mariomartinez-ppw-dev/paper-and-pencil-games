@@ -59,14 +59,17 @@ export function createAudioService(settings) {
     pencilLoading ??= Promise.all(pencilData)
       .then((samples) =>
         Promise.all(
-          samples.map(async (sample, index) =>
-            sample
-              ? {
-                  buffer: await current.decodeAudioData(sample.slice(0)),
-                  volume: pencilVolumes[index],
-                }
-              : null,
-          ),
+          samples.map(async (sample, index) => {
+            if (!sample) return null;
+            try {
+              return {
+                buffer: await current.decodeAudioData(sample.slice(0)),
+                volume: pencilVolumes[index],
+              };
+            } catch {
+              return null;
+            }
+          }),
         ),
       )
       .then((samples) => {
@@ -174,25 +177,40 @@ export function createAudioService(settings) {
     }
   }
 
+  function playPencilSample(current, samples, pitchVariation, volumeVariation = 0) {
+    let index = Math.floor(Math.random() * samples.length);
+    if (samples.length > 1 && index === lastPencilIndex) {
+      index = (index + 1 + Math.floor(Math.random() * (samples.length - 1))) % samples.length;
+    }
+    lastPencilIndex = index;
+    const sample = samples[index];
+    const source = current.createBufferSource();
+    const gain = current.createGain();
+    source.buffer = sample.buffer;
+    source.playbackRate.value = 1 + (Math.random() * 2 - 1) * pitchVariation;
+    gain.gain.value = sample.volume * (1 + (Math.random() * 2 - 1) * volumeVariation);
+    source.connect(gain).connect(current.destination);
+    source.start();
+  }
+
   function pencilStroke(soundSetting) {
     const current = audio();
     if (!current) return;
     loadPencilBuffers(current).then((samples) => {
       if (!samples.length || !settings.sound || !settings[soundSetting]) return;
-      let index = Math.floor(Math.random() * samples.length);
-      if (samples.length > 1 && index === lastPencilIndex) {
-        index = (index + 1 + Math.floor(Math.random() * (samples.length - 1))) % samples.length;
-      }
-      lastPencilIndex = index;
-      const sample = samples[index];
-      const source = current.createBufferSource();
-      const gain = current.createGain();
-      source.buffer = sample.buffer;
-      source.playbackRate.value = 0.98 + Math.random() * 0.04;
-      gain.gain.value = sample.volume;
-      source.connect(gain).connect(current.destination);
-      source.start();
+      playPencilSample(current, samples, 0.02);
     });
+  }
+
+  function strokeSoundEnabled(soundSetting) {
+    return (
+      settings.sound && settings[soundSetting] && !document.hidden && context?.state === 'running'
+    );
+  }
+
+  function playPencilStroke(soundSetting) {
+    if (!strokeSoundEnabled(soundSetting) || !pencilBuffers?.length) return;
+    playPencilSample(context, pencilBuffers.slice(0, 3), 0.05, 0.05);
   }
 
   function tone(frequency, delay = 0) {
@@ -220,6 +238,15 @@ export function createAudioService(settings) {
       }
     }
     vibrate(boxCount ? 35 : 12);
+  }
+
+  function playCaptureTone(soundSetting) {
+    if (!strokeSoundEnabled(soundSetting)) return;
+    tone(440);
+    const timer = setTimeout(() => {
+      if (strokeSoundEnabled(soundSetting)) tone(660);
+    }, 120);
+    return () => clearTimeout(timer);
   }
 
   function vibrate(duration) {
@@ -339,11 +366,14 @@ export function createAudioService(settings) {
   document.addEventListener('visibilitychange', ambience);
   return {
     ambience,
+    playCaptureTone,
     playHangmanLoss,
     playKeyPress,
     playMove,
+    playPencilStroke,
     stopHangmanCue,
     unlock,
     updateHangmanHeartbeat,
+    vibrate,
   };
 }
