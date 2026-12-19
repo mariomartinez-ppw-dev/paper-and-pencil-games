@@ -9,6 +9,7 @@ import {
 } from '../../i18n.js';
 import { renderGameOptionsDialog, renderGameOptionsTrigger } from '../../game/view.js';
 import { renderResultDialog } from '../../game/shared-view.js';
+import { pencilStrokeAttributes } from '../../game/stroke.js';
 import { renderGameMenu } from '../../screens/menu.js';
 import { gameIds } from '../registry.js';
 import { hangmanPlayerStats, rankedHangmanPlayers } from '../../state/app-store.js';
@@ -16,6 +17,76 @@ import { escapeHtml } from '../../utils.js';
 import { hangmanErrorLimit, maxErrors, normalizeLetter } from './Game.js';
 
 const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
+
+function pencilOffset(seed) {
+  return ((Math.imul(seed, 0x9e3779b1) >>> 28) - 7.5) / 10;
+}
+
+function pencilPoint(x, y) {
+  const scale = 2;
+  return `${Number((x * scale).toFixed(2))} ${Number((y * scale).toFixed(2))}`;
+}
+
+function pencilLine(seed, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const bend = pencilOffset(seed) / Math.hypot(dx, dy);
+  const control = pencilPoint((x1 + x2) / 2 - bend * dy, (y1 + y2) / 2 + bend * dx);
+  return `M${pencilPoint(x1, y1)}Q${control} ${pencilPoint(x2, y2)}`;
+}
+
+function pencilHead() {
+  const top = 26 + pencilOffset(5);
+  const right = 102 + pencilOffset(6);
+  const bottom = 50 + pencilOffset(7);
+  const left = 78 + pencilOffset(8);
+  return (
+    `M${pencilPoint(90, top)}C${pencilPoint(97, top)} ${pencilPoint(right, 31)} ${pencilPoint(right, 38)}` +
+    `S${pencilPoint(97, bottom)} ${pencilPoint(90, bottom)} ${pencilPoint(left, 45)} ${pencilPoint(left, 38)} ${pencilPoint(83, top)} ${pencilPoint(90, top)}Z`
+  );
+}
+
+const drawingSteps = [
+  [pencilLine(1, 24, 94, 100, 94)],
+  [pencilLine(2, 42, 94, 42, 12), pencilLine(3, 42, 12, 90, 12), pencilLine(4, 90, 12, 90, 26)],
+  [pencilHead()],
+  [pencilLine(9, 90, 50, 90, 73)],
+  [pencilLine(10, 90, 56, 76, 68)],
+  [pencilLine(11, 90, 56, 104, 68)],
+  [pencilLine(12, 90, 73, 77, 91)],
+  [pencilLine(13, 90, 73, 103, 91)],
+];
+const legacyDrawingSteps = [
+  [...drawingSteps[0], ...drawingSteps[1]],
+  ...drawingSteps.slice(2, 6),
+  [...drawingSteps[6], ...drawingSteps[7]],
+];
+
+function renderStrokes(paths, error) {
+  return paths.map((path) => `<path data-hangman-stroke="${error}" d="${path}"/>`).join('');
+}
+
+function renderHangmanDrawing(errorLimit, errors, lost) {
+  const steps = errorLimit === 6 ? legacyDrawingSteps : drawingSteps;
+  const parts = steps
+    .slice(0, errors)
+    .map((paths, index) => renderStrokes(paths, index + 1))
+    .join('');
+  if (!lost) return parts;
+
+  const eyes = renderStrokes(
+    [
+      pencilLine(14, -17, -11, -6, 0),
+      pencilLine(15, -6, -11, -17, 0),
+      pencilLine(16, 6, -11, 17, 0),
+      pencilLine(17, 17, -11, 6, 0),
+    ],
+    errors,
+  );
+  const mouth = renderStrokes(['M-28 28Q0 48 28 28', 'M-10 44v12q12 16 24 0v-12'], errors);
+  return `${parts}<g class="hangman-loss-face" transform="translate(180 72) scale(.36)"><g class="hangman-loss-eyes">${eyes}</g><g class="hangman-loss-mouth">${mouth}</g></g>`;
+}
+
 function renderHangmanTurnHeader(player, messageKey) {
   const playerName = escapeHtml(displayPlayerName(player));
   const playerInitials = escapeHtml(displayPlayerInitials(player));
@@ -106,33 +177,7 @@ export function renderHangmanGame(game, gameOver = false, settings) {
     })
     .join('');
   const lost = game.done && game.winner === game.proposer;
-  const head = `<circle${lost ? ' class="hangman-loss-head"' : ''} cx="90" cy="38" r="12"/>`;
-  const parts = (
-    errorLimit === 6
-      ? [
-          '<path d="M24 94h76M42 94V12h48v12"/>',
-          head,
-          '<path d="M90 50v23"/>',
-          '<path d="M90 56 76 68"/>',
-          '<path d="m90 56 14 12"/>',
-          '<path d="m90 73-13 18m13-18 13 18"/>',
-        ]
-      : [
-          '<path d="M24 94h76"/>',
-          '<path d="M42 94V12h48v12"/>',
-          head,
-          '<path d="M90 50v23"/>',
-          '<path d="M90 56 76 68"/>',
-          '<path d="m90 56 14 12"/>',
-          '<path d="m90 73-13 18"/>',
-          '<path d="m90 73 13 18"/>',
-        ]
-  )
-    .slice(0, game.errors)
-    .join('');
-  const lossFace = lost
-    ? '<g class="hangman-loss-face" stroke-width="1.8"><g class="hangman-loss-eyes"><path d="m84 34 4 4m0-4-4 4"/><path d="m92 34 4 4m0-4-4 4"/></g><g class="hangman-loss-mouth"><path d="M85 43q5 4 10 0"/><path d="M88 46v4q2 3 4 0v-4"/></g></g>'
-    : '';
+  const drawing = renderHangmanDrawing(errorLimit, game.errors, lost);
   const remaining = Math.max(0, errorLimit - game.errors);
   const resultControl = gameOver
     ? `<button class="result-summary hangman-result-summary" data-action="show-result" data-i="${game.guesser}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
@@ -145,7 +190,7 @@ export function renderHangmanGame(game, gameOver = false, settings) {
         faceTop: game.guesser === 1,
       });
   const playOptions = gameOver ? '' : renderGameOptionsTrigger({ compact: true });
-  return `<section class="static-page hangman-game"><div class="hangman-play-surface${orientation}${gameOver ? ' game-over' : ''}">${header}<svg class="hangman-drawing" viewBox="12 4 104 100" role="img" aria-label="${t('hangman.errors', { count: game.errors, remaining })}"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${parts}${lossFace}</g></svg><div class="hangman-guess-summary"><p class="hangman-word" aria-label="${t('hangman.wordProgress')}">${chars}</p><p class="hangman-status" aria-live="polite">${t('hangman.letterCount', { count: [...game.word].length })} · ${t('hangman.errors', { count: game.errors, remaining })}</p></div><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}${playOptions}</div>${resultControl}</div>${gameOver ? renderResult(game) : ''}</section>${options}`;
+  return `<section class="static-page hangman-game"><div class="hangman-play-surface${orientation}${gameOver ? ' game-over' : ''}">${header}<svg class="hangman-drawing" viewBox="24 8 208 200" role="img" aria-label="${t('hangman.errors', { count: game.errors, remaining })}" fill="none" stroke="currentColor" ${pencilStrokeAttributes}>${drawing}</svg><div class="hangman-guess-summary"><p class="hangman-word" aria-label="${t('hangman.wordProgress')}">${chars}</p><p class="hangman-status" aria-live="polite">${t('hangman.letterCount', { count: [...game.word].length })} · ${t('hangman.errors', { count: game.errors, remaining })}</p></div><div class="hangman-keyboard" role="group" aria-label="${t('hangman.keyboard')}">${keys}${playOptions}</div>${resultControl}</div>${gameOver ? renderResult(game) : ''}</section>${options}`;
 }
 
 export function renderHangmanPlayers(store) {

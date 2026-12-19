@@ -3279,37 +3279,6 @@ button.battleship-cell:active {
   margin-top: 0;
   margin-bottom: 4px;
 }
-.hangman-loss-head,
-.hangman-loss-face {
-  transform: translateY(3px);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: hangman-head-drop 180ms 380ms ease-in-out backwards;
-}
-.hangman-loss-eyes {
-  opacity: 1;
-  animation: hangman-face-appear 110ms ease-out backwards;
-}
-.hangman-loss-mouth {
-  opacity: 1;
-  animation: hangman-face-appear 120ms 180ms ease-out backwards;
-}
-.hangman-play-surface.game-over .hangman-loss-head,
-.hangman-play-surface.game-over .hangman-loss-face,
-.hangman-play-surface.game-over .hangman-loss-eyes,
-.hangman-play-surface.game-over .hangman-loss-mouth {
-  animation: none;
-}
-@keyframes hangman-face-appear {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes hangman-head-drop {
-  from {
-    transform: translateY(0);
-  }
-}
 .hangman-guess-summary {
   margin-bottom: clamp(0.75rem, 2dvh, 1.25rem);
 }

@@ -377,14 +377,13 @@ export function createAudioService(settings) {
 
   function playHangmanLoss() {
     stopHangmanCue();
-    if (!settings.sound || !settings.hangmanEffects || document.hidden) return;
-    const current = audio();
-    if (!current) return;
-    lossBuffer ??= synthesizeCue(current, 0.4, [
+    if (!strokeSoundEnabled('hangmanEffects')) return;
+    lossBuffer ??= synthesizeCue(context, 0.4, [
       { start: 0, length: 0.16, pitch: 415, volume: 0.125, decay: 1.6 },
       { start: 0.18, length: 0.22, pitch: 311, volume: 0.105, decay: 1.6 },
     ]);
-    startHangmanCue(current, lossBuffer);
+    startHangmanCue(context, lossBuffer);
+    return Math.ceil(lossBuffer.duration * 1000);
   }
 
   function unlock() {

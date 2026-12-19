@@ -165,6 +165,7 @@ let dotsStroke;
 let stopDotsCapture;
 let ticTacToeStrokes;
 let stopTicTacToeVictory;
+let hangmanStrokes;
 let resultActionPending = false;
 let resultFocusSide = 0;
 let resultReturnFocus = null;
@@ -485,6 +486,8 @@ function clearBoardStrokeEffects() {
   ticTacToeStrokes = undefined;
   stopTicTacToeVictory?.();
   stopTicTacToeVictory = undefined;
+  hangmanStrokes?.cancel();
+  hangmanStrokes = undefined;
 }
 
 function playDotsStroke(boxCount, reverse) {
@@ -537,6 +540,54 @@ function playTicTacToeStrokes(cell) {
       }
     },
   });
+}
+
+function scheduleHangmanResult(game, delay = resultRevealDelay) {
+  clearFinishTimer();
+  finishTimer = setTimeout(() => {
+    if (routeFromHash(location.hash).name === 'hangman-game' && hangmanStore.completed === game) {
+      redirect('/games/hangman/game-over');
+    }
+  }, delay);
+}
+
+function playHangmanStrokes(errors, completedGame) {
+  const paths = app.querySelectorAll(`[data-hangman-stroke="${errors}"]`);
+  const strokes = Array.from(paths, (path) => {
+    const duration = Math.min(170, Math.max(60, Math.round(path.getTotalLength())));
+    return {
+      path,
+      duration,
+      sound: () => audio.playPencilStroke('hangmanKeySound', { duration, continuous: true }),
+    };
+  });
+  const revealAt = performance.now() + resultRevealDelay;
+
+  function finish(playLoss) {
+    hangmanStrokes = undefined;
+    if (!completedGame || routeFromHash(location.hash).name !== 'hangman-game') return;
+    const lossDuration =
+      playLoss && !app.querySelector('#game-options')?.open ? audio.playHangmanLoss() : 0;
+    scheduleHangmanResult(completedGame, Math.max(lossDuration ?? 0, revealAt - performance.now()));
+  }
+
+  audio.vibrate(12);
+  if (!strokes.length) {
+    finish(true);
+    return;
+  }
+
+  const sequence = animateStrokeSequence(strokes, {
+    reducedMotion: reducedMotion.matches,
+    onFinish: () => finish(true),
+  });
+  hangmanStrokes = {
+    reduceMotion: sequence.reduceMotion,
+    cancel() {
+      sequence.cancel();
+      finish(false);
+    },
+  };
 }
 
 function showGameOver(game, focusSide = 0, focusAction = null) {
@@ -820,8 +871,9 @@ function renderRoute() {
       break;
     case 'hangman-game':
       hangmanGame = hydrateHangmanGame(hangmanStore.active);
-      if (!hangmanGame) redirect('/games/hangman');
-      else show(renderHangmanGame(hangmanGame, false, store.settings));
+      if (!hangmanGame) {
+        redirect(hangmanStore.completed ? '/games/hangman/game-over' : '/games/hangman');
+      } else show(renderHangmanGame(hangmanGame, false, store.settings));
       break;
     case 'hangman-game-over':
       hangmanGame = hydrateHangmanGame(hangmanStore.completed);
@@ -1734,9 +1786,9 @@ app.addEventListener('click', (event) => {
 
   if (data.hangmanLetter) {
     if (!hangmanGame || hangmanGame.done) return;
+    const previousErrors = hangmanGame.errors;
     const outcome = hangmanGame.guess(data.hangmanLetter);
     if (!outcome) return;
-    audio.playKeyPress();
     if (outcome.done) {
       registerHangmanGamePlayers(hangmanGame);
       completeGameStore(hangmanStore, hangmanGame, {
@@ -1748,23 +1800,16 @@ app.addEventListener('click', (event) => {
         wordLength: [...hangmanGame.word].length,
       });
       hangmanStore.proposer = 1 - hangmanGame.proposer;
-      save();
-      show(renderHangmanGame(hangmanGame, false, store.settings));
-      if (!outcome.solved) audio.playHangmanLoss();
-      clearFinishTimer();
-      const completedGame = hangmanGame;
-      finishTimer = setTimeout(() => {
-        if (
-          routeFromHash(location.hash).name === 'hangman-game' &&
-          hangmanStore.completed === completedGame
-        ) {
-          navigate('/games/hangman/game-over');
-        }
-      }, resultRevealDelay);
     } else {
       hangmanStore.active = hangmanGame;
-      save();
-      show(renderHangmanGame(hangmanGame, false, store.settings));
+    }
+    save();
+    show(renderHangmanGame(hangmanGame, false, store.settings));
+    if (outcome.errors > previousErrors) {
+      playHangmanStrokes(outcome.errors, outcome.done ? hangmanGame : null);
+    } else {
+      audio.playKeyPress();
+      if (outcome.done) scheduleHangmanResult(hangmanGame);
     }
     return;
   }
@@ -2331,6 +2376,7 @@ reducedMotion.addEventListener('change', () => {
   if (reducedMotion.matches) {
     dotsStroke?.finish();
     ticTacToeStrokes?.reduceMotion();
+    hangmanStrokes?.reduceMotion();
   }
   if (reducedMotion.matches && replayState?.playing) {
     clearTimeout(replayTimer);

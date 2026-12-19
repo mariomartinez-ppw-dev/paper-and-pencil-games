@@ -11,6 +11,12 @@ import {
 } from '../src/games/hangman/view.js';
 import HangmanGame, { hydrateHangmanGame } from '../src/games/hangman/Game.js';
 
+function drawingStrokes(html) {
+  return [...html.matchAll(/<path data-hangman-stroke="(\d+)" d="([^"]+)"/g)].map(
+    ([, error, path]) => ({ error: Number(error), path }),
+  );
+}
+
 test('renders the same complete menu structure as the other games', () => {
   setLocale('en');
   const html = renderHangmanMenu(true);
@@ -114,10 +120,10 @@ test('reveals a completed word and renders mirrored result actions over the fina
   assert.equal(html.match(/data-action="view-final-board"/g)?.length, 2);
   assert.equal(html.match(/data-action="hangman-rematch"/g)?.length, 2);
   assert.match(html, /Mistakes[\s\S]*8\/8/);
-  assert.match(html, /class="hangman-loss-head"/);
   assert.match(html, /class="hangman-loss-eyes"/);
   assert.match(html, /class="hangman-loss-mouth"/);
   assert.ok(html.indexOf('hangman-loss-eyes') < html.indexOf('hangman-loss-mouth'));
+  assert.equal(drawingStrokes(html).filter(({ error }) => error === 8).length, 7);
   assert.match(
     html,
     /class="hangman-keyboard"[\s\S]*class="result-summary hangman-result-summary"[\s\S]*Show result/,
@@ -125,6 +131,27 @@ test('reveals a completed word and renders mirrored result actions over the fina
   assert.equal(html.match(/data-action="show-result"/g)?.length, 1);
   assert.match(html, /Rematch/);
   assert.doesNotMatch(html, /Another round/);
+});
+
+test('uses stable pencil paths and groups the new strokes by error', () => {
+  const game = new HangmanGame('SOL', [{ name: 'One' }, { name: 'Two' }]);
+  for (const letter of 'BCD') game.guess(letter);
+  const html = renderHangmanGame(game);
+  const strokes = drawingStrokes(html);
+
+  assert.deepEqual(
+    strokes.map(({ error }) => error),
+    [1, 2, 2, 2, 3],
+  );
+  assert.match(html, /class="hangman-drawing"[^>]*stroke-width="6" stroke-linecap="round"/);
+  assert.match(strokes[0].path, /^M48 188Q.+ 200 188$/);
+  assert.match(strokes.at(-1).path, /^M180 .+Z$/);
+  assert.deepEqual(drawingStrokes(renderHangmanGame(hydrateHangmanGame(game))), strokes);
+
+  game.guess('S');
+  assert.deepEqual(drawingStrokes(renderHangmanGame(game)), strokes);
+  for (const letter of 'EFGHJ') game.guess(letter);
+  assert.deepEqual(drawingStrokes(renderHangmanGame(game, true)).slice(0, strokes.length), strokes);
 });
 
 test('does not render the loss expression after guessing the word', () => {
@@ -163,7 +190,12 @@ test('renders a legacy completed loss against its original six-error limit', () 
   const html = renderHangmanGame(game, true);
   assert.match(html, /Mistakes: 6 · Remaining: 0/);
   assert.match(html, /Mistakes[\s\S]*6\/6/);
-  assert.match(html, /m90 73-13 18m13-18 13 18/);
+  const strokes = drawingStrokes(html);
+  assert.equal(strokes.filter(({ error }) => error === 1).length, 4);
+  const last = strokes.filter(({ error }) => error === 6);
+  assert.equal(last.length, 8);
+  assert.match(last[0].path, /^M180 146Q.+ 154 182$/);
+  assert.match(last[1].path, /^M180 146Q.+ 206 182$/);
   assert.doesNotMatch(html, /6\/8/);
 });
 
