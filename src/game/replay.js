@@ -2,6 +2,13 @@ import Game from './Game.js';
 import HexGame from '../games/hex/Game.js';
 import SproutsGame from '../games/sprouts/Game.js';
 import TicTacToeGame from '../games/tic-tac-toe/Game.js';
+import { applyAction, fire, readBattle } from '../games/battleship/Game.js';
+
+export function battleshipReplaySource(game) {
+  if (game?.phase !== 'finished') return null;
+  const battle = readBattle(game);
+  return battle && { done: true, initial: battle.initial, moves: battle.moves };
+}
 
 export const replaySpeeds = [0.5, 1, 2];
 
@@ -51,6 +58,15 @@ function applyMove(kind, frame, move) {
 export function replayFrame(kind, source, moveIndex) {
   if (!hasReplay(source)) return null;
   const limit = Math.max(0, Math.min(source.moves.length, Number(moveIndex) || 0));
+  if (kind === 'battleship') {
+    let frame = source.initial;
+    for (const { player, cell } of source.moves.slice(0, limit)) {
+      const result = applyAction(frame, fire(player, cell));
+      if (!result) return null;
+      frame = result.state;
+    }
+    return frame;
+  }
   const frame = initialGame(kind, source);
   for (const move of source.moves.slice(0, limit)) {
     if (!applyMove(kind, frame, move)) return null;

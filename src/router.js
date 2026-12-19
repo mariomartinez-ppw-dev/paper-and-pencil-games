@@ -42,6 +42,7 @@ const staticRoutes = new Map([
   ['/games/battleship', 'battleship-menu'],
   ['/games/battleship/players', 'battleship-players'],
   ['/games/battleship/play', 'battleship-placement'],
+  ['/games/battleship/game-over', 'battleship-game-over'],
   ['/games/battleship/how-to-play', 'battleship-rules'],
   ['/settings', 'settings'],
   ['/games/dots-and-boxes/how-to-play', 'rules'],

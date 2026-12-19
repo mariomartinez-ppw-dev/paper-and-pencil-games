@@ -595,7 +595,12 @@ button.battleship-cell:active {
 }
 
 .battleship-battle.finished {
-  --strip-height: 64px;
+  --strip-height: 0px;
+  grid-template-rows: repeat(2, minmax(min-content, 1fr));
+}
+
+.battleship-battle.replay-mode {
+  --strip-height: 128px;
 }
 
 .battleship-half {
@@ -721,6 +726,24 @@ button.battleship-cell:active {
   animation: battleship-shot 620ms ease-out;
 }
 
+.battleship-cell.replay-shot-target {
+  --target-water: color-mix(in srgb, var(--shot-ink) 20%, var(--paper));
+  background-color: var(--target-water);
+  animation: battleship-replay-target 300ms ease-in-out forwards;
+}
+
+@keyframes battleship-replay-target {
+  0%,
+  100% {
+    background-color: color-mix(in srgb, var(--fleet-ink) 5%, var(--paper));
+  }
+
+  40%,
+  60% {
+    background-color: var(--target-water);
+  }
+}
+
 @keyframes battleship-shot {
   0%,
   18% {
@@ -751,19 +774,6 @@ button.battleship-cell:active {
   border-color: var(--own-ink);
   border-radius: 6px 8px 5px 7px;
   background: transparent;
-}
-
-.battleship-panel .battleship-result {
-  margin: 0;
-  padding-inline: 5px;
-  color: var(--note);
-  font-size: clamp(22px, 6vw, 34px);
-  line-height: 1;
-  text-wrap: balance;
-}
-
-.battleship-panel.winner .battleship-result {
-  color: var(--own-ink);
 }
 
 .battleship-battle-name {
@@ -837,14 +847,6 @@ button.battleship-cell:active {
 
 .battleship-message.top {
   transform: rotate(180deg);
-}
-
-.battleship-message button {
-  padding-inline: 6px;
-}
-
-.battleship-message:has(button) {
-  flex-direction: column;
 }
 
 .battleship-message [data-notice='sunk']:not(:empty, .sr-only) {
@@ -1426,6 +1428,15 @@ button.battleship-cell:active {
 }
 .replay-controls.bottom {
   bottom: 0;
+}
+.battleship-battle > .replay-controls {
+  position: static;
+  justify-self: center;
+  width: min(360px, 100%);
+  transform: none;
+}
+.battleship-battle > .replay-controls.top {
+  transform: rotate(180deg);
 }
 .replay-header {
   display: flex;
@@ -2814,6 +2825,40 @@ button.battleship-cell:active {
     min-height: 36px;
     padding: 1px 6px;
     font-size: 12px;
+  }
+  .battleship-battle + .game-result {
+    width: min(calc(100% - 24px), 460px);
+    padding: 10px 12px;
+    overflow: auto;
+  }
+  .battleship-battle + .game-result .game-result-layout {
+    display: flex;
+    gap: 12px;
+  }
+  .battleship-battle + .game-result .result-face {
+    width: 92%;
+  }
+  .battleship-battle + .game-result .result-face.top {
+    --result-rotation: 180deg;
+  }
+  .battleship-battle + .game-result .result-face.bottom {
+    --result-rotation: 0deg;
+  }
+  .battleship-battle + .game-result .result-face .result {
+    line-height: 1;
+  }
+  .battleship-battle + .game-result .result-scores div {
+    grid-auto-flow: column;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    line-height: 1.2;
+  }
+  .battleship-battle
+    + .game-result
+    .game-result-actions
+    :is(button:first-child, .replay-result-action) {
+    grid-column: auto;
   }
   .tools {
     grid-column: 1/-1;

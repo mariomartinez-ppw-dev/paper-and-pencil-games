@@ -52,6 +52,10 @@ export function fire(player, cell) {
 }
 
 export function restoreGame(value) {
+  return readBattle(value)?.state ?? null;
+}
+
+export function readBattle(value) {
   if (!validOptions(value?.options) || !Array.isArray(value.boards) || value.boards.length !== 2) {
     return null;
   }
@@ -67,6 +71,8 @@ export function restoreGame(value) {
   }
 
   // Each board stores incoming shots in order. The turn identifies which board to read next.
+  const initial = state;
+  const moves = [];
   const offsets = [0, 0];
   while (state.phase === 'battle') {
     const target = 1 - state.turn;
@@ -76,6 +82,7 @@ export function restoreGame(value) {
     const move = applyAction(state, fire(saved?.player, saved?.cell));
     if (!move || move.shot.result !== saved.result || move.shot.shipId !== saved.shipId)
       return null;
+    moves.push(move.shot);
     state = move.state;
   }
   if (value.boards.some((board, index) => board.shots.length !== offsets[index])) return null;
@@ -83,7 +90,7 @@ export function restoreGame(value) {
     state.turn === value.turn &&
     state.shotsRemaining === value.shotsRemaining &&
     state.winner === value.winner
-    ? state
+    ? { initial, moves, state }
     : null;
 }
 

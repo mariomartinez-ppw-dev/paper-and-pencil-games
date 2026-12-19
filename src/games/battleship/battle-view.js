@@ -1,5 +1,6 @@
+import { renderReplayControls, renderResultDialog } from '../../game/shared-view.js';
 import { renderGameOptionsTrigger } from '../../game/view.js';
-import { t } from '../../i18n.js';
+import { formatNumber, t } from '../../i18n.js';
 import { gameById, gameIds } from '../registry.js';
 import { boardCoordinate, renderBoard, renderShip, shipDrawing } from './board-view.js';
 
@@ -29,11 +30,11 @@ function shotMark(shot) {
   return `<svg class="battleship-hit" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4 Q11 10 20 20 M20 4 Q13 10 4 20"/></svg>`;
 }
 
-export function renderBattleBoard(view, player, { peek, shot } = {}) {
+export function renderBattleBoard(view, player, { peek, shot, replaying, targetShot } = {}) {
   const { size } = view.options;
   const target = 1 - player;
   const board = peek ?? view.boards[target];
-  const active = !peek && view.turn === player && view.phase === 'battle';
+  const active = !peek && !replaying && view.turn === player && view.phase === 'battle';
   const hits = new Map(board.shots.map((shot) => [shot.cell, shot]));
   const sunk = new Set(board.fleet.filter((ship) => ship.sunk).map((ship) => ship.id));
   const struckCells = new Set(
@@ -53,8 +54,9 @@ export function renderBattleBoard(view, player, { peek, shot } = {}) {
       const recorded = hits.get(cell);
       const struck = struckCells.has(cell);
       const animated = !peek && shot?.player === player && shot.cell === cell;
+      const targeted = targetShot?.player === player && targetShot.cell === cell;
       const color = peek ? target : player;
-      const attrs = `class="battleship-cell${animated ? ' shot-flash' : ''}" style="${area}"
+      const attrs = `class="battleship-cell${animated ? ' shot-flash' : ''}${targeted ? ' replay-shot-target' : ''}" style="${area}"
       data-shot-ink="${color}"${recorded ? ` data-shot-result="${recorded.result}"` : ''}`;
       const description =
         struck && recorded?.result !== 'sunk'
@@ -83,36 +85,36 @@ function renderFleetStatus(board) {
   return `<ul class="battleship-fleet-status" aria-label="${t('battleship.fleetStatus')}">${items}</ul>`;
 }
 
-function renderHalf(view, player, shot) {
-  const active = view.turn === player;
+function renderHalf(view, player, shot, replay) {
+  const replaying = Boolean(replay);
+  const active = !replaying && view.turn === player;
   const finished = view.phase === 'finished';
   const turnLabel = active
     ? view.options.salvo
       ? t('battleship.salvoTurn', { count: view.shotsRemaining })
       : t('battleship.yourTurn')
     : '';
-  const winner = finished && view.winner === player;
-  const summary = finished
-    ? `<h2 class="result battleship-result">${t(winner ? 'battleship.victory' : 'battleship.defeat', { player: playerName(player) })}</h2>`
-    : `<div class="battleship-battle-name">
-        <strong>${playerName(player)}</strong>
-        <span data-battleship-turn>${turnLabel}</span>
-        <span data-battleship-cover hidden>${t('battleship.cover')}</span>
-      </div>`;
-  return `<section class="battleship-half${player ? ' top' : ''}${!active && !finished ? ' idle' : ''}" data-battle-side="${player}" aria-label="${playerName(player)}">
+  const winner = finished && !replaying && view.winner === player;
+  const status = replaying
+    ? `<span>${t('replay.reviewing')}</span>`
+    : finished
+      ? `<button class="result-summary" data-action="show-result" data-i="${player}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
+      : `<span data-battleship-turn>${turnLabel}</span>
+        <span data-battleship-cover hidden>${t('battleship.cover')}</span>`;
+  return `<section class="battleship-half${player ? ' top' : ''}${!active && !finished && !replaying ? ' idle' : ''}" data-battle-side="${player}" aria-label="${playerName(player)}">
     <div class="battleship-waters">
       <p class="battleship-waters-label">
         <span data-battle-waters>${t('battleship.waters', { player: playerName(1 - player) })}</span>
         <span data-battle-private hidden>${t('battleship.ownWaters')}</span>
         <span data-battle-rival hidden>${t('battleship.rivalView')}</span>
       </p>
-      <div data-battle-board>${renderBattleBoard(view, player, { shot })}</div>
+      <div data-battle-board>${renderBattleBoard(view, player, { shot, replaying, targetShot: replay?.targetShot })}</div>
     </div>
     <div class="player battleship-panel${active ? ' active' : ''}${finished ? ' finished' : ''}${winner ? ' winner' : ''}">
-      ${summary}
+      <div class="battleship-battle-name"><strong>${playerName(player)}</strong>${status}</div>
       ${renderFleetStatus(view.boards[player])}
       ${
-        view.options.peek && !finished
+        view.options.peek && !finished && !replaying
           ? `<button type="button" class="battleship-peek" aria-pressed="false" data-battleship-peek="${player}">${t('battleship.peek')}</button><span class="sr-only" data-peek-description role="status" aria-atomic="true"></span>`
           : ''
       }
@@ -120,22 +122,45 @@ function renderHalf(view, player, shot) {
   </section>`;
 }
 
-export function renderBattleshipBattle(view, shot = null) {
+export function renderBattleshipBattle(view, shot = null, replay = null) {
   const finished = view.phase === 'finished';
   const opening = !view.boards.some((board) => board.shots.length);
   const message = shot ? shotMessage(shot) : opening ? t('battleship.tableNote') : '';
   const face = (player) => `<div class="battleship-message${player ? ' top' : ''}">
-    <span data-battleship-message${finished ? ' class="sr-only"' : ''}${shot ? ` data-notice="${shot.result}"` : ''}${player ? ' aria-hidden="true"' : ' role="status"'}>${message}</span>
-    ${finished ? `<button type="button" data-action="battleship-rematch" data-value="${player}">${t('battleship.playAgain')}</button>` : ''}
+    <span data-battleship-message${shot ? ` data-notice="${shot.result}"` : ''}${player ? ' aria-hidden="true"' : ' role="status"'}>${message}</span>
   </div>`;
-
-  return `<div class="battleship-battle${finished ? ' finished' : ''}" aria-label="${gameById(gameIds.battleship).title}">
-    ${renderHalf(view, 1, shot)}
-    <div class="battleship-center">
+  const center = replay
+    ? renderReplayControls(replay)
+    : finished
+      ? ''
+      : `<div class="battleship-center">
       ${face(1)}
       ${renderGameOptionsTrigger({ compact: true })}
       ${face(0)}
-    </div>
-    ${renderHalf(view, 0, shot)}
+    </div>`;
+
+  return `<div class="battleship-battle${replay ? ' replay-mode' : finished ? ' finished' : ''}" aria-label="${gameById(gameIds.battleship).title}">
+    ${renderHalf(view, 1, shot, replay)}
+    ${center}
+    ${renderHalf(view, 0, shot, replay)}
   </div>`;
+}
+
+export function renderBattleshipGameOver(view) {
+  const shipsAfloat = view.boards.map((board) => board.fleet.filter((ship) => !ship.sunk).length);
+  const faces = [1, 0].map((index) => ({
+    index,
+    resultKey: view.winner === index ? 'win' : 'loss',
+    scores: [
+      { label: t('battleship.yourShipsAfloat'), value: formatNumber(shipsAfloat[index]) },
+      { label: t('battleship.rivalShipsAfloat'), value: formatNumber(shipsAfloat[1 - index]) },
+    ],
+    actions: [
+      { action: 'view-final-board', label: t('game.viewFinalBoard') },
+      { action: 'replay-open', label: t('replay.action') },
+      { action: 'battleship-rematch', label: t('game.rematch') },
+      { action: 'battleship-menu', label: t('common.menu') },
+    ],
+  }));
+  return renderBattleshipBattle(view) + renderResultDialog(faces);
 }

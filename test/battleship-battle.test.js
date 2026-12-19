@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { battleshipReplaySource, replayFrame } from '../src/game/replay.js';
 import {
   applyAction,
   createGame,
@@ -11,8 +12,10 @@ import {
   describePeekFleet,
   renderBattleBoard,
   renderBattleshipBattle,
+  renderBattleshipGameOver,
 } from '../src/games/battleship/battle-view.js';
 import { createBattleshipSession } from '../src/games/battleship/session.js';
+import { publicView } from '../src/games/battleship/views.js';
 
 const fleet = [
   { id: 'cruiser', cells: [0, 1, 2] },
@@ -76,15 +79,43 @@ test('victory reveals both fleets and rematch keeps the same options', () => {
   }
   assert.equal(saved.winner, 0);
   assert.equal(session.peek(0), null);
-  const html = renderBattleshipBattle(session.view(), shot);
+  const html = renderBattleshipGameOver(session.view());
   assert.equal((html.match(/data-ship=/g) ?? []).length, 6);
-  assert.equal((html.match(/>Play again<\/button>/g) ?? []).length, 2);
-  assert.match(html, /Sunk: Patrol boat/);
-  assert.equal((html.match(/data-notice="sunk"/g) ?? []).length, 2);
-  assert.match(html, /Player 1 wins!/);
-  assert.match(html, /Fleet sunk/);
+  for (const action of [
+    'show-result',
+    'view-final-board',
+    'replay-open',
+    'battleship-rematch',
+    'battleship-menu',
+  ]) {
+    assert.equal((html.match(new RegExp(`data-action="${action}"`, 'g')) ?? []).length, 2);
+  }
+  assert.match(html, /You won!/);
+  assert.match(html, /You lost/);
   assert.doesNotMatch(html, /data-fire-cell|data-battleship-peek/);
-  assert.deepEqual(restoreGame(JSON.parse(JSON.stringify(saved))), saved);
+
+  const restored = restoreGame(JSON.parse(JSON.stringify(saved)));
+  assert.deepEqual(restored, saved);
+  const replay = battleshipReplaySource(restored);
+  assert.deepEqual(
+    replay.moves.map(({ player }) => player),
+    [0, 0, 0, 1, 1, 0, 0, 0, 1, 0],
+  );
+  const initial = replayFrame('battleship', replay, 0);
+  assert.equal(initial.boards[1].shots.length, 0);
+  const frame = replayFrame('battleship', replay, 3);
+  assert.equal(frame.boards[1].shots.at(-1).result, 'sunk');
+  const replayHtml = renderBattleshipBattle(publicView(frame), null, {
+    moveIndex: 3,
+    totalMoves: replay.moves.length,
+    speed: 1,
+    playing: false,
+    viewerSide: 1,
+  });
+  assert.equal((replayHtml.match(/data-ship=/g) ?? []).length, 1);
+  assert.match(replayHtml, /replay-controls floating-window top/);
+  assert.doesNotMatch(replayHtml, /data-fire-cell|data-battleship-peek|open-game-options/);
+  assert.deepEqual(replayFrame('battleship', replay, replay.moves.length), saved);
   session.start();
   assert.deepEqual(saved.options, { size: 6, salvo: true, peek: true });
   assert.deepEqual(

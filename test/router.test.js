@@ -118,6 +118,14 @@ test('round-trips encoded player identifiers', () => {
   });
 });
 
+test('routes Battleship results separately from play', () => {
+  assert.deepEqual(routeFromHash('#/games/battleship/game-over'), {
+    name: 'battleship-game-over',
+    path: '/games/battleship/game-over',
+  });
+  assert.equal(routeFromHash('#/games/battleship/play').name, 'battleship-placement');
+});
+
 test('marks unknown and malformed paths as not found', () => {
   assert.deepEqual(routeFromHash('#/missing'), { name: 'not-found', path: '/missing' });
   assert.deepEqual(routeFromHash('#/games/dots-and-boxes/players/%E0%A4%A'), {

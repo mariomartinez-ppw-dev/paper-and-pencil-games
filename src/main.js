@@ -41,6 +41,10 @@ import {
 } from './games/sprouts/index.js';
 import { nearestAvailableSpot, snapDistanceForCanvas } from './games/sprouts/input.js';
 import { bindBattleshipBattle } from './games/battleship/battle-input.js';
+import {
+  renderBattleshipBattle,
+  renderBattleshipGameOver,
+} from './games/battleship/battle-view.js';
 import { battleshipSizes } from './games/battleship/fleet.js';
 import {
   battleshipDialogOptions,
@@ -50,6 +54,7 @@ import {
   renderBattleshipRules,
 } from './games/battleship/menu-view.js';
 import { createBattleshipSession } from './games/battleship/session.js';
+import { publicView as battleshipPublicView } from './games/battleship/views.js';
 import { renderBattleshipPlacement } from './games/battleship/placement-view.js';
 import { bindBattleshipPlacement } from './games/battleship/placement-input.js';
 import HangmanGame, { hangmanErrorLimit, hydrateHangmanGame } from './games/hangman/Game.js';
@@ -67,7 +72,7 @@ import {
   ensureRegisteredGamePlayers,
   syncPlayerColor,
 } from './game/controller.js';
-import { hasReplay, replayFrame, replaySpeeds } from './game/replay.js';
+import { battleshipReplaySource, hasReplay, replayFrame, replaySpeeds } from './game/replay.js';
 import { renderGameOptionsDialog, renderOptionStateLabel } from './game/view.js';
 import { resolveLocale, setLocale, t } from './i18n.js';
 import {
@@ -127,6 +132,7 @@ const battleshipBattle = bindBattleshipBattle(
   show,
   audio,
   renderBattleshipOptions,
+  () => redirect('/games/battleship/game-over'),
 );
 const battleshipPlacementInput = bindBattleshipPlacement(app, battleship, showBattleshipPlacement);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -136,6 +142,7 @@ const resultRevealDelay = 1000;
 const hexWinningStepDuration = 160;
 const replayStartDelay = 600;
 const replayStepDelay = 1000;
+const battleshipReplayCueDuration = 320;
 let draft = (dotsStore.draft ?? dotsStore.last).map((player) => ({ ...player }));
 let game = hydrateGame(dotsStore.active);
 let ticTacToeDraft = (ticTacToeStore.draft ?? ticTacToeStore.last).map((player) => ({
@@ -207,6 +214,11 @@ function renderReplay(focusAction = null) {
     show(renderTicTacToeGame(frame, ticTacToeStore.session, false, new Set(), viewState));
   } else if (replayState.kind === 'hex') {
     show(renderHexGame(frame, store.settings, false, new Set(), viewState));
+  } else if (replayState.kind === 'battleship') {
+    const targetShot = replayState.previewing
+      ? replayState.source.moves[replayState.moveIndex]
+      : null;
+    show(renderBattleshipBattle(battleshipPublicView(frame), null, { ...viewState, targetShot }));
   } else {
     show(renderSproutsGame(frame, store.settings, new Set(), false, null, null, viewState));
   }
@@ -215,20 +227,33 @@ function renderReplay(focusAction = null) {
     document.querySelector(`.replay-controls [data-action="${actionToFocus}"]`)?.focus();
 }
 
+function advanceReplay() {
+  replayState.previewing = false;
+  replayState.moveIndex += 1;
+  if (replayState.moveIndex === replayState.source.moves.length) replayState.playing = false;
+  renderReplay();
+  scheduleReplay();
+}
+
+function previewBattleshipShot(focusAction = null) {
+  replayState.previewing = true;
+  renderReplay(focusAction);
+  scheduleReplay();
+}
+
 function scheduleReplay(delay = null) {
   clearTimeout(replayTimer);
+  if (replayState?.previewing) {
+    replayTimer = setTimeout(advanceReplay, battleshipReplayCueDuration);
+    return;
+  }
   if (!replayState?.playing) return;
   const nextDelay = delay ?? replayStepDelay / replayState.speed;
-  replayTimer = setTimeout(() => {
-    if (!replayState?.playing) return;
-    replayState.moveIndex += 1;
-    if (replayState.moveIndex >= replayState.source.moves.length) {
-      replayState.moveIndex = replayState.source.moves.length;
-      replayState.playing = false;
-    }
-    renderReplay();
-    scheduleReplay();
-  }, nextDelay);
+  const isBattleship = replayState.kind === 'battleship';
+  replayTimer = setTimeout(
+    isBattleship ? previewBattleshipShot : advanceReplay,
+    isBattleship ? nextDelay - battleshipReplayCueDuration : nextDelay,
+  );
 }
 
 async function startReplay(viewerSide) {
@@ -238,8 +263,10 @@ async function startReplay(viewerSide) {
     'tic-tac-toe-game-over': ['tic-tac-toe', ticTacToeGame],
     'hex-game-over': ['hex', hexGame],
     'sprouts-game-over': ['sprouts', sproutsGame],
+    'battleship-game-over': ['battleship', battleshipStore.active],
   };
-  const [kind, source] = contexts[routeName] ?? [];
+  const [kind, savedGame] = contexts[routeName] ?? [];
+  const source = kind === 'battleship' ? battleshipReplaySource(savedGame) : savedGame;
   if (!kind || !hasReplay(source)) return;
   const closed = await closeResultDialog(document.querySelector('#game-result'));
   if (!closed || routeFromHash(location.hash).name !== routeName) return;
@@ -247,6 +274,7 @@ async function startReplay(viewerSide) {
     kind,
     source,
     moveIndex: 0,
+    previewing: false,
     playing: !reducedMotion.matches,
     speed: 1,
     viewerSide,
@@ -264,12 +292,15 @@ function returnToReplayResults() {
   else if (kind === 'tic-tac-toe') {
     showTicTacToeGameOver(source, viewerSide, 'replay-open');
   } else if (kind === 'hex') showHexGameOver(source, viewerSide, 'replay-open');
-  else showSproutsGameOver(source, viewerSide, 'replay-open');
+  else if (kind === 'battleship') {
+    showBattleshipGameOver(battleship.view(), viewerSide, 'replay-open');
+  } else showSproutsGameOver(source, viewerSide, 'replay-open');
 }
 
 function stepReplay(moveIndex, focusAction) {
   if (!replayState) return;
   clearTimeout(replayTimer);
+  replayState.previewing = false;
   replayState.playing = false;
   replayState.moveIndex = Math.max(0, Math.min(replayState.source.moves.length, moveIndex));
   renderReplay(focusAction);
@@ -312,6 +343,20 @@ function renderBattleshipOptions(faceTop) {
 function showBattleshipPlacement(view = battleship.view()) {
   const options = view.stage === 'fleet' ? renderBattleshipOptions() : '';
   show(renderBattleshipPlacement(view) + options);
+}
+
+function showBattleshipGameOver(view, focusSide = view.winner, focusAction = null) {
+  resultActionPending = false;
+  resultFocusSide = focusSide;
+  resultReturnFocus = null;
+  show(renderBattleshipGameOver(view));
+  const dialog = prepareResultDialog(document.querySelector('#game-result'));
+  openResultDialog(
+    dialog,
+    focusAction
+      ? dialog.querySelector(`[data-action="${focusAction}"][data-i="${focusSide}"]`)
+      : dialog,
+  );
 }
 
 function syncHangmanAudio() {
@@ -564,9 +609,16 @@ function renderRoute() {
       break;
     case 'battleship-placement': {
       const view = battleship.view();
-      if (view?.stage === 'battle') battleshipBattle.render(view);
+      if (view?.phase === 'finished') redirect('/games/battleship/game-over');
+      else if (view?.stage === 'battle') battleshipBattle.render(view);
       else if (view) showBattleshipPlacement(view);
       else redirect('/games/battleship');
+      break;
+    }
+    case 'battleship-game-over': {
+      const view = battleshipStore.active?.phase === 'finished' ? battleship.view() : null;
+      if (view) showBattleshipGameOver(view);
+      else redirect(battleship.inProgress ? '/games/battleship/play' : '/games/battleship');
       break;
     }
     case 'menu':
@@ -1970,11 +2022,18 @@ app.addEventListener('click', (event) => {
     case 'replay-toggle':
       if (!replayState || replayState.moveIndex >= replayState.source.moves.length) break;
       replayState.playing = !replayState.playing;
+      if (!replayState.playing) replayState.previewing = false;
       renderReplay('replay-toggle');
       scheduleReplay();
       break;
     case 'replay-next':
-      stepReplay(replayState.moveIndex + 1, 'replay-next');
+      if (!replayState) break;
+      if (replayState.kind === 'battleship' && !replayState.previewing) {
+        replayState.playing = false;
+        previewBattleshipShot('replay-next');
+      } else {
+        stepReplay(replayState.moveIndex + 1, 'replay-next');
+      }
       break;
     case 'replay-speed': {
       if (!replayState) break;
@@ -2272,6 +2331,7 @@ reducedMotion.addEventListener('change', () => {
   clearLastMoveCue();
   if (reducedMotion.matches && replayState?.playing) {
     clearTimeout(replayTimer);
+    replayState.previewing = false;
     replayState.playing = false;
     renderReplay();
   }
@@ -2280,9 +2340,11 @@ reducedMotion.addEventListener('change', () => {
 document.addEventListener('visibilitychange', () => {
   clearLastMoveCue();
   syncHangmanAudio();
-  if (document.visibilityState !== 'visible' && replayState?.playing) {
+  if (document.visibilityState !== 'visible' && (replayState?.playing || replayState?.previewing)) {
     clearTimeout(replayTimer);
+    replayState.previewing = false;
     replayState.playing = false;
+    renderReplay();
     renderReplay();
   }
   if (document.visibilityState === 'visible') scheduleLastMoveCue();

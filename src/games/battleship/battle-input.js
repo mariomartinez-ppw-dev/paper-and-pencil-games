@@ -4,7 +4,7 @@ const noticeDuration = 1100;
 const sunkNoticeDuration = 1800;
 const activationKeys = ['Enter', ' '];
 
-export function bindBattleshipBattle(app, session, show, audio, renderOptions) {
+export function bindBattleshipBattle(app, session, show, audio, renderOptions, onFinish) {
   let hold = null;
   let noticeTimer;
 
@@ -82,13 +82,13 @@ export function bindBattleshipBattle(app, session, show, audio, renderOptions) {
     if (!shot) return;
     audio.playMove(shot.result === 'miss' ? 0 : 1, 'battleshipMoveSound');
     const view = session.view();
+    if (view.phase === 'finished') {
+      onFinish();
+      return;
+    }
     render(view, shot);
     if (event.detail === 0) {
-      const selector =
-        view.phase === 'finished'
-          ? `[data-action="battleship-rematch"][data-value="${shot.player}"]`
-          : `[data-fire-player="${view.turn}"]`;
-      app.querySelector(selector)?.focus({ preventScroll: true });
+      app.querySelector(`[data-fire-player="${view.turn}"]`)?.focus({ preventScroll: true });
     }
   });
 
