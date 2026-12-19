@@ -1,3 +1,6 @@
+export const pencilStrokeAttributes =
+  'stroke-width="6" stroke-linecap="round" stroke-linejoin="round"';
+
 export function animateStroke(
   path,
   duration,
@@ -33,4 +36,63 @@ export function animateStroke(
   animation.onfinish = finish;
   sound?.();
   return { cancel, finish };
+}
+
+export function animateStrokeSequence(strokes, { reducedMotion = false, onFinish } = {}) {
+  let index = 0;
+  let activeStroke;
+  let timer;
+  let endsAt;
+  let canceled = false;
+
+  function revealStrokes() {
+    strokes.forEach(({ path }) => path.style.removeProperty('visibility'));
+  }
+
+  if (!reducedMotion) {
+    strokes.forEach(({ path }) => (path.style.visibility = 'hidden'));
+  }
+
+  function advance() {
+    const stroke = strokes[index++];
+    if (!stroke) {
+      onFinish?.();
+      return;
+    }
+
+    const { path, duration, sound } = stroke;
+    endsAt = performance.now() + duration;
+    if (reducedMotion) {
+      sound?.();
+      timer = setTimeout(advance, duration);
+      return;
+    }
+
+    path.style.removeProperty('visibility');
+    activeStroke = animateStroke(path, duration, sound, {
+      onFinish() {
+        queueMicrotask(() => {
+          if (!canceled && !reducedMotion) advance();
+        });
+      },
+    });
+  }
+
+  function cancel() {
+    canceled = true;
+    clearTimeout(timer);
+    activeStroke?.cancel();
+    revealStrokes();
+  }
+
+  function reduceMotion() {
+    if (canceled || reducedMotion) return;
+    reducedMotion = true;
+    activeStroke?.cancel();
+    revealStrokes();
+    timer = setTimeout(advance, Math.max(0, endsAt - performance.now()));
+  }
+
+  advance();
+  return { cancel, reduceMotion };
 }

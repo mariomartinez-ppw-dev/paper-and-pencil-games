@@ -19,6 +19,7 @@ test('renders an accessible board, session score, symbols, and escaped names', (
   setLocale('en');
   const game = new TicTacToeGame(players, () => 0);
   game.play(0);
+  game.play(4);
   const html = renderTicTacToeGame(game, session);
 
   assert.match(html, /&lt;One&gt;/);
@@ -26,7 +27,10 @@ test('renders an accessible board, session score, symbols, and escaped names', (
   assert.match(html, /Session · Draws: 1/);
   assert.match(html, /ttt-grid/);
   assert.match(html, /ttt-score/);
-  assert.match(html, /<svg class="ttt-mark"/);
+  const marks = [...html.matchAll(/<svg class="ttt-mark"[^>]*>/g)].map(([mark]) => mark);
+  assert.equal(marks.length, 2);
+  assert.match(marks[0], /stroke="#FF004D" stroke-width="6" stroke-linecap="round"/);
+  assert.match(marks[1], /stroke="#29ADFF" stroke-width="6" stroke-linecap="round"/);
   assert.match(html, /data-cell="1"/);
   assert.match(html, /Empty cell, row 1, column 2/);
   assert.doesNotMatch(html, /game-result/);
@@ -51,7 +55,7 @@ test('renders the winning line and mirrored result actions after a win', () => {
   game.play(2);
   const html = renderTicTacToeGame(game, session, true);
 
-  assert.match(html, /ttt-winning-line/);
+  assert.match(html, /class="ttt-winning-line"[^>]* stroke-width="6" stroke-linecap="round"/);
   assert.doesNotMatch(html, /class="result-player"/);
   assert.match(html, /Session wins[\s\S]*3/);
   assert.match(html, /Session draws[\s\S]*1/);

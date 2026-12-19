@@ -74,7 +74,7 @@ import {
 } from './game/controller.js';
 import { battleshipReplaySource, hasReplay, replayFrame, replaySpeeds } from './game/replay.js';
 import { renderGameOptionsDialog, renderOptionStateLabel } from './game/view.js';
-import { animateStroke } from './game/stroke.js';
+import { animateStroke, animateStrokeSequence } from './game/stroke.js';
 import { resolveLocale, setLocale, t } from './i18n.js';
 import {
   battleshipPlayerPath,
@@ -163,6 +163,8 @@ let suppressSproutsClick = false;
 let finishTimer;
 let dotsStroke;
 let stopDotsCapture;
+let ticTacToeStrokes;
+let stopTicTacToeVictory;
 let resultActionPending = false;
 let resultFocusSide = 0;
 let resultReturnFocus = null;
@@ -327,7 +329,7 @@ function applyTheme() {
 
 function show(html) {
   battleshipPlacementInput.clear();
-  clearDotsMoveEffects();
+  clearBoardStrokeEffects();
   app.innerHTML = html;
   audio.ambience();
   syncHangmanAudio();
@@ -474,11 +476,15 @@ function playHexWinningTrace() {
   });
 }
 
-function clearDotsMoveEffects() {
+function clearBoardStrokeEffects() {
   dotsStroke?.cancel();
   dotsStroke = undefined;
   stopDotsCapture?.();
   stopDotsCapture = undefined;
+  ticTacToeStrokes?.cancel();
+  ticTacToeStrokes = undefined;
+  stopTicTacToeVictory?.();
+  stopTicTacToeVictory = undefined;
 }
 
 function playDotsStroke(boxCount, reverse) {
@@ -494,11 +500,43 @@ function playDotsStroke(boxCount, reverse) {
       onFinish() {
         dotsStroke = undefined;
         if (boxCount && routeFromHash(location.hash).name === 'game') {
-          stopDotsCapture = audio.playCaptureTone(dotsMoveSound);
+          stopDotsCapture = audio.playScoreTone(dotsMoveSound);
         }
       },
     },
   );
+}
+
+function playTicTacToeStrokes(cell) {
+  const setting = 'ticTacToeMoveSound';
+  const paths = app.querySelectorAll(`.ttt-cell[data-cell="${cell}"] .ttt-mark path`);
+  const winningPath = app.querySelector('.ttt-winning-line path');
+  const continuous = paths.length === 1;
+  const markDuration = continuous ? 180 : 90;
+  const strokes = Array.from(paths, (path) => ({
+    path,
+    duration: markDuration,
+    sound: () => audio.playPencilStroke(setting, { duration: markDuration, continuous }),
+  }));
+  if (winningPath) {
+    const duration = 200;
+    strokes.push({
+      path: winningPath,
+      duration,
+      sound: () => audio.playPencilStroke(setting, { duration, continuous: true }),
+    });
+  }
+
+  audio.vibrate(winningPath ? 35 : 12);
+  ticTacToeStrokes = animateStrokeSequence(strokes, {
+    reducedMotion: reducedMotion.matches,
+    onFinish() {
+      ticTacToeStrokes = undefined;
+      if (winningPath && routeFromHash(location.hash).name === 'tic-tac-toe-game') {
+        stopTicTacToeVictory = audio.playScoreTone(setting);
+      }
+    },
+  });
 }
 
 function showGameOver(game, focusSide = 0, focusAction = null) {
@@ -1177,34 +1215,21 @@ function moveTicTacToe(cell) {
   const result = ticTacToeGame.play(cell);
   if (!result) return;
 
-  audio.playMove(result.winner === null ? 0 : 1, 'ticTacToeMoveSound');
   ticTacToeStore.active = ticTacToeGame;
-  if (!result.done) {
-    save();
-    show(
-      renderTicTacToeGame(
-        ticTacToeGame,
-        ticTacToeStore.session,
-        false,
-        openTicTacToeColorSelectors,
-        null,
-        store.settings,
-      ),
-    );
-    return;
-  }
   const session = ticTacToeStore.session;
-  if (result.winner === null) session.draws++;
-  else {
-    const winnerId = ticTacToeGame.players[result.winner].id;
-    session.wins[session.playerIds.indexOf(winnerId)]++;
+  if (result.done) {
+    if (result.draw) session.draws++;
+    else {
+      const winnerId = ticTacToeGame.players[result.winner].id;
+      session.wins[session.playerIds.indexOf(winnerId)]++;
+    }
+    completeGameStore(ticTacToeStore, ticTacToeGame, {
+      players: ticTacToeGame.players.map((player) => ({ ...player })),
+      winnerId: result.draw ? null : ticTacToeGame.players[result.winner].id,
+      xPlayerId: ticTacToeGame.players[ticTacToeGame.xPlayer].id,
+      date: new Date().toISOString(),
+    });
   }
-  completeGameStore(ticTacToeStore, ticTacToeGame, {
-    players: ticTacToeGame.players.map((player) => ({ ...player })),
-    winnerId: result.winner === null ? null : ticTacToeGame.players[result.winner].id,
-    xPlayerId: ticTacToeGame.players[ticTacToeGame.xPlayer].id,
-    date: new Date().toISOString(),
-  });
   save();
   show(
     renderTicTacToeGame(
@@ -1216,6 +1241,9 @@ function moveTicTacToe(cell) {
       store.settings,
     ),
   );
+  playTicTacToeStrokes(cell);
+  if (!result.done) return;
+
   clearFinishTimer();
   const completedGame = ticTacToeGame;
   finishTimer = setTimeout(() => {
@@ -2300,7 +2328,10 @@ app.addEventListener('click', (event) => {
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 reducedMotion.addEventListener('change', () => {
-  if (reducedMotion.matches) dotsStroke?.finish();
+  if (reducedMotion.matches) {
+    dotsStroke?.finish();
+    ticTacToeStrokes?.reduceMotion();
+  }
   if (reducedMotion.matches && replayState?.playing) {
     clearTimeout(replayTimer);
     replayState.previewing = false;
@@ -2309,7 +2340,7 @@ reducedMotion.addEventListener('change', () => {
   }
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) clearDotsMoveEffects();
+  if (document.hidden) clearBoardStrokeEffects();
   syncHangmanAudio();
   if (document.visibilityState !== 'visible' && (replayState?.playing || replayState?.previewing)) {
     clearTimeout(replayTimer);
@@ -2330,7 +2361,7 @@ window.addEventListener('hashchange', () => {
   renderRoute();
 });
 window.addEventListener('pagehide', audio.stopHangmanCue);
-window.addEventListener('pagehide', clearDotsMoveEffects);
+window.addEventListener('pagehide', clearBoardStrokeEffects);
 window.addEventListener('pageshow', syncHangmanAudio);
 applyLanguage();
 applyTheme();

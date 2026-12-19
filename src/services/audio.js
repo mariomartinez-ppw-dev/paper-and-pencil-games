@@ -33,7 +33,7 @@ export function createAudioService(settings) {
   let classroomStopTimer;
   let pencilBuffers;
   let pencilLoading;
-  let lastPencilIndex = -1;
+  let lastPencilSample;
   let keyPressBuffer;
   let heartbeatBuffer;
   let lossBuffer;
@@ -177,20 +177,41 @@ export function createAudioService(settings) {
     }
   }
 
-  function playPencilSample(current, samples, pitchVariation, volumeVariation = 0) {
+  function playPencilSample(
+    current,
+    samples,
+    { pitchVariation, volumeVariation = 0, duration, continuous = false },
+  ) {
     let index = Math.floor(Math.random() * samples.length);
+    const lastPencilIndex = samples.indexOf(lastPencilSample);
     if (samples.length > 1 && index === lastPencilIndex) {
       index = (index + 1 + Math.floor(Math.random() * (samples.length - 1))) % samples.length;
     }
-    lastPencilIndex = index;
     const sample = samples[index];
+    lastPencilSample = sample;
     const source = current.createBufferSource();
     const gain = current.createGain();
     source.buffer = sample.buffer;
-    source.playbackRate.value = 1 + (Math.random() * 2 - 1) * pitchVariation;
-    gain.gain.value = sample.volume * (1 + (Math.random() * 2 - 1) * volumeVariation);
+    const minRate = 1 - pitchVariation;
+    const maxRate = continuous
+      ? Math.min(1 + pitchVariation, sample.buffer.duration / duration)
+      : 1 + pitchVariation;
+    const rate = minRate + Math.random() * (maxRate - minRate);
+    const volume = sample.volume * (1 + (Math.random() * 2 - 1) * volumeVariation);
+    source.playbackRate.value = rate;
+    gain.gain.value = volume;
     source.connect(gain).connect(current.destination);
-    source.start();
+    if (!duration || (!continuous && sample.buffer.duration / rate <= duration)) {
+      source.start();
+      return;
+    }
+
+    const start = current.currentTime;
+    const end = start + duration;
+    gain.gain.setValueAtTime(volume, Math.max(start, end - 0.015));
+    gain.gain.linearRampToValueAtTime(0, end);
+    source.start(start);
+    source.stop(end);
   }
 
   function pencilStroke(soundSetting) {
@@ -198,7 +219,7 @@ export function createAudioService(settings) {
     if (!current) return;
     loadPencilBuffers(current).then((samples) => {
       if (!samples.length || !settings.sound || !settings[soundSetting]) return;
-      playPencilSample(current, samples, 0.02);
+      playPencilSample(current, samples, { pitchVariation: 0.02 });
     });
   }
 
@@ -208,9 +229,21 @@ export function createAudioService(settings) {
     );
   }
 
-  function playPencilStroke(soundSetting) {
+  function playPencilStroke(soundSetting, { duration, continuous = false } = {}) {
     if (!strokeSoundEnabled(soundSetting) || !pencilBuffers?.length) return;
-    playPencilSample(context, pencilBuffers.slice(0, 3), 0.05, 0.05);
+    const seconds = duration / 1000;
+    const pitchVariation = 0.05;
+    const samples = pencilBuffers.slice(0, 3);
+    const candidates = continuous
+      ? samples.filter(({ buffer }) => buffer.duration >= seconds * (1 - pitchVariation))
+      : samples;
+    if (!candidates.length) return;
+    playPencilSample(context, candidates, {
+      pitchVariation,
+      volumeVariation: 0.05,
+      duration: seconds,
+      continuous,
+    });
   }
 
   function tone(frequency, delay = 0) {
@@ -240,7 +273,7 @@ export function createAudioService(settings) {
     vibrate(boxCount ? 35 : 12);
   }
 
-  function playCaptureTone(soundSetting) {
+  function playScoreTone(soundSetting) {
     if (!strokeSoundEnabled(soundSetting)) return;
     tone(440);
     const timer = setTimeout(() => {
@@ -366,11 +399,11 @@ export function createAudioService(settings) {
   document.addEventListener('visibilitychange', ambience);
   return {
     ambience,
-    playCaptureTone,
     playHangmanLoss,
     playKeyPress,
     playMove,
     playPencilStroke,
+    playScoreTone,
     stopHangmanCue,
     unlock,
     updateHangmanHeartbeat,

@@ -1862,14 +1862,6 @@ button.battleship-cell:active {
   width: 76%;
   height: 76%;
   overflow: visible;
-  animation: ink 0.18s ease-out;
-}
-.ttt-mark path {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 8;
 }
 .ttt-winning-line {
   position: absolute;
@@ -1879,22 +1871,6 @@ button.battleship-cell:active {
   height: 100%;
   overflow: visible;
   pointer-events: none;
-}
-.ttt-winning-line path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-width: 13;
-  filter: drop-shadow(0 1px 0 var(--paper));
-  animation: ttt-line 0.35s ease-out both;
-  stroke-dasharray: 290;
-}
-@keyframes ttt-line {
-  from {
-    stroke-dashoffset: 290;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 .ttt-player-mark {
   min-width: 24px;

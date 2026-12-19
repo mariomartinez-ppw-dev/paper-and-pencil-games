@@ -91,3 +91,54 @@ test('a synchronized pencil stroke skips unloaded samples and never queues a lat
   audio.playPencilStroke('dotsMoveSound');
   assert.equal(played.length, 2);
 });
+
+test('short pencil strokes end on time and continuous strokes use a full-length sample', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => ({
+    ok: true,
+    arrayBuffer: async () => new Uint8Array([url.endsWith('stroke-3.wav') ? 19 : 14]).buffer,
+  }));
+  t.mock.method(Math, 'random', () => 0.5);
+  const played = [];
+  const context = {
+    state: 'running',
+    currentTime: 1,
+    decodeAudioData: async (sample) => ({ duration: new Uint8Array(sample)[0] / 100 }),
+    createBufferSource: () => ({
+      connect: (gain) => gain,
+      playbackRate: {},
+      start(time) {
+        played.push({ length: this.buffer.duration, rate: this.playbackRate.value, start: time });
+      },
+      stop(time) {
+        played.at(-1).end = time;
+      },
+    }),
+    createGain: () => ({
+      connect() {},
+      gain: { setValueAtTime() {}, linearRampToValueAtTime() {} },
+    }),
+  };
+  globalThis.window = {
+    AudioContext: function () {
+      return context;
+    },
+  };
+  globalThis.document = { addEventListener() {} };
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.document;
+  });
+
+  const audio = createAudioService({ sound: true, ticTacToeMoveSound: true });
+  audio.unlock();
+  await setImmediate();
+  audio.playPencilStroke('ticTacToeMoveSound', { duration: 90 });
+  audio.playPencilStroke('ticTacToeMoveSound', { duration: 180, continuous: true });
+  audio.playPencilStroke('ticTacToeMoveSound', { duration: 200, continuous: true });
+
+  assert.deepEqual(played, [
+    { length: 0.14, rate: 1, start: 1, end: 1.09 },
+    { length: 0.19, rate: 1, start: 1, end: 1.18 },
+    { length: 0.19, rate: 0.95, start: 1, end: 1.2 },
+  ]);
+});

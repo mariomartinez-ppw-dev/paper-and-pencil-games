@@ -10,21 +10,31 @@ import {
 } from '../src/game/view.js';
 import { setLocale } from '../src/i18n.js';
 
-test('renders conquered boxes without exposed rounded corners and hides controls in a dialog', () => {
+test('renders captured boxes below uniform player strokes and hides controls in a dialog', () => {
   const players = [
     { name: 'Ada', color: '#ff004d' },
     { name: 'Linus', color: '#1d2b53' },
   ];
-  const game = new Game(2, players);
-  game.boxes = { '0-0': 0 };
-  game.edges = { 'h-0-0': 0 };
-  game.scores = [1, 0];
+  const game = new Game(3, players);
+  game.turn = 0;
+  game.play('h', 0, 0);
+  game.play('h', 1, 0);
+  game.play('v', 0, 0);
+  game.play('v', 0, 1);
+  game.play('h', 2, 1);
+  game.play('v', 1, 2);
 
   const html = renderGame(game, { sound: true, ambient: false });
 
-  assert.doesNotMatch(html, /<rect/);
-  assert.doesNotMatch(html, /stroke="var\(--ink\)" stroke-width="9"/);
-  assert.match(html, /stroke="#ff004d" stroke-width="6"/);
+  const fill = '<path d="M22 22h84v84h-84Z" fill="#1d2b53" stroke="none" fill-opacity=".85"/>';
+  const edges = [...html.matchAll(/<path class="board-edge"[^>]* stroke="(#[\da-f]+)"[^>]*>/g)];
+  assert.equal(edges.length, 6);
+  assert.equal(edges.filter(([, color]) => color === '#ff004d').length, 3);
+  assert.equal(edges.filter(([, color]) => color === '#1d2b53').length, 3);
+  assert.ok(html.includes(fill) && html.indexOf(fill) < html.indexOf(edges[0][0]));
+  for (const [edge] of edges) {
+    assert.match(edge, /stroke-width="6" stroke-linecap="round"/);
+  }
   assert.match(html, /<dialog id="game-options"/);
   assert.match(html, /data-action="open-game-options"/);
   assert.match(html, /Move and box capture sounds: On/);

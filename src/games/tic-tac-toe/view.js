@@ -1,4 +1,5 @@
 import { renderGameOptionsControl } from '../../game/view.js';
+import { pencilStrokeAttributes } from '../../game/stroke.js';
 import { rankedTicTacToePlayers, ticTacToePlayerStats } from '../../state/app-store.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
@@ -32,7 +33,7 @@ function renderMark(symbol, color) {
     symbol === 'X'
       ? '<path d="M21 20C38 36 60 61 80 80"/><path d="M80 19C62 38 39 62 20 81"/>'
       : '<path d="M51 18C31 15 18 30 18 50C18 70 31 83 50 82C70 81 82 67 82 48C81 29 69 17 51 18Z"/>';
-  return `<svg class="ttt-mark" viewBox="0 0 100 100" style="color:${color}" aria-hidden="true">${paths}</svg>`;
+  return `<svg class="ttt-mark" viewBox="0 0 100 100" stroke="${color}" ${pencilStrokeAttributes} fill="none" aria-hidden="true">${paths}</svg>`;
 }
 
 function renderGrid() {
@@ -77,7 +78,7 @@ function winningLine(game) {
   const start = point(first);
   const end = point(last);
   const color = game.players[game.winner].color;
-  return `<svg class="ttt-winning-line" viewBox="0 0 300 300" aria-hidden="true"><path d="M${start.x} ${start.y} Q${(start.x + end.x) / 2 + 2} ${(start.y + end.y) / 2 - 3} ${end.x} ${end.y}" stroke="${color}"/></svg>`;
+  return `<svg class="ttt-winning-line" viewBox="0 0 300 300" stroke="${color}" ${pencilStrokeAttributes} fill="none" aria-hidden="true"><path d="M${start.x} ${start.y} Q${(start.x + end.x) / 2 + 2} ${(start.y + end.y) / 2 - 3} ${end.x} ${end.y}"/></svg>`;
 }
 
 function renderBoard(game) {

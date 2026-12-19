@@ -2,6 +2,7 @@ import { displayPlayerInitials, displayPlayerName, formatNumber, t } from '../i1
 import { contrast, escapeHtml } from '../utils.js';
 import { gameIds } from '../games/registry.js';
 import { renderPlayerPanel, renderReplayControls, renderResultDialog } from './shared-view.js';
+import { pencilStrokeAttributes } from './stroke.js';
 
 const playerBorderPath =
   'M15.5 2h16.7c5 .2 12.7 1 19.1.7 4.3.5 8.6-.3 13 .3 6.1 0 12.3-1 18.4-.7 5.9.4 10.1.5 17.6.4 7.4-.5 10.7 0 10.2 7.3q-.3 9-.1 16c0 8.7 1.3 25-.6 27.6-3 3.8-10 1-14.3 1.2-4-.2-9.6 1-13.5 0-5-.7-8.3.7-13.2.3-5 0-9.7-.8-14.5.3a64 64 0 0 1-19.2-.5c-5.9-.9-10 0-15.9-.1-4.7 0-15 1.8-16.6 0S2.2 43 2.2 39.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4 0-10.2C4.7.5 11.6 2.5 15.5 2';
@@ -29,8 +30,8 @@ function renderBoard(game) {
         const player = game.players[game.boxes[key]];
         const x = margin + column * step;
         const y = margin + row * step;
-        const fillPath = `M${x - 1} ${y + 1} Q${x + step / 2} ${y - 1} ${x + step + 1} ${y} L${x + step} ${y + step + 1} Q${x + step / 2} ${y + step - 1} ${x - 1} ${y + step} Z`;
-        svg += `<g><path d="${fillPath}" fill="${player.color}" opacity=".85"/><text x="${x + 42}" y="${y + 49}" text-anchor="middle" fill="${contrast(player.color)}" font-size="26" font-style="italic" transform="rotate(${game.boxes[key] ? 180 : 0} ${x + 42} ${y + 42})">${escapeHtml(initials(player))}</text></g>`;
+        const fillPath = `M${x} ${y}h${step}v${step}h-${step}Z`;
+        svg += `<g><path d="${fillPath}" fill="${player.color}" stroke="none" fill-opacity=".85"/><text x="${x + 42}" y="${y + 49}" text-anchor="middle" fill="${contrast(player.color)}" font-size="26" font-style="italic" transform="rotate(${game.boxes[key] ? 180 : 0} ${x + 42} ${y + 42})">${escapeHtml(initials(player))}</text></g>`;
       }
     }
   }
@@ -49,7 +50,10 @@ function renderBoard(game) {
         const controlY = (y + y2) / 2 + (direction === 'h' ? -1.5 : 0);
         const path = `M${x} ${y} Q${controlX} ${controlY} ${x2} ${y2}`;
         const isLastMove = taken && !game.replaying && key === game.lastMove;
-        svg += `<path class="board-edge" d="${path}" stroke="${color}" stroke-width="${taken ? 6 : 1.5}" stroke-linecap="round" stroke-dasharray="${taken ? 'none' : '2 7'}" opacity="${taken ? 1 : 0.38}" fill="none"${isLastMove ? ' data-last-move' : ''}/>`;
+        const attributes = taken
+          ? pencilStrokeAttributes
+          : 'stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 7" opacity="0.38"';
+        svg += `<path class="board-edge" d="${path}" stroke="${color}" ${attributes} fill="none"${isLastMove ? ' data-last-move' : ''}/>`;
         if (!taken && !game.done && !game.replaying) {
           const hitArea =
             direction === 'h' ? `M${x + 16} ${y} H${x2 - 16}` : `M${x} ${y + 16} V${y2 - 16}`;
