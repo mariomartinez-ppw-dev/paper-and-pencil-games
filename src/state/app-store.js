@@ -1,4 +1,10 @@
 import { palette } from '../constants.js';
+import {
+  defaultOptions as defaultBattleshipOptions,
+  restoreGame as restoreBattleshipGame,
+  validOptions as validBattleshipOptions,
+} from '../games/battleship/Game.js';
+import { restorePlacementDraft } from '../games/battleship/placement.js';
 import { displayPlayerName } from '../i18n.js';
 
 export const storageKey = 'paper-pencil-games-v1';
@@ -65,6 +71,7 @@ const defaultSettings = {
   ticTacToeMoveSound: true,
   hexMoveSound: true,
   sproutsMoveSound: true,
+  battleshipMoveSound: true,
   hangmanEffects: false,
   ambient: false,
   vibration: false,
@@ -166,6 +173,15 @@ export function normalizeStore(stored = {}) {
   if (typeof settings.hangmanKeySound !== 'boolean') {
     settings.hangmanKeySound = Boolean(settings.sound);
   }
+  if (typeof settings.battleshipMoveSound !== 'boolean') {
+    settings.battleshipMoveSound = defaultSettings.battleshipMoveSound;
+  }
+
+  const activeBattleship = restoreBattleshipGame(stored.games?.battleship?.active);
+  const savedBattleshipOptions = stored.games?.battleship?.options;
+  const { size, salvo, peek } = validBattleshipOptions(savedBattleshipOptions)
+    ? savedBattleshipOptions
+    : (activeBattleship?.options ?? defaultBattleshipOptions);
 
   return {
     version: 1,
@@ -177,6 +193,11 @@ export function normalizeStore(stored = {}) {
       hex: { ...hex, history: hexHistory, last: hexLast },
       sprouts: { ...sprouts, history: sproutsHistory, last: sproutsLast },
       hangman: { ...hangman, history: hangmanHistory, last: hangmanLast },
+      battleship: {
+        active: activeBattleship,
+        options: { size, salvo, peek },
+        draft: restorePlacementDraft(activeBattleship, stored.games?.battleship?.draft),
+      },
     },
   };
 }

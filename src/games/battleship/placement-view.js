@@ -1,0 +1,66 @@
+import { t } from '../../i18n.js';
+import { renderBoard, renderShip } from './board-view.js';
+
+const action = (id, label, attributes = '') =>
+  `<button type="button" data-action="battleship-placement" data-battleship="${id}" ${attributes}>${label}</button>`;
+
+export function renderPlacementPreview(size, preview) {
+  if (!preview) return '';
+  const conflicts = preview.conflicts
+    .map(
+      (cell) =>
+        `<span aria-hidden="true" class="battleship-conflict" style="grid-area:${Math.floor(cell / size) + 2}/${(cell % size) + 2}"></span>`,
+    )
+    .join('');
+  const ship = preview.ship.cells.length
+    ? renderShip(size, preview.ship, { preview: true, invalid: !preview.valid })
+    : '';
+  return conflicts + ship;
+}
+
+function renderPlacementBoard({ size, fleet, editing, selected, preview }) {
+  const occupied = new Map(fleet.flatMap((ship) => ship.cells.map((cell) => [cell, ship.id])));
+  const ships = fleet
+    .map((ship) => renderShip(size, ship, { selected: ship.id === selected }))
+    .join('');
+  return renderBoard(
+    size,
+    t('battleship.board'),
+    (cell, coord, area) => {
+      const style = `class="battleship-cell" style="${area}"`;
+      if (!editing) return `<span ${style} aria-hidden="true"></span>`;
+      const shipId = occupied.get(cell);
+      const label = shipId ? `${coord}, ${t(`battleship.ship.${shipId}`)}` : coord;
+      const ship = shipId
+        ? `data-placement-ship="${shipId}" aria-pressed="${shipId === selected}"`
+        : '';
+      return action('cell', '', `${style} data-value="${cell}" ${ship} aria-label="${label}"`);
+    },
+    `${ships}<div data-placement-preview>${renderPlacementPreview(size, preview)}</div>`,
+  );
+}
+
+export function renderBattleshipPlacement(view) {
+  if (view.stage === 'pass') {
+    return `<section class="center battleship-transition">
+      <h1 tabindex="-1" id="battleship-heading">${t('battleship.passTitle')}</h1>
+      ${action('pass', t('battleship.passButton'))}
+    </section>`;
+  }
+  const { editing, preview, selected } = view;
+  return `<section class="battleship-placement${editing ? ' editing' : ''}" data-player-side="${view.player}">
+    <header class="battleship-heading">
+      <button type="button" class="battleship-back" data-action="battleship-placement" data-battleship="menu" aria-label="${t('battleship.back')}">←</button>
+      <span class="battleship-player">${t('battleship.player', { number: view.player + 1 })}</span>
+      <h1 tabindex="-1" id="battleship-heading">${t('battleship.place')}</h1>
+      <p class="note">${t('battleship.private')}</p>
+    </header>
+    <div class="battleship-tools">
+      ${action('random', t('battleship.random'))}
+      ${editing ? action('rotate', t('battleship.rotate'), selected ? '' : 'hidden') : action('edit', t('battleship.edit'))}
+    </div>
+    ${renderPlacementBoard(view)}
+    <p class="battleship-help${preview ? ' invalid' : ''}" role="status">${preview ? t('battleship.invalid') : editing ? t('battleship.editHelp') : ''}</p>
+    ${action('ready', t('battleship.ready'), `class="battleship-ready"${preview ? ' disabled' : ''}`)}
+  </section>`;
+}

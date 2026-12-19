@@ -6,6 +6,7 @@ export const gameIds = {
   hex: 'hex',
   sprouts: 'sprouts',
   hangman: 'hangman',
+  battleship: 'battleship',
 };
 
 export const games = [
@@ -45,6 +46,13 @@ export const games = [
     descriptionKey: 'catalog.hangman.description',
     status: 'available',
     entryPath: '/games/hangman',
+  },
+  {
+    id: gameIds.battleship,
+    title: 'Sea Battle',
+    descriptionKey: 'catalog.battleship.description',
+    status: 'available',
+    entryPath: '/games/battleship',
   },
 ];
 

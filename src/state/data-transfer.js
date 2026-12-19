@@ -1,4 +1,9 @@
 import { hydrateGame } from '../game/Game.js';
+import {
+  restoreGame as restoreBattleshipGame,
+  validOptions as validBattleshipOptions,
+} from '../games/battleship/Game.js';
+import { restorePlacementDraft } from '../games/battleship/placement.js';
 import { hangmanErrorLimit, hydrateHangmanGame } from '../games/hangman/Game.js';
 import { hexSizes, hydrateHexGame } from '../games/hex/Game.js';
 import { hydrateSproutsGame } from '../games/sprouts/Game.js';
@@ -271,6 +276,7 @@ export function parseImport(source) {
       !Object.entries(settingsChecks).every(([key, check]) =>
         versioned ? check(value.settings[key]) : optional(value.settings[key], check),
       ) ||
+      !optional(value.settings.battleshipMoveSound, boolean) ||
       !moveSoundSettings.every((key) =>
         value.version === exportVersion
           ? boolean(value.settings[key])
@@ -291,7 +297,17 @@ export function parseImport(source) {
     if (
       !record(value.games) ||
       !gameSection(value.games.dotsAndBoxes, 'dotsAndBoxes') ||
-      !Object.keys(value.games).every((name) => Object.hasOwn(models, name)) ||
+      !Object.keys(value.games).every(
+        (name) => name === 'battleship' || Object.hasOwn(models, name),
+      ) ||
+      !optional(
+        value.games.battleship,
+        (game) =>
+          record(game) &&
+          (game.active === null || Boolean(restoreBattleshipGame(game.active))) &&
+          optional(game.options, validBattleshipOptions) &&
+          (game.draft == null || Boolean(restorePlacementDraft(game.active, game.draft))),
+      ) ||
       !Object.keys(models).every((name) =>
         versioned || Object.hasOwn(value.games, name) ? gameSection(value.games[name], name) : true,
       )

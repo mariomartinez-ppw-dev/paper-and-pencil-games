@@ -119,6 +119,7 @@ const gameSoundOptions = {
   [gameIds.ticTacToe]: [['ticTacToeMoveSound', 'game.moveAndWinSounds']],
   [gameIds.hex]: [['hexMoveSound', 'game.moveAndWinSounds']],
   [gameIds.sprouts]: [['sproutsMoveSound', 'game.moveAndWinSounds']],
+  [gameIds.battleship]: [['battleshipMoveSound', 'battleship.shotSounds']],
   [gameIds.hangman]: [
     ['hangmanKeySound', 'hangman.keySound'],
     ['hangmanEffects', 'hangman.effects'],
@@ -133,7 +134,7 @@ export function renderSoundOptionLabel(key, enabled) {
 
 export function renderGameOptions(
   settings = {},
-  { gameId = gameIds.dotsAndBoxes, fromMenu = false } = {},
+  { gameId = gameIds.dotsAndBoxes, fromMenu = false, matchControls = '' } = {},
 ) {
   const muted = settings.sound === false;
   const disabled = muted ? ' disabled aria-describedby="game-sound-disabled"' : '';
@@ -149,7 +150,7 @@ export function renderGameOptions(
   const close = (key) => `<button data-action="close-game-options" autofocus>${t(key)}</button>`;
   const menuAction = gameId === gameIds.dotsAndBoxes ? 'pause' : `${gameId}-menu`;
   const menu = `<button data-action="${menuAction}">${t('game.returnToMenu', { game: escapeHtml(gameById(gameId).title) })}</button>`;
-  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2><div class="game-options-actions">${fromMenu ? '' : close('menu.resume')}${sounds}${ambience}${mutedNote}${fromMenu ? close('common.back') : menu}</div></div>`;
+  return `<div class="game-options-card"><h2 id="game-options-title">${t('game.options')}</h2>${matchControls}<div class="game-options-actions">${fromMenu ? '' : close('menu.resume')}${sounds}${ambience}${mutedNote}${fromMenu ? close('common.back') : menu}</div></div>`;
 }
 
 export function renderGameOptionsTrigger({ compact = false, hasMoves = false } = {}) {

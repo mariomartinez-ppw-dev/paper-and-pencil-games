@@ -40,6 +40,16 @@ import {
   renderSproutsRules,
 } from './games/sprouts/index.js';
 import { nearestAvailableSpot, snapDistanceForCanvas } from './games/sprouts/input.js';
+import { bindBattleshipBattle } from './games/battleship/battle-input.js';
+import { validOptions as validBattleshipOptions } from './games/battleship/Game.js';
+import {
+  renderBattleshipMenu,
+  renderBattleshipRules,
+  renderMatchOptions,
+} from './games/battleship/menu-view.js';
+import { createBattleshipSession } from './games/battleship/session.js';
+import { renderBattleshipPlacement } from './games/battleship/placement-view.js';
+import { bindBattleshipPlacement } from './games/battleship/placement-input.js';
 import HangmanGame, { hangmanErrorLimit, hydrateHangmanGame } from './games/hangman/Game.js';
 import {
   renderHangmanGame,
@@ -89,7 +99,19 @@ const ticTacToeStore = store.games.ticTacToe;
 const hexStore = store.games.hex;
 const sproutsStore = store.games.sprouts;
 const hangmanStore = store.games.hangman;
+const battleshipStore = store.games.battleship;
+const battleship = createBattleshipSession(
+  battleshipStore.active,
+  (game, draft) => {
+    battleshipStore.active = game;
+    battleshipStore.draft = draft;
+    save();
+  },
+  { savedDraft: battleshipStore.draft },
+);
 const audio = createAudioService(store.settings);
+const battleshipBattle = bindBattleshipBattle(app, battleship, show, audio, store.settings);
+const battleshipPlacementInput = bindBattleshipPlacement(app, battleship, show);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lastMoveDelay = 5000;
 const lastMoveInterval = 5000;
@@ -255,6 +277,7 @@ function applyTheme() {
 }
 
 function show(html) {
+  battleshipPlacementInput.clear();
   clearLastMoveCue();
   app.innerHTML = html;
   audio.ambience();
@@ -480,6 +503,10 @@ function redirect(path) {
 
 function renderRoute() {
   const route = routeFromHash(location.hash);
+  if (route.name !== 'battleship-placement') {
+    battleshipBattle.leave();
+    battleship.leave();
+  }
   if (route.name === 'redirect') {
     redirect(route.to);
     return;
@@ -491,6 +518,26 @@ function renderRoute() {
     case 'catalog':
       show(renderCatalog());
       break;
+    case 'battleship-menu':
+      show(
+        renderBattleshipMenu(
+          battleship.hasGame,
+          battleship.inProgress,
+          store.settings,
+          battleshipStore.options,
+        ),
+      );
+      break;
+    case 'battleship-rules':
+      show(renderBattleshipRules(battleshipStore.options));
+      break;
+    case 'battleship-placement': {
+      const view = battleship.view();
+      if (view?.stage === 'battle') battleshipBattle.render(view);
+      else if (view) show(renderBattleshipPlacement(view));
+      else redirect('/games/battleship');
+      break;
+    }
     case 'menu':
       show(renderMenu(Boolean(dotsStore.active), undefined, store.settings));
       break;
@@ -925,9 +972,13 @@ function showSproutsGameOver(currentGame, focusSide = 0, focusAction = null) {
 
 function resetGameOptions(dialog) {
   restartApprovals.clear();
+  const gameId = dialog.dataset.optionsGame;
+  const fromMenu = dialog.dataset.optionsMenu === 'true';
   dialog.innerHTML = renderGameOptions(store.settings, {
-    gameId: dialog.dataset.optionsGame,
-    fromMenu: dialog.dataset.optionsMenu === 'true',
+    gameId,
+    fromMenu,
+    matchControls:
+      gameId === gameIds.battleship && fromMenu ? renderMatchOptions(battleshipStore.options) : '',
   });
 }
 
@@ -1488,6 +1539,16 @@ app.addEventListener('change', (event) => {
     updateSetupColorSelection();
     return;
   }
+  const battleshipOption = event.target.dataset.battleshipOption;
+  if (battleshipOption) {
+    const value = battleshipOption === 'size' ? Number(event.target.value) : event.target.checked;
+    const options = { ...battleshipStore.options, [battleshipOption]: value };
+    if (validBattleshipOptions(options)) {
+      battleshipStore.options = options;
+      save();
+    }
+    return;
+  }
   const key = event.target.dataset.setting;
   if (!key) return;
   store.settings[key] =
@@ -1747,6 +1808,7 @@ app.addEventListener('click', (event) => {
     case 'request-restart': {
       clearLastMoveCue();
       const dialog = document.querySelector('#game-options');
+      if (dialog.dataset.optionsGame === gameIds.battleship) battleshipBattle.endPeek();
       if (data.action === 'request-restart') {
         restartApprovals.clear();
         showRestartConfirmation(dialog);
@@ -1918,7 +1980,51 @@ app.addEventListener('click', (event) => {
       else if (data.game === gameIds.hex) navigate('/games/hex');
       else if (data.game === gameIds.sprouts) navigate('/games/sprouts');
       else if (data.game === gameIds.hangman) navigate('/games/hangman');
+      else if (data.game === gameIds.battleship) navigate('/games/battleship');
       break;
+    case 'battleship-menu':
+      battleshipBattle.leave();
+      navigate('/games/battleship');
+      break;
+    case 'battleship-placement': {
+      const action = data.battleship;
+      if (action === 'rules') return navigate('/games/battleship/how-to-play');
+      if (action === 'menu') {
+        battleshipBattle.leave();
+        return navigate('/games/battleship');
+      }
+      if (action === 'new' || action === 'rematch') {
+        if (battleship.inProgress && !confirm(t('game.replaceUnfinished'))) return;
+        battleshipBattle.leave();
+        battleship.start(action === 'new' ? battleshipStore.options : undefined);
+        return navigate('/games/battleship/play');
+      }
+      if (action === 'resume') return navigate('/games/battleship/play');
+
+      battleship.place(action, data.value);
+      const view = battleship.view();
+      if (!view) break;
+      if (view.stage === 'battle') {
+        battleshipBattle.render(view);
+        if (event.detail === 0) app.querySelector('[data-fire-cell]')?.focus();
+        break;
+      }
+      show(renderBattleshipPlacement(view));
+      if (action === 'ready' || action === 'pass') {
+        app.querySelector('#battleship-heading').focus();
+      } else if (action === 'edit') {
+        app.querySelector('[data-placement-ship]')?.focus({ preventScroll: true });
+      } else {
+        const controls = app.querySelectorAll('[data-battleship]');
+        Array.from(controls)
+          .find(
+            (control) =>
+              control.dataset.battleship === action && control.dataset.value === data.value,
+          )
+          ?.focus({ preventScroll: true });
+      }
+      break;
+    }
     case 'hangman-new':
       if (hangmanStore.active && !confirm(t('game.replaceUnfinished'))) return;
       hangmanStore.proposer ??= 0;
