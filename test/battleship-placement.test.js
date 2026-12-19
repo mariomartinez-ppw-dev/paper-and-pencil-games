@@ -310,6 +310,7 @@ test('Battleship menu links to its illustrated rules and renders the saved optio
   assert.equal(
     win
       .replaceAll('battleship-rule-win', 'battleship-rule-hide')
+      .replaceAll('battleship-hatch-win-', 'battleship-hatch-hide-')
       .replaceAll('battleship-rule-ship sunk', 'battleship-rule-ship')
       .replace(/<path class="battleship-strike"[^>]*\/>/g, ''),
     hide,

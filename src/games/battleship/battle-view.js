@@ -49,7 +49,7 @@ export function renderBattleBoard(view, player, { peek, replaying, targetShot, d
       ? board.revealedShips.filter(({ id }) => sunk.has(id))
       : board.revealedShips;
   const ships = visibleShips
-    .map((ship) => renderShip(size, ship, { sunk: sunk.has(ship.id) }))
+    .map((ship) => renderShip(size, ship, { sunk: sunk.has(ship.id), context: `battle-${player}` }))
     .join('');
   const label = t(peek ? 'battleship.ownWaters' : 'battleship.waters', {
     player: playerName(target),
@@ -86,7 +86,7 @@ function renderFleetStatus(board) {
     .map(({ id, length, sunk }) => {
       const ship = t(`battleship.ship.${id}`);
       const label = t(sunk ? 'battleship.silhouetteSunk' : 'battleship.silhouetteIntact', { ship });
-      return `<li class="battleship-ship${sunk ? ' sunk' : ''}" style="--ship-length:${length}" title="${label}" aria-label="${label}">${shipDrawing(id, true, sunk)}</li>`;
+      return `<li class="battleship-ship${sunk ? ' sunk' : ''}" style="--ship-length:${length}" title="${label}" aria-label="${label}">${shipDrawing(id, length, true, { sunk })}</li>`;
     })
     .join('');
   return `<ul class="battleship-fleet-status" aria-label="${t('battleship.fleetStatus')}">${items}</ul>`;

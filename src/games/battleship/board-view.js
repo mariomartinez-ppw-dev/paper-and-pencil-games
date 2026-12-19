@@ -1,60 +1,76 @@
 import { pencilStrokeAttributes } from '../../game/stroke.js';
 
-const shipProfiles = {
-  carrier: {
-    hull: 'M4 6Q37 4 78 6L97 10 90 24Q62 29 8 28L4 23Z',
-    deck: 'M10 11L79 10 89 13M10 22L51 21 69 13M15 17l15-1m10 0 13-1',
-    cabin: 'M52 21L69 19 70 25 51 26Z',
-  },
-  battleship: {
-    hull: 'M4 8Q27 5 69 7Q86 8 96 17Q85 26 66 27L8 26Q4 21 4 8Z',
-    deck: 'M12 12l15-1m-15 11 15 1M72 12Q81 13 87 17M71 22l10-2',
-    cabin: 'M33 12L44 11 44 8 56 8 56 11 65 12 66 22 34 23Z M44 14l12-1v6l-12 1Z',
-  },
-  cruiser: {
-    hull: 'M4 10Q28 6 70 8Q86 9 96 16Q87 24 68 26Q26 28 7 24Z',
-    deck: 'M12 15l14-2m-13 7 13 1M70 17l14-1',
-    cabin: 'M36 12L60 11 68 17 61 23 36 22Z M43 14h13l5 3-5 3-13-1Z',
-  },
-  submarine: {
-    hull: 'M4 17Q12 9 35 9L73 9Q88 9 97 16Q90 24 74 26L32 25Q12 25 4 17Z',
-    deck: 'M13 17l13-1m43 1 17 1',
-    cabin: 'M40 12L57 12Q66 13 66 17Q65 22 56 23L39 22Q34 17 40 12Z M48 15h9v4h-9Z',
-  },
-  destroyer: {
-    hull: 'M4 10Q35 7 70 9Q87 10 96 16Q87 23 64 25L7 24Z',
-    deck: 'M13 16l18-2m39 3 14-2',
-    cabin: 'M37 12L56 11 65 17 57 22 37 21Z',
-  },
-  patrolBoat: {
-    hull: 'M5 9L61 8Q81 9 95 16Q86 24 62 26L10 25Q5 22 5 9Z',
-    deck: 'M14 15l16-1m-15 6 14 1M69 17l13-1',
-    cabin: 'M37 12L58 11 65 18 57 22 36 22Z M43 15l12-1 4 4-16 1Z',
-  },
-};
+const hull =
+  'M2 17C2 10 8 6 16 6Q49 5 72 7C82 8 92 13 98 17C89 22 81 26 72 27Q45 29 16 28C7 28 2 24 2 17Z';
 
-export function shipLines(id, sunk = false) {
-  const { hull, deck, cabin } = shipProfiles[id];
-  return `<path class="battleship-hull" d="${hull}"/>
-    <path fill="none" d="${deck}"/>
-    <path class="battleship-cabin" d="${cabin}"/>
-    ${sunk ? '<path class="battleship-strike" d="M4 4 Q53 20 95 30 M4 30 Q54 18 96 3"/>' : ''}`;
+function hatchLines(id, length) {
+  let seed = 0;
+  for (const letter of id) seed = (Math.imul(seed, 31) + letter.charCodeAt(0)) >>> 0;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+
+  // Draw in cell proportions so longer ships keep the same hatch angle and density.
+  const width = length * 34;
+  const lines = [];
+  for (let x = -18; x < width; x += 4 + random() * 3.5) {
+    const slope = 0.62 + random() * 0.23;
+    const start = random() < 0.25 ? 8 + random() * 8 : 1;
+    const end = random() < 0.25 ? 20 + random() * 7 : 33;
+    const opacity = (0.45 + random() * 0.25).toFixed(2);
+    lines.push({ x, slope, start, end, opacity });
+  }
+
+  // Shuffle stroke styles so gaps and splits stay irregular, even on the shortest hull.
+  const order = lines.map((_, index) => index);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const omittedCount = Math.round(lines.length * 0.15);
+  const omitted = new Set(order.slice(0, omittedCount));
+  const split = new Set(
+    order.slice(omittedCount, omittedCount + Math.round((lines.length - omittedCount) * 0.2)),
+  );
+
+  return lines
+    .map(({ x, slope, start, end, opacity }, index) => {
+      if (omitted.has(index)) return '';
+      const point = (y) => `${(((x + slope * (34 - y)) * 100) / width).toFixed(2)} ${y.toFixed(2)}`;
+      const mid = start + (end - start) * (0.38 + random() * 0.24);
+      const d = split.has(index)
+        ? `M${point(start)}L${point(mid - 1.6)}M${point(mid + 1.6)}L${point(end)}`
+        : `M${point(start)}L${point(end)}`;
+      return `<path d="${d}" opacity="${opacity}"/>`;
+    })
+    .join('');
 }
 
-function sunkStrokes() {
-  const curl = 'M0 15C-6 11-7 5-3 2C1-1 8 1 8 6Q8 10 4 10';
-  return `<g fill="none" ${pencilStrokeAttributes}>
-    <path class="battleship-sunk-line" data-sunk-stroke="strike" d="M4 17Q49 14 96 18"/>
-    <path class="battleship-smoke" data-sunk-stroke="smoke" transform="translate(50 3) scale(.65)" d="${curl}"/>
-    <path class="battleship-smoke" data-sunk-stroke="smoke" transform="translate(69 2.5) scale(.65)" d="${curl}"/>
+export function shipLines(id, length, { context, sunk = false } = {}) {
+  const clipId = `battleship-hatch-${context}-${id}`;
+  const marks = Array.from({ length: length - 1 }, (_, index) => {
+    const x = (((index + 1) * 100) / length).toFixed(2);
+    return `M${x} 13q-.35 3.5 0 8`;
+  }).join('');
+  return `<g class="battleship-drawing" ${pencilStrokeAttributes}>
+    <path class="battleship-hull-fill" d="${hull}"/>
+    ${
+      context
+        ? `<clipPath id="${clipId}"><path d="${hull}"/></clipPath>
+    <g class="battleship-hatching" clip-path="url(#${clipId})">${hatchLines(id, length)}</g>`
+        : ''
+    }
+    <path class="battleship-hull" d="${hull}"/>
+    <path class="battleship-divisions" d="${marks}"/>
+    ${sunk ? '<path class="battleship-strike" d="M4 4 Q53 20 95 30 M4 30 Q54 18 96 3"/>' : ''}
   </g>`;
 }
 
-export function shipDrawing(id, horizontal, sunk = false, { onBoard = false } = {}) {
+export function shipDrawing(id, length, horizontal, { sunk = false, context } = {}) {
   return `<svg aria-hidden="true" viewBox="0 0 ${horizontal ? '100 34' : '34 100'}" preserveAspectRatio="none">
     <g${horizontal ? '' : ' transform="translate(34 0) rotate(90)"'}>
-      ${shipLines(id, sunk && !onBoard)}
-      ${sunk && onBoard ? sunkStrokes() : ''}
+      ${shipLines(id, length, { context, sunk: sunk && !context })}
     </g>
   </svg>`;
 }
@@ -62,7 +78,7 @@ export function shipDrawing(id, horizontal, sunk = false, { onBoard = false } = 
 export function renderShip(
   size,
   { id, cells },
-  { selected = false, sunk = false, preview = false, invalid = false } = {},
+  { selected = false, sunk = false, preview = false, invalid = false, context = 'placement' } = {},
 ) {
   const start = Math.min(...cells);
   const horizontal = Math.floor(start / size) === Math.floor(Math.max(...cells) / size);
@@ -78,7 +94,7 @@ export function renderShip(
     .filter(Boolean)
     .join(' ');
   return `<span aria-hidden="true" ${preview ? 'data-preview-ship' : 'data-ship'}="${id}" class="${classes}"
-    style="grid-area:${row}/${col}/span ${horizontal ? 1 : cells.length}/span ${horizontal ? cells.length : 1}">${shipDrawing(id, horizontal, sunk, { onBoard: true })}</span>`;
+    style="grid-area:${row}/${col}/span ${horizontal ? 1 : cells.length}/span ${horizontal ? cells.length : 1}">${shipDrawing(id, cells.length, horizontal, { sunk, context: preview ? 'preview' : context })}</span>`;
 }
 
 export function boardCoordinate(size, cell) {

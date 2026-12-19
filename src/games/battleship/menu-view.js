@@ -97,31 +97,33 @@ const sea =
   '<path class="battleship-rule-grid" d="M10 10Q48 9 101 10l-1 72q-43 1-90 0Z M10 34Q59 33 101 34M10 58Q59 57 100 58M33 10l-1 72M55 10v72M78 10l-1 72"/>';
 const hit = '<path class="rules-stroke accent" d="M39 16l11 12m0-12L39 28"/>';
 
-function ruleShip(id, row, column, length, sunk = false) {
+function ruleShip(context, id, row, column, length, sunk = false) {
   const cellWidth = 22.5;
   const cellHeight = 24;
   const x = 10 + column * cellWidth;
   const y = 10 + row * cellHeight;
   const width = length * cellWidth;
-  return `<g class="battleship-rule-ship${sunk ? ' sunk' : ''}" transform="translate(${x} ${y}) scale(${width / 100} .7)">${shipLines(id, sunk)}</g>`;
+  return `<g class="battleship-rule-ship${sunk ? ' sunk' : ''}" transform="translate(${x} ${y}) scale(${width / 100} .7)">${shipLines(id, length, { context, sunk })}</g>`;
 }
 
-function ruleFleet(sunk) {
-  return ruleShip('cruiser', 0, 0, 3, sunk) + ruleShip('destroyer', 2, 2, 2, sunk);
+function ruleFleet(context, sunk) {
+  return (
+    ruleShip(context, 'cruiser', 0, 0, 3, sunk) + ruleShip(context, 'destroyer', 2, 2, 2, sunk)
+  );
 }
 
 export function renderBattleshipRules({ peek } = defaultOptions) {
   const diagrams = [
-    ['hide', `${sea}${ruleFleet(false)}`],
+    ['hide', `${sea}${ruleFleet('hide', false)}`],
     [
       'fire',
       `${sea}<path class="rules-stroke accent" d="M45 35q9 0 10 11-1 10-10 11-10-1-11-11 0-10 11-11Z M44 40v12m-5-6h12"/><path class="rules-stroke" d="M59 71l-6-14q-1-4 3-5l9 8q1-5 5-3l14 9 5 12"/>`,
     ],
     [
       'hit',
-      `${sea}${hit}<circle class="battleship-rule-miss" cx="22" cy="22" r="2.6"/>${ruleShip('cruiser', 2, 1, 3, true)}`,
+      `${sea}${ruleShip('hit', 'cruiser', 0, 1, 3)}${hit}<circle class="battleship-rule-miss" cx="22" cy="22" r="2.6"/>${ruleShip('hit-sunk', 'cruiser', 2, 1, 3, true)}`,
     ],
-    ['win', `${sea}${ruleFleet(true)}`],
+    ['win', `${sea}${ruleFleet('win', true)}`],
   ];
   const steps = diagrams
     .map(

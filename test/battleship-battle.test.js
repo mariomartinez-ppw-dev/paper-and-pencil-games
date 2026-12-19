@@ -81,8 +81,7 @@ test('victory reveals both fleets and rematch keeps the same options', () => {
   assert.equal(session.peek(0), null);
   const drawing = renderBattleshipBattle(session.view(), shot, null, { locked: true });
   assert.equal((drawing.match(/data-ship=/g) ?? []).length, 3);
-  assert.equal((drawing.match(/data-sunk-stroke="strike"/g) ?? []).length, 3);
-  assert.equal((drawing.match(/data-sunk-stroke="smoke"/g) ?? []).length, 6);
+  assert.equal((drawing.match(/class="battleship-strike"/g) ?? []).length, 3);
   assert.doesNotMatch(drawing, /data-action="show-result"|data-fire-cell|data-battleship-peek/);
   const html = renderBattleshipGameOver(session.view());
   assert.equal((html.match(/data-ship=/g) ?? []).length, 6);
