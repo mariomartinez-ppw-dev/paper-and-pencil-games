@@ -57,8 +57,10 @@ test('renders the winning line and mirrored result actions after a win', () => {
 
   assert.match(html, /class="ttt-winning-line"[^>]* stroke-linecap="round"/);
   assert.doesNotMatch(html, /class="result-player"/);
-  assert.match(html, /Session wins[\s\S]*3/);
-  assert.match(html, /Session draws[\s\S]*1/);
+  assert.doesNotMatch(html, /Session wins/);
+  assert.match(html, /class="ttt-score"[^>]*><strong>3<\/strong>/);
+  assert.doesNotMatch(html, /Session draws|class="result-scores"/);
+  assert.match(html, /class="ttt-draws">Session · Draws: 1<\/p>/);
   assert.equal((html.match(/>Menu</g) ?? []).length, 2);
   assert.equal((html.match(/data-action="tic-tac-toe-rematch"/g) ?? []).length, 2);
   assert.equal((html.match(/data-action="view-final-board"/g) ?? []).length, 2);

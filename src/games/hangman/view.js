@@ -162,14 +162,11 @@ function renderResult(game) {
         value: `${formatNumber(game.errors)}/${formatNumber(errorLimit)}`,
       },
     ],
-    actions: [
-      { action: 'view-final-board', label: t('game.viewFinalBoard') },
-      { action: 'hangman-rematch', label: t('game.rematch') },
-      { action: 'hangman-menu', label: t('common.menu') },
-    ],
-    dataAttribute: ' data-hangman-result',
   }));
-  return renderResultDialog(faces);
+  return renderResultDialog(faces, {
+    rematchAction: 'hangman-rematch',
+    menuAction: 'hangman-menu',
+  });
 }
 
 export function renderHangmanGame(game, gameOver = false, settings, animateError = null) {

@@ -143,7 +143,7 @@ export function renderBattleshipBattle(view, shot = null, replay = null, drawing
     <span data-battleship-message${shot ? ` data-notice="${shot.result}"` : ''}${player ? ' aria-hidden="true"' : ' role="status"'}>${message}</span>
   </div>`;
   const center = replay
-    ? renderReplayControls(replay)
+    ? renderReplayControls(replay, { placement: 'center' })
     : finished
       ? ''
       : `<div class="battleship-center">
@@ -168,12 +168,13 @@ export function renderBattleshipGameOver(view) {
       { label: t('battleship.yourShipsAfloat'), value: formatNumber(shipsAfloat[index]) },
       { label: t('battleship.rivalShipsAfloat'), value: formatNumber(shipsAfloat[1 - index]) },
     ],
-    actions: [
-      { action: 'view-final-board', label: t('game.viewFinalBoard') },
-      { action: 'replay-open', label: t('replay.action') },
-      { action: 'battleship-rematch', label: t('game.rematch') },
-      { action: 'battleship-menu', label: t('common.menu') },
-    ],
   }));
-  return renderBattleshipBattle(view) + renderResultDialog(faces);
+  return (
+    renderBattleshipBattle(view) +
+    renderResultDialog(faces, {
+      canReplay: true,
+      rematchAction: 'battleship-rematch',
+      menuAction: 'battleship-menu',
+    })
+  );
 }

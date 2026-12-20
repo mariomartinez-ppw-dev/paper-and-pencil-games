@@ -215,14 +215,11 @@ test('shows complementary, mirrored results and actions over the completed board
   assert.match(html, /<dialog id="game-result"/);
   assert.match(html, /class="result-face top"[^>]*data-result-side="1"/);
   assert.match(html, /class="result-face bottom"[^>]*data-result-side="0"/);
-  const tilts = [...html.matchAll(/--result-tilt:([-\d.]+)deg/g)].map((match) => +match[1]);
-  assert.equal(tilts.length, 2);
-  assert.ok(tilts[0] * tilts[1] < 0);
+  assert.doesNotMatch(html, /--result-tilt|class="result-scores"/);
   assert.match(html, /You won!/);
   assert.match(html, /You lost/);
   assert.doesNotMatch(html, /class="result-player"/);
-  assert.match(html, /Your score[\s\S]*1/);
-  assert.match(html, /Linus's score[\s\S]*0/);
+  assert.equal((html.match(/class="score">[01]<\/span>/g) ?? []).length, 2);
   assert.equal(html.match(/data-action="show-result"/g)?.length, 2);
   assert.equal(html.match(/data-action="view-final-board"/g)?.length, 2);
   assert.equal(html.match(/data-action="replay-open"/g)?.length, 2);
@@ -245,9 +242,8 @@ test('shows a draw from both player orientations in Spanish', () => {
   const html = renderGameOver(game);
 
   assert.equal(html.match(/¡Empate!/g)?.length, 2);
-  assert.equal(html.match(/Tu puntuación/g)?.length, 2);
-  assert.match(html, /Puntuación de Ada/);
-  assert.match(html, /Puntuación de Linus/);
+  assert.doesNotMatch(html, /Tu puntuación|Puntuación de /);
+  assert.equal(html.match(/class="score">1<\/span>/g)?.length, 2);
   assert.equal(html.match(/Ver tablero final/g)?.length, 2);
   assert.equal(html.match(/Revancha/g)?.length, 2);
   assert.equal(html.match(/>Menú</g)?.length, 2);

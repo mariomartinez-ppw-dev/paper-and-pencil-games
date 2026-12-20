@@ -100,17 +100,12 @@ function renderResult(game) {
   const faces = [1, 0].map((index) => ({
     index,
     resultKey: game.winner === index ? 'win' : 'loss',
-    scores: [{ label: t('sprouts.curvesPlayed'), value: formatNumber(game.curves.length) }],
-    actions: [
-      { action: 'view-final-board', label: t('game.viewFinalBoard') },
-      ...(Array.isArray(game.moves) && game.moves.length
-        ? [{ action: 'replay-open', label: t('replay.action') }]
-        : []),
-      { action: 'sprouts-rematch', label: t('game.rematch') },
-      { action: 'sprouts-menu', label: t('common.menu') },
-    ],
   }));
-  return renderResultDialog(faces);
+  return renderResultDialog(faces, {
+    canReplay: Array.isArray(game.moves) && game.moves.length > 0,
+    rematchAction: 'sprouts-rematch',
+    menuAction: 'sprouts-menu',
+  });
 }
 
 export function renderSproutsGame(

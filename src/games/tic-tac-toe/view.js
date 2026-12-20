@@ -104,28 +104,19 @@ function renderBoard(game) {
   return `<div class="ttt-board" role="group" aria-label="${t(game.done ? 'game.finalBoard' : 'ticTacToe.board')}">${renderGrid()}${cells}${winningLine(game)}</div>`;
 }
 
-function renderResult(game, session) {
+function renderResult(game) {
   const faces = [1, 0].map((index) => {
-    const player = game.players[index];
     const result = game.winner === null ? 'draw' : game.winner === index ? 'win' : 'loss';
     return {
       index,
       resultKey: result,
-      scores: [
-        { label: t('ticTacToe.sessionWins'), value: formatNumber(sessionWins(session, player)) },
-        { label: t('ticTacToe.sessionDraws'), value: formatNumber(session.draws ?? 0) },
-      ],
-      actions: [
-        { action: 'view-final-board', label: t('game.viewFinalBoard') },
-        ...(Array.isArray(game.moves) && game.moves.length
-          ? [{ action: 'replay-open', label: t('replay.action') }]
-          : []),
-        { action: 'tic-tac-toe-rematch', label: t('game.rematch') },
-        { action: 'tic-tac-toe-menu', label: t('common.menu') },
-      ],
     };
   });
-  return renderResultDialog(faces);
+  return renderResultDialog(faces, {
+    canReplay: Array.isArray(game.moves) && game.moves.length > 0,
+    rematchAction: 'tic-tac-toe-rematch',
+    menuAction: 'tic-tac-toe-menu',
+  });
 }
 
 export function renderTicTacToeGame(
@@ -141,7 +132,7 @@ export function renderTicTacToeGame(
       ? ''
       : renderGameOptionsControl(settings, { gameId: gameIds.ticTacToe });
   const replayControls = replayState ? renderReplayControls(replayState) : '';
-  return `<div class="game ttt-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, session, 1, openColorSelectors, gameOver)}<div class="boardwrap ttt-boardwrap">${renderBoard(game)}<p class="ttt-draws">${t('ticTacToe.sessionDrawScore', { count: formatNumber(session.draws ?? 0) })}</p>${replayControls}</div>${renderPanel(game, session, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game, session) : ''}</div>`;
+  return `<div class="game ttt-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, session, 1, openColorSelectors, gameOver)}<div class="boardwrap ttt-boardwrap">${renderBoard(game)}<p class="ttt-draws">${t('ticTacToe.sessionDrawScore', { count: formatNumber(session.draws ?? 0) })}</p>${replayControls}</div>${renderPanel(game, session, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 
 export function renderTicTacToeMenu(hasActiveGame, random, settings) {

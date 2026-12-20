@@ -229,7 +229,6 @@ export function renderGame(
 
 export function renderGameOver(game) {
   const faces = [1, 0].map((index) => {
-    const opponentName = escapeHtml(displayPlayerName(game.players[1 - index]));
     const score = game.scores[index];
     const opponentScore = game.scores[1 - index];
     const resultKey = score === opponentScore ? 'draw' : score > opponentScore ? 'win' : 'loss';
@@ -237,22 +236,12 @@ export function renderGameOver(game) {
       index,
       resultKey,
       dataAttribute: ` data-result-side="${index}"`,
-      scores: [
-        { label: t('game.yourScore'), value: formatNumber(score) },
-        {
-          label: t('game.rivalScore', { player: opponentName }),
-          value: formatNumber(opponentScore),
-        },
-      ],
-      actions: [
-        { action: 'view-final-board', label: t('game.viewFinalBoard') },
-        ...(Array.isArray(game.moves) && game.moves.length
-          ? [{ action: 'replay-open', label: t('replay.action') }]
-          : []),
-        { action: 'rematch', label: t('game.rematch') },
-        { action: 'menu', label: t('common.menu') },
-      ],
     };
   });
-  return `<div class="game game-over">${renderPanel(game, 1, new Set(), true)}<div class="boardwrap">${renderBoard(game)}</div>${renderPanel(game, 0, new Set(), true)}${renderResultDialog(faces)}</div>`;
+  const result = renderResultDialog(faces, {
+    canReplay: Array.isArray(game.moves) && game.moves.length > 0,
+    rematchAction: 'rematch',
+    menuAction: 'menu',
+  });
+  return `<div class="game game-over">${renderPanel(game, 1, new Set(), true)}<div class="boardwrap">${renderBoard(game)}</div>${renderPanel(game, 0, new Set(), true)}${result}</div>`;
 }

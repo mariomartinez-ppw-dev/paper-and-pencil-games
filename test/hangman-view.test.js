@@ -116,7 +116,12 @@ test('reveals a completed word and renders mirrored result actions over the fina
   const html = renderHangmanGame(game, true);
   assert.doesNotMatch(html, /data-action="open-game-options"|id="game-options"/);
   assert.match(html, /<span class="hangman-letter" aria-label="S">S<\/span>/);
-  assert.equal(html.match(/data-hangman-result/g)?.length, 2);
+  assert.equal(html.match(/class="result-scores"/g)?.length, 2);
+  assert.doesNotMatch(html, /data-action="replay-open"/);
+  assert.match(
+    html,
+    /class="result-review-actions"><button data-action="view-final-board"[^>]*>View final board<\/button><\/div><div class="result-exit-actions">/,
+  );
   assert.equal(html.match(/data-action="view-final-board"/g)?.length, 2);
   assert.equal(html.match(/data-action="hangman-rematch"/g)?.length, 2);
   assert.match(html, /Mistakes[\s\S]*8\/8/);

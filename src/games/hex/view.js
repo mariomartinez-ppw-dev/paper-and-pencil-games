@@ -128,21 +128,15 @@ export function renderHexBoard(game) {
 }
 
 function renderResult(game) {
-  return renderResultDialog(
-    [1, 0].map((index) => ({
-      index,
-      resultKey: game.winner === index ? 'win' : 'loss',
-      scores: [],
-      actions: [
-        { action: 'view-final-board', label: t('game.viewFinalBoard') },
-        ...(Array.isArray(game.moves) && game.moves.length
-          ? [{ action: 'replay-open', label: t('replay.action') }]
-          : []),
-        { action: 'hex-rematch', label: t('game.rematch') },
-        { action: 'hex-menu', label: t('common.menu') },
-      ],
-    })),
-  );
+  const faces = [1, 0].map((index) => ({
+    index,
+    resultKey: game.winner === index ? 'win' : 'loss',
+  }));
+  return renderResultDialog(faces, {
+    canReplay: Array.isArray(game.moves) && game.moves.length > 0,
+    rematchAction: 'hex-rematch',
+    menuAction: 'hex-menu',
+  });
 }
 
 export function renderHexGame(

@@ -45,6 +45,7 @@ test('disables backward controls at the start and forward controls at the end', 
     viewerSide: 0,
   });
 
+  assert.match(start, /class="replay-controls floating-window bottom"/);
   assert.match(start, /data-action="replay-start"[^>]+disabled/);
   assert.match(start, /data-action="replay-previous"[^>]+disabled/);
   assert.match(end, /data-action="replay-toggle"[^>]+disabled/);

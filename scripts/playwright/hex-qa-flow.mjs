@@ -441,7 +441,7 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
       assert(
         await page.locator('#game-result').evaluate((dialog) => {
           const style = getComputedStyle(dialog);
-          return style.scrollbarWidth === 'none';
+          return style.overflowY === 'hidden';
         }),
         `${game.name} result scrollbar is hidden during the animation`,
       );
@@ -510,18 +510,74 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
       await page.setViewportSize({ width: 402, height: 460 });
       await page.locator('#game-result.result-dealing').waitFor({ state: 'hidden' });
       assert(
-        await page
-          .locator('#game-result[open]')
-          .evaluate(
-            (dialog) =>
-              dialog.scrollHeight > dialog.clientHeight &&
-              getComputedStyle(dialog).scrollbarWidth === 'auto' &&
-              getComputedStyle(dialog, '::-webkit-scrollbar').display !== 'none',
-          ),
-        `${game.name} restores the native scrollbar after settling on short portrait screens`,
+        await page.locator('#game-result[open]').evaluate((dialog) => {
+          const layout = dialog.querySelector('.game-result-layout');
+          const { width, height, top } = layout.getBoundingClientRect();
+          const inset = parseFloat(getComputedStyle(layout).paddingBlockStart);
+          const availableHeight = height - 2 * inset;
+          const faces = [...layout.querySelectorAll('.result-face')];
+          const hangman = dialog.closest('.hangman-game');
+          const boardItems = [
+            ...(hangman?.querySelectorAll('.hangman-word, .hangman-keyboard') ?? []),
+          ];
+          return (
+            faces.length === 2 &&
+            faces.every((face, index) => {
+              const box = face.getBoundingClientRect();
+              const centerX = box.left + box.width / 2;
+              const centerY = box.top + box.height / 2;
+              const targetY = top + inset + availableHeight * (index ? 0.75 : 0.25);
+              const coversBoardItem = boardItems.some((item) => {
+                const itemBox = item.getBoundingClientRect();
+                return (
+                  box.left < itemBox.right &&
+                  box.right > itemBox.left &&
+                  box.top < itemBox.bottom &&
+                  box.bottom > itemBox.top
+                );
+              });
+              return (
+                Math.abs(centerX - innerWidth / 2) < 1 &&
+                Math.abs(centerY - targetY) < 1 &&
+                box.width <= width + 1 &&
+                !coversBoardItem &&
+                face.scrollHeight <= face.clientHeight + 1
+              );
+            })
+          );
+        }),
+        `${game.name} shows both centered cards without clipping on short portrait screens`,
       );
+      if (game.name === 'hangman') {
+        const drawing = page.locator(game.board);
+        const drawingWithResults = await drawing.boundingBox();
+        await page.locator('[data-action="view-final-board"][data-i="0"]').click();
+        await page.locator('#game-result[open]').waitFor({ state: 'hidden' });
+        const drawingWithoutResults = await drawing.boundingBox();
+        assert(
+          drawingWithResults.height > 0 &&
+            Math.abs(drawingWithResults.width - drawingWithoutResults.width) < 0.1 &&
+            Math.abs(drawingWithResults.height - drawingWithoutResults.height) < 0.1,
+          'Hangman drawing keeps its size when closing results on a short portrait screen',
+        );
+      }
     }
-    summary.push({ flow: 'shared-result-dialog-reopen', assertions: 24 });
+    summary.push({ flow: 'shared-result-dialog-reopen', assertions: 25 });
+
+    const ticTacToeReplay = structuredClone(fixtures.ticTacToeCompleted);
+    ticTacToeReplay.games.ticTacToe.completed.moves = [0, 3, 1, 4, 2].map((cell) => ({ cell }));
+    await loadFixture(ticTacToeReplay, '/games/tic-tac-toe/game-over', { width: 740, height: 360 });
+    await page.locator('[data-action="replay-open"][data-i="1"]').click();
+    const landscapeControls = page.locator('.replay-controls.top');
+    const landscapePanel = await landscapeControls.boundingBox();
+    const landscapeBoard = await page.locator('.ttt-board').boundingBox();
+    assert(
+      landscapePanel && landscapePanel.x + landscapePanel.width <= landscapeBoard.x,
+      'player two replay controls stay to the left of the board in short landscape',
+    );
+    await landscapeControls.getByRole('button', { name: '← Results' }).click();
+    await page.locator('#game-result[open]').waitFor();
+    summary.push({ flow: 'short-landscape-replay', assertions: 2 });
 
     assert(
       browserMessages.length === 0,
@@ -531,7 +587,7 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     await context.tracing.stop({ path: `${artifactDirectory}/hex-qa-trace.zip` });
     return {
       ok: true,
-      browser: 'chromium',
+      browser: page.context().browser()?.browserType().name() ?? 'unknown',
       headless: true,
       flows: summary,
       assertions: summary.reduce((total, flow) => total + flow.assertions, 0),

@@ -54,7 +54,10 @@ export function renderPlayerPanel({
   return `<div class="${classes}"${style}><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span>${nameExtraHtml}</div>${statusHtml}</div>${trailingHtml}${selector}</div>`;
 }
 
-export function renderReplayControls({ moveIndex, totalMoves, playing, speed, viewerSide }) {
+export function renderReplayControls(
+  { moveIndex, totalMoves, playing, speed, viewerSide },
+  { placement = 'player' } = {},
+) {
   const atStart = moveIndex === 0;
   const atEnd = moveIndex === totalMoves;
   const status = atStart
@@ -67,25 +70,21 @@ export function renderReplayControls({ moveIndex, totalMoves, playing, speed, vi
         });
   const progress = totalMoves ? (moveIndex / totalMoves) * 100 : 0;
   const toggleLabel = t(playing ? 'replay.pause' : 'replay.play');
-  return `<section class="replay-controls floating-window ${viewerSide ? 'top' : 'bottom'}" aria-label="${t('replay.controls')}"><div class="replay-header"><strong aria-live="polite">${status}</strong><button class="replay-results" data-action="replay-results">← ${t('replay.results')}</button></div><div class="replay-progress" role="progressbar" aria-label="${status}" aria-valuemin="0" aria-valuemax="${totalMoves}" aria-valuenow="${moveIndex}"><span style="width:${progress}%"></span></div><div class="replay-actions"><button data-action="replay-start" aria-label="${t('replay.start')}" title="${t('replay.start')}" ${atStart ? 'disabled' : ''}><span aria-hidden="true">|◀</span></button><button data-action="replay-previous" aria-label="${t('replay.previous')}" title="${t('replay.previous')}" ${atStart ? 'disabled' : ''}><span aria-hidden="true">‹</span></button><button class="replay-toggle" data-action="replay-toggle" aria-label="${toggleLabel}" title="${toggleLabel}" aria-pressed="${playing}" ${atEnd ? 'disabled' : ''}><span aria-hidden="true">${playing ? 'Ⅱ' : '▶'}</span></button><button data-action="replay-next" aria-label="${t('replay.next')}" title="${t('replay.next')}" ${atEnd ? 'disabled' : ''}><span aria-hidden="true">›</span></button><button data-action="replay-speed" aria-label="${t('replay.speed', { speed })}" title="${t('replay.speed', { speed })}">${speed}×</button></div></section>`;
+  const centered = placement === 'center' ? ' replay-controls-centered' : '';
+  return `<section class="replay-controls floating-window ${viewerSide ? 'top' : 'bottom'}${centered}" aria-label="${t('replay.controls')}"><div class="replay-header"><strong aria-live="polite">${status}</strong><button class="replay-results" data-action="replay-results">← ${t('replay.results')}</button></div><div class="replay-progress" role="progressbar" aria-label="${status}" aria-valuemin="0" aria-valuemax="${totalMoves}" aria-valuenow="${moveIndex}"><span style="width:${progress}%"></span></div><div class="replay-actions"><button data-action="replay-start" aria-label="${t('replay.start')}" title="${t('replay.start')}" ${atStart ? 'disabled' : ''}><span aria-hidden="true">|◀</span></button><button data-action="replay-previous" aria-label="${t('replay.previous')}" title="${t('replay.previous')}" ${atStart ? 'disabled' : ''}><span aria-hidden="true">‹</span></button><button data-action="replay-toggle" aria-label="${toggleLabel}" title="${toggleLabel}" aria-pressed="${playing}" ${atEnd ? 'disabled' : ''}><span aria-hidden="true">${playing ? 'Ⅱ' : '▶'}</span></button><button data-action="replay-next" aria-label="${t('replay.next')}" title="${t('replay.next')}" ${atEnd ? 'disabled' : ''}><span aria-hidden="true">›</span></button><button data-action="replay-speed" aria-label="${t('replay.speed', { speed })}" title="${t('replay.speed', { speed })}">${speed}×</button></div></section>`;
 }
 
-export function renderResultDialog(faces) {
-  const firstTiltDirection = Math.random() < 0.5 ? -1 : 1;
+export function renderResultDialog(faces, { canReplay = false, rematchAction, menuAction }) {
   const content = faces
-    .map(({ index, resultKey, scores, actions, dataAttribute = '' }) => {
-      const tiltDirection = index ? firstTiltDirection : -firstTiltDirection;
-      const tilt = (tiltDirection * (0.8 + Math.random() * 1.2)).toFixed(2);
+    .map(({ index, resultKey, scores = [], dataAttribute = '' }) => {
       const scoreList = scores
         .map(({ label, value }) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
         .join('');
-      const actionList = actions
-        .map(
-          ({ action, label }) =>
-            `<button${action === 'replay-open' ? ' class="replay-result-action"' : ''} data-action="${action}" data-result-action data-i="${index}">${label}</button>`,
-        )
-        .join('');
-      return `<section class="result-face ${index ? 'top' : 'bottom'}" style="--result-tilt:${tilt}deg"${dataAttribute} aria-labelledby="game-result-title-${index}"><h2 id="game-result-title-${index}" class="result">${t(`game.result.${resultKey}`)}</h2><dl class="result-scores">${scoreList}</dl><div class="game-result-actions">${actionList}</div></section>`;
+      const scoresHtml = scoreList ? `<dl class="result-scores">${scoreList}</dl>` : '';
+      const button = (action, label) =>
+        `<button data-action="${action}" data-result-action data-i="${index}">${t(label)}</button>`;
+      const replay = canReplay ? button('replay-open', 'replay.action') : '';
+      return `<section class="result-face ${index ? 'top' : 'bottom'}"${dataAttribute} aria-labelledby="game-result-title-${index}"><h2 id="game-result-title-${index}" class="result">${t(`game.result.${resultKey}`)}</h2>${scoresHtml}<div class="game-result-actions"><div class="result-review-actions">${button('view-final-board', 'game.viewFinalBoard')}${replay}</div><div class="result-exit-actions">${button(rematchAction, 'game.rematch')}${button(menuAction, 'common.menu')}</div></div></section>`;
     })
     .join('');
 
