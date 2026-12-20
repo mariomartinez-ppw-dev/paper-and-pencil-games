@@ -14,10 +14,10 @@ function hatchLines(id, length) {
   // Draw in cell proportions so longer ships keep the same hatch angle and density.
   const width = length * 34;
   const lines = [];
-  for (let x = -18; x < width; x += 4 + random() * 3.5) {
-    const slope = 0.62 + random() * 0.23;
-    const start = random() < 0.25 ? 8 + random() * 8 : 1;
-    const end = random() < 0.25 ? 20 + random() * 7 : 33;
+  for (let x = width * 0.05; x < width * 0.96; x += 2.8 + random() * 6) {
+    const slope = 0.55 + random() * 0.35;
+    const start = 5 + random() * 9;
+    const end = 21 + random() * 8;
     const opacity = (0.45 + random() * 0.25).toFixed(2);
     lines.push({ x, slope, start, end, opacity });
   }
@@ -37,11 +37,13 @@ function hatchLines(id, length) {
   return lines
     .map(({ x, slope, start, end, opacity }, index) => {
       if (omitted.has(index)) return '';
-      const point = (y) => `${(((x + slope * (34 - y)) * 100) / width).toFixed(2)} ${y.toFixed(2)}`;
-      const mid = start + (end - start) * (0.38 + random() * 0.24);
-      const d = split.has(index)
-        ? `M${point(start)}L${point(mid - 1.6)}M${point(mid + 1.6)}L${point(end)}`
-        : `M${point(start)}L${point(end)}`;
+      const point = (y) => `${(((x + slope * (17 - y)) * 100) / width).toFixed(2)} ${y.toFixed(2)}`;
+      let d = `M${point(start)}L${point(end)}`;
+      if (split.has(index)) {
+        const mid = start + (end - start) * (0.4 + random() * 0.2);
+        const gap = 2 + random();
+        d = `M${point(start)}L${point(mid - gap)}M${point(mid + gap)}L${point(end)}`;
+      }
       return `<path d="${d}" opacity="${opacity}"/>`;
     })
     .join('');
@@ -67,6 +69,20 @@ export function shipLines(id, length, { context, sunk = false } = {}) {
   </g>`;
 }
 
+function sunkLine(id, context, horizontal, impact) {
+  const clipId = `battleship-strike-${context}-${id}`;
+  const origin = impact.toFixed(2);
+  const ends = impact <= 50 ? [97, 3] : [3, 97];
+  return `<svg class="battleship-sunk-line${horizontal ? '' : ' vertical'}" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <clipPath id="${clipId}"><path d="M3 44C22 17 43 0 56 0S83 17 97 44V56C83 83 69 100 56 100S22 83 3 56Z"/></clipPath>
+    <g${horizontal ? '' : ' transform="translate(100 0) rotate(90)"'}>
+      <g data-sunk-stroke clip-path="url(#${clipId})">${ends
+        .map((end) => `<path pathLength="100" d="M${origin} 50H${end}"/>`)
+        .join('')}</g>
+    </g>
+  </svg>`;
+}
+
 export function shipDrawing(id, length, horizontal, { sunk = false, context } = {}) {
   return `<svg aria-hidden="true" viewBox="0 0 ${horizontal ? '100 34' : '34 100'}" preserveAspectRatio="none">
     <g${horizontal ? '' : ' transform="translate(34 0) rotate(90)"'}>
@@ -78,12 +94,16 @@ export function shipDrawing(id, length, horizontal, { sunk = false, context } = 
 export function renderShip(
   size,
   { id, cells },
-  { selected = false, sunk = false, preview = false, invalid = false, context = 'placement' } = {},
+  { selected = false, sunkAt, preview = false, invalid = false, context = 'placement' } = {},
 ) {
   const start = Math.min(...cells);
   const horizontal = Math.floor(start / size) === Math.floor(Math.max(...cells) / size);
   const row = Math.floor(start / size) + 2;
   const col = (start % size) + 2;
+  const sunk = sunkAt !== undefined;
+  const impact = sunk
+    ? (((sunkAt - start) / (horizontal ? 1 : size) + 0.5) * 100) / cells.length
+    : undefined;
   const classes = [
     'battleship-ship',
     selected && 'selected',
@@ -94,7 +114,7 @@ export function renderShip(
     .filter(Boolean)
     .join(' ');
   return `<span aria-hidden="true" ${preview ? 'data-preview-ship' : 'data-ship'}="${id}" class="${classes}"
-    style="grid-area:${row}/${col}/span ${horizontal ? 1 : cells.length}/span ${horizontal ? cells.length : 1}">${shipDrawing(id, cells.length, horizontal, { sunk, context: preview ? 'preview' : context })}</span>`;
+    style="grid-area:${row}/${col}/span ${horizontal ? 1 : cells.length}/span ${horizontal ? cells.length : 1}">${shipDrawing(id, cells.length, horizontal, { context: preview ? 'preview' : context })}${sunk ? sunkLine(id, context, horizontal, impact) : ''}</span>`;
 }
 
 export function boardCoordinate(size, cell) {

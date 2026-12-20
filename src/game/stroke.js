@@ -7,7 +7,9 @@ export function animateStroke(
   sound,
   { reducedMotion = false, reverse = false, onFinish } = {},
 ) {
-  const length = reducedMotion ? 0 : path?.getTotalLength();
+  const length = reducedMotion
+    ? 0
+    : Number(path?.getAttribute('pathLength')) || path?.getTotalLength();
   if (!length || !path.animate) {
     sound?.();
     onFinish?.();
@@ -46,11 +48,11 @@ export function animateStrokeSequence(strokes, { reducedMotion = false, onFinish
   let canceled = false;
 
   function revealStrokes() {
-    strokes.forEach(({ path }) => path.style.removeProperty('visibility'));
+    strokes.forEach(({ path }) => path?.style.removeProperty('visibility'));
   }
 
   if (!reducedMotion) {
-    strokes.forEach(({ path }) => (path.style.visibility = 'hidden'));
+    strokes.forEach(({ path }) => path?.style.setProperty('visibility', 'hidden'));
   }
 
   function advance() {
@@ -62,7 +64,8 @@ export function animateStrokeSequence(strokes, { reducedMotion = false, onFinish
 
     const { path, duration, sound } = stroke;
     endsAt = performance.now() + duration;
-    if (reducedMotion) {
+    if (!path || reducedMotion) {
+      activeStroke = undefined;
       sound?.();
       timer = setTimeout(advance, duration);
       return;
@@ -88,6 +91,7 @@ export function animateStrokeSequence(strokes, { reducedMotion = false, onFinish
   function reduceMotion() {
     if (canceled || reducedMotion) return;
     reducedMotion = true;
+    clearTimeout(timer);
     activeStroke?.cancel();
     revealStrokes();
     timer = setTimeout(advance, Math.max(0, endsAt - performance.now()));

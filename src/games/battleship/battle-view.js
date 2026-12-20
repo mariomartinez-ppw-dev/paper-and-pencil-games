@@ -40,7 +40,9 @@ export function renderBattleBoard(view, player, { peek, replaying, targetShot, d
   const active =
     !peek && !replaying && !drawing?.locked && view.turn === player && view.phase === 'battle';
   const hits = new Map(board.shots.map((shot) => [shot.cell, shot]));
-  const sunk = new Set(board.fleet.filter((ship) => ship.sunk).map((ship) => ship.id));
+  const sunk = new Map(
+    board.shots.filter(({ result }) => result === 'sunk').map(({ shipId, cell }) => [shipId, cell]),
+  );
   const struckCells = new Set(
     board.revealedShips.filter(({ id }) => sunk.has(id)).flatMap(({ cells }) => cells),
   );
@@ -49,7 +51,9 @@ export function renderBattleBoard(view, player, { peek, replaying, targetShot, d
       ? board.revealedShips.filter(({ id }) => sunk.has(id))
       : board.revealedShips;
   const ships = visibleShips
-    .map((ship) => renderShip(size, ship, { sunk: sunk.has(ship.id), context: `battle-${player}` }))
+    .map((ship) =>
+      renderShip(size, ship, { sunkAt: sunk.get(ship.id), context: `battle-${player}` }),
+    )
     .join('');
   const label = t(peek ? 'battleship.ownWaters' : 'battleship.waters', {
     player: playerName(target),

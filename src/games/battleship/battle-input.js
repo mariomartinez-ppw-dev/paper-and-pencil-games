@@ -4,6 +4,7 @@ import { describePeekFleet, renderBattleBoard, renderBattleshipBattle } from './
 
 const noticeDuration = 1100;
 const sunkNoticeDuration = 1800;
+const sunkStrokePause = 100;
 const salvoPause = 80;
 const activationKeys = ['Enter', ' '];
 
@@ -146,16 +147,30 @@ export function bindBattleshipBattle(
   function shotStrokes(shot) {
     const half = app.querySelector(`[data-battle-side="${shot.player}"]`);
     const mark = half.querySelectorAll(`[data-shot-cell="${shot.cell}"] [data-shot-stroke]`);
-    const stroke = (path, duration) => ({
+    const pencil =
+      (duration, continuous = true) =>
+      () =>
+        audio.playPencilStroke('battleshipMoveSound', { duration, continuous });
+    const markDuration = shot.result === 'miss' ? 80 : 90;
+    const strokes = Array.from(mark, (path) => ({
       path,
-      duration,
-      sound: () => audio.playPencilStroke('battleshipMoveSound', { duration, continuous: true }),
-    });
-    const strokes = Array.from(mark, (path) => stroke(path, shot.result === 'miss' ? 80 : 90));
+      duration: markDuration,
+      sound: pencil(markDuration),
+    }));
     if (shot.result === 'sunk') {
       const ship = half.querySelector(`[data-battle-board] [data-ship="${shot.shipId}"]`);
-      for (const path of ship?.querySelectorAll('[data-sunk-stroke]') ?? []) {
-        strokes.push(stroke(path, path.dataset.sunkStroke === 'strike' ? 250 : 110));
+      const [outward, remaining] = ship?.querySelectorAll('[data-sunk-stroke] path') ?? [];
+      if (outward && remaining) {
+        const strikeDuration = 250;
+        const outwardLength = outward.getTotalLength();
+        const outwardDuration = Math.round(
+          (strikeDuration * outwardLength) / (outwardLength + remaining.getTotalLength()),
+        );
+        strokes.push(
+          { duration: sunkStrokePause },
+          { path: outward, duration: outwardDuration, sound: pencil(strikeDuration, false) },
+          { path: remaining, duration: strikeDuration - outwardDuration },
+        );
       }
     }
     return strokes;

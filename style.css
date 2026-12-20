@@ -467,6 +467,10 @@ button.battleship-cell:active {
   min-height: 0;
 }
 
+.battleship-board .battleship-ship > svg {
+  grid-area: 1 / 1;
+}
+
 .battleship-drawing {
   fill: none;
   stroke: currentColor;
@@ -482,7 +486,6 @@ button.battleship-cell:active {
 }
 
 .battleship-drawing .battleship-hatching path {
-  stroke: color-mix(in srgb, currentColor 76%, var(--paper));
   stroke-width: 0.8px;
 }
 
@@ -657,6 +660,11 @@ button.battleship-cell:active {
 .battleship-half .battleship-board {
   --fleet-ink: var(--rival-ink);
   --strike-ink: var(--own-ink);
+  --battleship-hit-size: min(
+    24px,
+    calc(((100cqw - var(--coordinate-gutter)) / var(--board-size) - 1px) * 0.56)
+  );
+  container-type: inline-size;
   width: 100%;
   max-height: var(--board-height);
 }
@@ -685,8 +693,7 @@ button.battleship-cell:active {
 }
 
 .battleship-hit {
-  width: 56%;
-  max-width: 24px;
+  width: var(--battleship-hit-size);
   stroke: var(--shot-ink);
 }
 
@@ -704,6 +711,25 @@ button.battleship-cell:active {
   fill: none;
   stroke: var(--strike-ink, var(--rival-ink));
   stroke-width: 2.2;
+}
+
+.battleship-ship .battleship-sunk-line {
+  /* The hit SVG uses a 6-unit pencil stroke on a 40-unit viewBox. */
+  --strike-width: calc(var(--battleship-hit-size) * 0.15);
+  align-self: center;
+  height: var(--strike-width);
+}
+
+.battleship-ship .battleship-sunk-line.vertical {
+  justify-self: center;
+  width: var(--strike-width);
+  height: 100%;
+}
+
+.battleship-sunk-line [data-sunk-stroke] {
+  fill: none;
+  stroke: var(--strike-ink);
+  stroke-width: 100;
 }
 
 .battleship-cell.replay-shot-target {
