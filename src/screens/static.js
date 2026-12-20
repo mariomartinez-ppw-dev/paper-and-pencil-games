@@ -103,5 +103,31 @@ export function renderRules() {
 }
 
 export function renderCredits() {
-  return `<section class="static-page"><h2>${t('credits.title')}</h2><p>${t('credits.prototype')}</p><p>${t('credits.body')}</p><button data-action="catalog">${t('common.back')}</button></section>`;
+  const sources = [
+    ['pencil', 'https://github.com/mariomartinez-ppw-dev/paper-and-pencil-games#readme'],
+    ['ambience', 'https://freesound.org/people/doom.blu/sounds/636033/'],
+    ['paper', 'https://ambientcg.com/view?id=Paper001'],
+    ['colors', 'https://www.lexaloffle.com/pico-8.php?page=faq'],
+  ];
+  const attributions = sources
+    .map(([key, url]) => {
+      const source = `<a href="${url}" target="_blank" rel="noopener">${t(`credits.${key}.source`)}</a>`;
+      return `<li><strong>${t(`credits.${key}.label`)}</strong> · ${t(`credits.${key}.detail`, { source })}</li>`;
+    })
+    .join('');
+
+  return `<section class="static-page credits-page" aria-label="${t('credits.title')}">
+    <div class="credits-content">
+      <figure class="credits-figure">
+        <div class="credits-illustration" role="img" aria-label="${t('credits.illustration')}"></div>
+        <figcaption>${t('credits.caption')}</figcaption>
+      </figure>
+      <header>
+        <h2>${t('credits.prototype')}</h2>
+        <p>${t('credits.body')}</p>
+      </header>
+      <ul class="credits-attributions" role="list">${attributions}</ul>
+    </div>
+    <button data-action="catalog">${t('common.back')}</button>
+  </section>`;
 }

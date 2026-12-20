@@ -2228,6 +2228,75 @@ button.battleship-cell:active {
   margin-top: auto;
   flex-shrink: 0;
 }
+
+.credits-page {
+  gap: 24px;
+}
+
+.credits-content {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 410px);
+  margin: auto auto 0;
+}
+
+.credits-figure {
+  margin: 0;
+  text-align: center;
+}
+
+.credits-illustration {
+  aspect-ratio: 1264 / 843;
+  background: var(--ink);
+  mask: url('/assets/illustrations/credits-dirt-games.svg') center / contain no-repeat;
+}
+
+@media (forced-colors: active) {
+  .credits-illustration {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+.credits-figure figcaption {
+  color: var(--note);
+  font:
+    700 22px / 1.15 'Caveat',
+    cursive;
+  text-wrap: balance;
+}
+
+.credits-content header {
+  text-align: center;
+}
+
+.credits-content h2 {
+  margin: 0 0 4px;
+  font-size: clamp(24px, 7vw, 32px);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.credits-content p {
+  margin: 0;
+  font-size: 16px;
+}
+
+.credits-attributions {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.credits-attributions a {
+  color: inherit;
+  text-underline-offset: 0.15em;
+}
+
 .rules-page {
   --rules-illustration-width: 128px;
   --rules-illustration-height: 108px;
