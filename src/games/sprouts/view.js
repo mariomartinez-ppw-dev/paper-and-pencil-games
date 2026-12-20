@@ -12,12 +12,6 @@ import { escapeHtml } from '../../utils.js';
 import { pathData } from './Game.js';
 import { distanceToSegment } from './geometry.js';
 
-const spotShapes = [
-  'M-30-5Q-29-23-15-29Q1-35 17-25Q32-18 28 1Q33 18 17 27Q2 34-13 28Q-31 23-28 6Q-34-2-30-5Z',
-  'M-32-8Q-24-27-7-28Q11-31 27-18Q34-7 29 10Q25 27 7 29Q-12 31-25 19Q-35 8-32-8Z',
-  'M-24-13Q-16-32 3-31Q22-30 27-12Q33 5 23 21Q12 35-7 30Q-27 27-29 8Q-31-5-24-13Z',
-];
-
 const countOffsets = [
   { x: 0, y: -42 },
   { x: 30, y: -30 },
@@ -83,11 +77,10 @@ export function renderSproutsBoard(game, selectedSpot = null) {
     )
     .join('');
   const spots = game.spots
-    .map((spot, index) => {
-      const rotation = ((spot.x + spot.y + index * 13) % 24) - 12;
-      const shape = spotShapes[index % spotShapes.length];
-      return `<g class="sprouts-spot-marker${spot.degree === 3 ? ' exhausted' : ''}" transform="translate(${spot.x} ${spot.y})"><path class="sprouts-spot" d="${shape}" transform="rotate(${rotation}) scale(.43)"/></g>`;
-    })
+    .map(
+      (spot) =>
+        `<g class="sprouts-spot-marker${spot.degree === 3 ? ' exhausted' : ''}" transform="translate(${spot.x} ${spot.y})"><path class="sprouts-spot pencil-dot" d="M0 0h0"/></g>`,
+    )
     .join('');
   const controls = game.spots
     .map((spot) => {
@@ -184,7 +177,7 @@ function ruleDiagram(content, className, top = 0) {
 
 export function renderSproutsRules() {
   const spot = (x, y, remaining, labelX, labelY) =>
-    `<circle class="sprouts-rule-dot" cx="${x}" cy="${y}" r="6"/><text x="${labelX}" y="${labelY}">${formatNumber(remaining)}</text>`;
+    `<path class="pencil-dot" d="M${x} ${y}h0"/><text x="${labelX}" y="${labelY}">${formatNumber(remaining)}</text>`;
   const curve = (path, color = 'one') => `<path class="sprouts-rule-curve ${color}" d="${path}"/>`;
   const firstCurve = curve('M32 64C47 35 65 44 80 53S115 64 128 41');
   const steps = [

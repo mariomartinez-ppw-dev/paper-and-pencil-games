@@ -1,5 +1,10 @@
 :root {
   color-scheme: light;
+  /* Screen-space pencil widths keep differently sized SVGs on the same scale. */
+  --pencil-fine: 1.5px;
+  --pencil-regular: calc(2 * var(--pencil-fine));
+  --pencil-bold: calc(3 * var(--pencil-fine));
+  --pencil-dot: calc(2.5 * var(--pencil-regular));
   --ink: #272c38;
   --edge: #252b3b66;
   --note: #536c86;
@@ -401,8 +406,9 @@ small,
   grid-area: 2 / 2 / -1 / -1;
   z-index: 1;
   pointer-events: none;
-  border-block-start: 1px solid var(--sea-line);
-  border-inline-start: 1px solid var(--sea-line);
+  box-shadow:
+    inset var(--pencil-fine) 0 var(--sea-line),
+    inset 0 var(--pencil-fine) var(--sea-line);
 }
 
 .battleship-coordinate {
@@ -425,8 +431,9 @@ button.battleship-cell {
   min-width: 0;
   min-height: 0;
   border: 0;
-  border-block-end: 1px solid var(--sea-line);
-  border-inline-end: 1px solid var(--sea-line);
+  box-shadow:
+    inset calc(-1 * var(--pencil-fine)) 0 var(--sea-line),
+    inset 0 calc(-1 * var(--pencil-fine)) var(--sea-line);
   border-radius: 0;
   background-color: color-mix(
     in srgb,
@@ -476,25 +483,17 @@ button.battleship-cell:active {
   stroke: currentColor;
 }
 
-.battleship-drawing path {
-  vector-effect: non-scaling-stroke;
-}
-
 .battleship-drawing .battleship-hull-fill {
   fill: color-mix(in srgb, currentColor 9%, var(--paper));
   stroke: none;
 }
 
-.battleship-drawing .battleship-hatching path {
-  stroke-width: 0.8px;
+.battleship-ship.selected .battleship-hull-fill {
+  fill: color-mix(in srgb, currentColor 22%, var(--paper));
 }
 
-.battleship-drawing :is(.battleship-hull, .battleship-divisions) {
-  stroke-width: 1.3px;
-}
-
-.battleship-ship.selected .battleship-hull {
-  stroke-width: 2.4px;
+.battleship-drawing :is(.battleship-hatching path, .battleship-divisions) {
+  --pencil-width: var(--pencil-fine);
 }
 
 .battleship-placement [data-placement-ship] {
@@ -660,10 +659,6 @@ button.battleship-cell:active {
 .battleship-half .battleship-board {
   --fleet-ink: var(--rival-ink);
   --strike-ink: var(--own-ink);
-  --battleship-hit-size: min(
-    24px,
-    calc(((100cqw - var(--coordinate-gutter)) / var(--board-size) - 1px) * 0.56)
-  );
   container-type: inline-size;
   width: 100%;
   max-height: var(--board-height);
@@ -693,7 +688,7 @@ button.battleship-cell:active {
 }
 
 .battleship-hit {
-  width: var(--battleship-hit-size);
+  width: 56%;
   stroke: var(--shot-ink);
 }
 
@@ -703,32 +698,30 @@ button.battleship-cell:active {
 }
 
 .battleship-miss {
-  width: 9px;
-  stroke: var(--note);
+  width: 18%;
+  fill: var(--ink);
 }
 
 .battleship-drawing .battleship-strike {
   fill: none;
   stroke: var(--strike-ink, var(--rival-ink));
-  stroke-width: 2.2;
 }
 
 .battleship-ship .battleship-sunk-line {
-  /* The hit SVG uses a 6-unit pencil stroke on a 40-unit viewBox. */
-  --strike-width: calc(var(--battleship-hit-size) * 0.15);
   align-self: center;
-  height: var(--strike-width);
+  height: var(--pencil-regular);
 }
 
 .battleship-ship .battleship-sunk-line.vertical {
   justify-self: center;
-  width: var(--strike-width);
+  width: var(--pencil-regular);
   height: 100%;
 }
 
 .battleship-sunk-line [data-sunk-stroke] {
   fill: none;
   stroke: var(--strike-ink);
+  /* The clipped SVG band sets the visible width in either orientation. */
   stroke-width: 100;
 }
 
@@ -890,17 +883,13 @@ button.battleship-cell:active {
   font-size: 0.9rem;
 }
 
-.rules-page.battleship-rules {
-  --rules-stroke: 1.8px;
-}
-
 .battleship-rules .rules-illustration svg {
   fill: none;
   background: transparent;
 }
 
 .battleship-rule-grid {
-  --rules-stroke: 1.1px;
+  --pencil-width: var(--pencil-fine);
   fill: none;
   stroke: var(--rules-pending);
   opacity: 0.6;
@@ -924,9 +913,6 @@ button.battleship-cell:active {
   --strike-ink: var(--rules-player-one);
 }
 
-.battleship-rule-ship .battleship-drawing .battleship-strike {
-  stroke-width: 1.4px;
-}
 .doodle {
   position: absolute;
   pointer-events: none;
@@ -1563,28 +1549,25 @@ button.battleship-cell:active {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 9;
   pointer-events: none;
 }
 .hex-cell {
   fill: var(--paper);
   stroke: var(--ink);
-  stroke-width: 2;
+  --pencil-width: var(--pencil-fine);
   cursor: default;
-  transition:
-    fill 0.12s ease-out,
-    stroke-width 0.12s ease-out;
+  transition: fill 0.12s ease-out;
 }
 .hex-stone {
   pointer-events: none;
   stroke: var(--paper);
-  stroke-width: 2;
+  --pencil-width: var(--pencil-fine);
   transform-box: fill-box;
   transform-origin: center;
 }
 .hex-space:has(.hex-cell.last) .hex-stone {
   stroke: var(--ink);
-  stroke-width: 3;
+  --pencil-width: var(--pencil-regular);
 }
 .hex-space:has(.hex-cell.swappable) .hex-stone {
   transition:
@@ -1605,14 +1588,13 @@ button.battleship-cell:active {
 .hex-swap-indicator circle {
   fill: var(--paper);
   stroke: var(--ink);
-  stroke-width: 1.5;
+  --pencil-width: var(--pencil-fine);
 }
 .hex-swap-indicator path {
   fill: none;
   stroke: var(--ink);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 2;
 }
 .hex-space.winning-space:not(:has(.hex-cell.last)) .hex-stone {
   stroke: var(--hex-winning-color);
@@ -1637,7 +1619,7 @@ button.battleship-cell:active {
   outline: none;
   fill: color-mix(in srgb, var(--hex-turn-color) 34%, var(--paper));
   stroke: var(--settings-accent);
-  stroke-width: 4;
+  --pencil-width: var(--pencil-regular);
 }
 @keyframes hex-winning-fill {
   0% {
@@ -1654,11 +1636,11 @@ button.battleship-cell:active {
   fill: var(--hex-rule-blue);
 }
 .hex-rule-cell {
+  --pencil-width: var(--pencil-fine);
   fill: none;
   stroke: var(--rules-grid);
 }
 .hex-rule-board-border {
-  --rules-stroke: 4.5px;
   fill: none;
   stroke: var(--hex-rule-blue);
   stroke-linecap: round;
@@ -1708,15 +1690,12 @@ button.battleship-cell:active {
 .sprouts-safe-area {
   fill: none;
   stroke: var(--edge);
-  stroke-width: 2;
-  stroke-dasharray: 4 14;
+  --pencil-width: var(--pencil-fine);
+  stroke-dasharray: 2 7;
   opacity: 0.22;
 }
 .sprouts-spot-marker {
   pointer-events: none;
-}
-.sprouts-spot {
-  fill: var(--ink);
 }
 .sprouts-spot-marker.exhausted .sprouts-spot {
   opacity: 0.5;
@@ -1733,7 +1712,6 @@ button.battleship-cell:active {
 .sprouts-curve,
 .sprouts-preview {
   fill: none;
-  stroke-width: 7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1742,8 +1720,7 @@ button.battleship-cell:active {
 }
 .sprouts-preview {
   stroke: var(--ink);
-  stroke-width: 5;
-  stroke-dasharray: 8 9;
+  stroke-dasharray: 4 4;
   opacity: 0.55;
   pointer-events: none;
 }
@@ -1808,9 +1785,6 @@ button.battleship-cell:active {
 .sprouts-instructions.error {
   color: var(--ink);
 }
-.sprouts-rule-dot {
-  fill: var(--rules-diagram-ink);
-}
 .sprouts-rule-curve {
   fill: none;
   stroke: var(--rules-diagram-ink);
@@ -1858,7 +1832,6 @@ button.battleship-cell:active {
   stroke: var(--ink);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 4;
 }
 .ttt-cell {
   z-index: 1;
@@ -1925,7 +1898,7 @@ button.battleship-cell:active {
 }
 .board-edge:has(+ .edgehit:focus-visible) {
   stroke: var(--settings-accent);
-  stroke-width: 5;
+  --pencil-width: var(--pencil-regular);
   stroke-dasharray: none;
   opacity: 1;
 }
@@ -2302,7 +2275,6 @@ button.battleship-cell:active {
   --rules-illustration-height: 108px;
   --rules-illustration-inset: 8px;
   --rules-cell: 28px;
-  --rules-stroke: 3px;
   --rules-player-one: #1d2b53;
   --rules-player-two: #be2445;
   --rules-pending: #737d89;
@@ -2362,9 +2334,42 @@ button.battleship-cell:active {
   width: calc(3 * var(--rules-cell));
   height: calc(3 * var(--rules-cell));
 }
-.rules-illustration svg :is(path, circle, rect, line, polygon, polyline) {
-  stroke-width: var(--rules-stroke);
+.rules-illustration svg :is(path, circle, rect, line, polygon, polyline),
+.board-edge,
+.pencil-dot,
+.ttt-grid path,
+.ttt-mark path,
+.ttt-winning-line path,
+.hangman-drawing path,
+.sprouts-safe-area,
+.sprouts-curve,
+.sprouts-preview,
+.hex-board :is(.hex-cell, .hex-border, .hex-stone),
+.hex-swap-indicator :is(circle, path),
+.battleship-drawing path,
+.battleship-hit path {
+  stroke-width: var(--pencil-width, var(--pencil-regular));
   vector-effect: non-scaling-stroke;
+}
+.board-edge.guide,
+.rules-stroke.pending,
+.hangman-rule-slot,
+.hangman-rules-page rect {
+  --pencil-width: var(--pencil-fine);
+}
+.pencil-dot {
+  --pencil-width: var(--pencil-dot);
+  fill: none;
+  stroke: var(--rules-diagram-ink, var(--ink));
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.hangman-drawing,
+.hangman-rule-drawing {
+  --pencil-width: var(--pencil-bold);
+}
+.hangman-loss-face {
+  --pencil-width: var(--pencil-regular);
 }
 .rules-stroke {
   fill: none;
@@ -2374,9 +2379,6 @@ button.battleship-cell:active {
 }
 .rules-stroke.accent {
   stroke: var(--rules-player-two);
-}
-.dots-rules-latest {
-  --rules-stroke: 4.5px;
 }
 .dots-rules-previous {
   opacity: 0.62;
@@ -2392,9 +2394,6 @@ button.battleship-cell:active {
 }
 .rules-stroke.pending.dashed {
   stroke-dasharray: 1px 5px;
-}
-.rules-dot {
-  fill: var(--rules-diagram-ink);
 }
 .rules-box-fill {
   fill: color-mix(in srgb, var(--rules-player-one) 75%, var(--paper));
@@ -3360,9 +3359,6 @@ button.battleship-cell:active {
   font-size: clamp(1.5rem, 4.5dvh, 2rem);
   line-height: 1.15;
 }
-.hangman-play-surface.game-over .hangman-keyboard {
-  margin-block: 0.5rem;
-}
 .hangman-drawing {
   display: block;
   flex: 1 1 220px;
@@ -3371,18 +3367,28 @@ button.battleship-cell:active {
   max-height: min(20rem, 40dvh);
   margin-block: auto;
 }
-.hangman-result-summary {
-  flex: 0 0 auto;
-  align-self: flex-start;
-  margin-top: 4px;
+.hangman-loss-head {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translateY(5px) rotate(12deg);
 }
-.hangman-play-surface.top .hangman-result-summary {
+.hangman-loss-head[data-hangman-head-upright] {
+  transform: none;
+}
+.hangman-result-slot {
+  display: flex;
+  flex: 0 0 auto;
+  min-block-size: 34px;
+  padding-top: 4px;
+}
+.hangman-play-surface.top .hangman-result-slot {
   order: 0;
-  align-self: flex-end;
-  margin-top: 0;
-  margin-bottom: 4px;
+}
+.hangman-result-summary {
+  align-self: flex-start;
 }
 .hangman-guess-summary {
+  flex-shrink: 0;
   margin-bottom: clamp(0.75rem, 2dvh, 1.25rem);
 }
 .hangman-play-surface.top .hangman-guess-summary {
@@ -3402,13 +3408,21 @@ button.battleship-cell:active {
   overflow-wrap: anywhere;
 }
 .hangman-letter {
-  min-width: 0.7em;
-  border-bottom: 0.12em solid currentColor;
+  flex: 0 0 1em;
+  block-size: calc(1lh + var(--pencil-fine));
+  border-bottom: var(--pencil-fine) solid currentColor;
   text-align: center;
 }
 .hangman-status {
+  min-block-size: 2lh;
   margin-bottom: 0;
   text-align: center;
+}
+@media (min-width: 440px) {
+  .hangman-status {
+    min-block-size: 1lh;
+    white-space: nowrap;
+  }
 }
 .hangman-keyboard {
   display: grid;
@@ -3426,9 +3440,12 @@ button.battleship-cell:active {
   padding: 0.35rem;
   font-size: 1.1rem;
 }
-.hangman-play-surface .hangman-keyboard .game-options-trigger {
-  grid-column: 7;
-  grid-row: 4;
+.hangman-keyboard-spacer {
+  min-block-size: 3rem;
+}
+.hangman-play-surface .hangman-keyboard .game-options-trigger,
+.hangman-keyboard-spacer {
+  grid-column: -2;
   justify-self: center;
   align-self: center;
   margin: 0;

@@ -53,8 +53,8 @@ function renderBoard(game) {
         const isLastMove = taken && !game.replaying && key === game.lastMove;
         const attributes = taken
           ? pencilStrokeAttributes
-          : 'stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 7" opacity="0.38"';
-        svg += `<path class="board-edge" d="${path}" stroke="${color}" ${attributes} fill="none"${isLastMove ? ' data-last-move' : ''}/>`;
+          : `${pencilStrokeAttributes} stroke-dasharray="2 7" opacity="0.38"`;
+        svg += `<path class="board-edge${taken ? '' : ' guide'}" d="${path}" stroke="${color}" ${attributes} fill="none"${isLastMove ? ' data-last-move' : ''}/>`;
         if (!taken && !game.done && !game.replaying) {
           const hitArea =
             direction === 'h' ? `M${x + 16} ${y} H${x2 - 16}` : `M${x} ${y + 16} V${y2 - 16}`;
@@ -70,10 +70,9 @@ function renderBoard(game) {
 
   for (let row = 0; row < game.n; row++) {
     for (let column = 0; column < game.n; column++) {
-      const rotation = ((row * 17 + column * 11) % 24) - 12;
       const x = margin + column * step;
       const y = margin + row * step;
-      svg += `<path d="M-5.2-1.2C-4.9-4-2.7-5.4.4-5.2 3.5-5 5.2-2.8 5.1.3 5 3.4 2.8 5.2-.4 5.1-3.5 5-5.4 2-5.2-1.2Z" fill="var(--ink)" transform="translate(${x} ${y}) rotate(${rotation})" pointer-events="none"/>`;
+      svg += `<path class="pencil-dot" d="M${x} ${y}h0"/>`;
     }
   }
   return `<svg class="board" viewBox="0 0 ${end + margin} ${end + margin}" aria-label="${t(game.done ? 'game.finalBoard' : 'game.board')}">${svg}</svg>`;

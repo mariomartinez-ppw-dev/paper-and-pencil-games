@@ -28,7 +28,7 @@ function shotMessage(shot) {
 function shotMark(shot) {
   if (!shot) return '';
   if (shot.result === 'miss') {
-    return `<svg class="battleship-miss" aria-hidden="true" viewBox="0 0 12 12" fill="none" ${pencilStrokeAttributes}><path data-shot-stroke d="M5 6 Q6 5.4 7 6"/></svg>`;
+    return '<svg class="battleship-miss" aria-hidden="true" viewBox="0 0 100 100"><path d="M6 50C4 22 26 4 48 5C73 0 96 20 95 47C100 73 77 94 53 95C26 99 8 77 6 50Z"/></svg>';
   }
   return `<svg class="battleship-hit" aria-hidden="true" viewBox="0 0 40 40" fill="none" ${pencilStrokeAttributes}><path data-shot-stroke d="M7 7 Q19 18 33 33"/><path data-shot-stroke d="M33 7 Q22 18 7 33"/></svg>`;
 }

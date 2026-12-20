@@ -143,7 +143,7 @@ test('uses stable pencil paths and groups the new strokes by error', () => {
     strokes.map(({ error }) => error),
     [1, 2, 2, 2, 3],
   );
-  assert.match(html, /class="hangman-drawing"[^>]*stroke-width="6" stroke-linecap="round"/);
+  assert.match(html, /class="hangman-drawing"[^>]*stroke-linecap="round"/);
   assert.match(strokes[0].path, /^M48 188Q.+ 200 188$/);
   assert.match(strokes.at(-1).path, /^M180 .+Z$/);
   assert.deepEqual(drawingStrokes(renderHangmanGame(hydrateHangmanGame(game))), strokes);
@@ -151,7 +151,25 @@ test('uses stable pencil paths and groups the new strokes by error', () => {
   game.guess('S');
   assert.deepEqual(drawingStrokes(renderHangmanGame(game)), strokes);
   for (const letter of 'EFGHJ') game.guess(letter);
-  assert.deepEqual(drawingStrokes(renderHangmanGame(game, true)).slice(0, strokes.length), strokes);
+  const settled = renderHangmanGame(game, true);
+  assert.deepEqual(
+    drawingStrokes(settled)
+      .filter(({ error }) => error <= 3)
+      .sort((a, b) => a.error - b.error),
+    strokes,
+  );
+  assert.match(settled, /class="hangman-loss-head">/);
+  assert.doesNotMatch(settled, /visibility:hidden/);
+
+  const drawingLoss = renderHangmanGame(game, false, undefined, 8);
+  assert.match(drawingLoss, /class="hangman-loss-head" data-hangman-head-upright>/);
+  const concealed = [
+    ...drawingLoss.matchAll(/data-hangman-stroke="(\d+)" d="[^"]+" style="visibility:hidden"/g),
+  ];
+  assert.deepEqual(
+    concealed.map(([, error]) => error),
+    Array(7).fill('8'),
+  );
 });
 
 test('does not render the loss expression after guessing the word', () => {

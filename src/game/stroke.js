@@ -1,5 +1,4 @@
-export const pencilStrokeAttributes =
-  'stroke-width="6" stroke-linecap="round" stroke-linejoin="round"';
+export const pencilStrokeAttributes = 'stroke-linecap="round" stroke-linejoin="round"';
 
 export function animateStroke(
   path,
@@ -7,20 +6,32 @@ export function animateStroke(
   sound,
   { reducedMotion = false, reverse = false, onFinish } = {},
 ) {
-  const length = reducedMotion
-    ? 0
-    : Number(path?.getAttribute('pathLength')) || path?.getTotalLength();
+  let length = reducedMotion ? 0 : path?.getTotalLength();
   if (!length || !path.animate) {
     sound?.();
     onFinish?.();
     return;
   }
 
-  const dash = String(length + 1);
+  const { strokeWidth, vectorEffect } = getComputedStyle(path);
+  if (vectorEffect === 'non-scaling-stroke') {
+    // These paths are uniformly scaled. Their dashes use viewport units.
+    const { a, b } = path.getScreenCTM();
+    length *= Math.hypot(a, b);
+  }
+
+  const margin = Math.max(1, 2 * parseFloat(strokeWidth));
+  const dash = length + margin;
+  const dasharray = `${dash}px ${dash}px`;
+  // Place the unused dash beyond the far end, including its round cap.
+  const start = reverse ? -length : dash;
+  const end = reverse ? 0 : margin;
+  path.style.strokeDasharray = dasharray;
+  path.style.strokeDashoffset = `${start}px`;
   const animation = path.animate(
     [
-      { strokeDasharray: dash, strokeDashoffset: reverse ? `-${dash}` : dash },
-      { strokeDasharray: dash, strokeDashoffset: '0' },
+      { visibility: 'hidden', strokeDashoffset: `${start}px` },
+      { visibility: 'visible', strokeDashoffset: `${end}px` },
     ],
     { duration, fill: 'both' },
   );
@@ -28,6 +39,8 @@ export function animateStroke(
   function cancel() {
     animation.onfinish = null;
     animation.cancel();
+    path.style.removeProperty('stroke-dasharray');
+    path.style.removeProperty('stroke-dashoffset');
   }
 
   function finish() {
@@ -71,7 +84,6 @@ export function animateStrokeSequence(strokes, { reducedMotion = false, onFinish
       return;
     }
 
-    path.style.removeProperty('visibility');
     activeStroke = animateStroke(path, duration, sound, {
       onFinish() {
         queueMicrotask(() => {
@@ -79,6 +91,7 @@ export function animateStrokeSequence(strokes, { reducedMotion = false, onFinish
         });
       },
     });
+    path.style.removeProperty('visibility');
   }
 
   function cancel() {

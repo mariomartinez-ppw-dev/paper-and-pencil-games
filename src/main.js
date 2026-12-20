@@ -142,6 +142,7 @@ const battleshipPlacementInput = bindBattleshipPlacement(app, battleship, showBa
 const dotsStrokeDuration = 160;
 const dotsMoveSound = 'dotsMoveSound';
 const resultRevealDelay = 1000;
+const hangmanTiltDuration = 350;
 const hexWinningStepDuration = 160;
 const replayStartDelay = 600;
 const replayStepDelay = 1000;
@@ -564,29 +565,55 @@ function playHangmanStrokes(errors, completedGame) {
     };
   });
   const revealAt = performance.now() + resultRevealDelay;
+  const head = app.querySelector('[data-hangman-head-upright]');
+  let tilt;
+  let finished = false;
+
+  function settleHead() {
+    head?.removeAttribute('data-hangman-head-upright');
+    tilt?.cancel();
+  }
 
   function finish(playLoss) {
-    hangmanStrokes = undefined;
-    if (!completedGame || routeFromHash(location.hash).name !== 'hangman-game') return;
+    if (finished) return;
+    finished = true;
+    if (!completedGame || routeFromHash(location.hash).name !== 'hangman-game') {
+      hangmanStrokes = undefined;
+      return;
+    }
+
+    if (playLoss && !reducedMotion.matches && head?.hasAttribute('data-hangman-head-upright')) {
+      head.removeAttribute('data-hangman-head-upright');
+      tilt = head.animate(
+        [{ transform: 'none' }, { transform: getComputedStyle(head).transform }],
+        {
+          duration: hangmanTiltDuration,
+          easing: 'ease-in-out',
+        },
+      );
+    } else settleHead();
+
     const lossDuration =
       playLoss && !app.querySelector('#game-options')?.open ? audio.playHangmanLoss() : 0;
-    scheduleHangmanResult(completedGame, Math.max(lossDuration ?? 0, revealAt - performance.now()));
+    scheduleHangmanResult(
+      completedGame,
+      Math.max(tilt ? hangmanTiltDuration : 0, lossDuration ?? 0, revealAt - performance.now()),
+    );
   }
 
   audio.vibrate(12);
-  if (!strokes.length) {
-    finish(true);
-    return;
-  }
-
   const sequence = animateStrokeSequence(strokes, {
     reducedMotion: reducedMotion.matches,
     onFinish: () => finish(true),
   });
   hangmanStrokes = {
-    reduceMotion: sequence.reduceMotion,
+    reduceMotion() {
+      if (!finished) sequence.reduceMotion();
+      settleHead();
+    },
     cancel() {
       sequence.cancel();
+      settleHead();
       finish(false);
     },
   };
@@ -1814,8 +1841,10 @@ app.addEventListener('click', (event) => {
       hangmanStore.active = hangmanGame;
     }
     save();
-    show(renderHangmanGame(hangmanGame, false, store.settings));
-    if (outcome.errors > previousErrors) {
+    const wrongGuess = outcome.errors > previousErrors;
+    const animateError = wrongGuess && !reducedMotion.matches ? outcome.errors : null;
+    show(renderHangmanGame(hangmanGame, false, store.settings, animateError));
+    if (wrongGuess) {
       playHangmanStrokes(outcome.errors, outcome.done ? hangmanGame : null);
     } else {
       audio.playKeyPress();

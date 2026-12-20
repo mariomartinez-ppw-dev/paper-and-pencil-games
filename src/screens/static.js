@@ -67,11 +67,7 @@ export function renderSettings(settings) {
 
 export function renderRules() {
   const dots = (columns, rows) =>
-    rows
-      .flatMap((y) =>
-        columns.map((x) => `<circle class="rules-dot" cx="${x}" cy="${y}" r=".105"/>`),
-      )
-      .join('');
+    rows.flatMap((y) => columns.map((x) => `<path class="pencil-dot" d="M${x} ${y}h0"/>`)).join('');
   const box = (x, y, player = 1) =>
     `<rect class="rules-box-fill player-${player}" x="${x}" y="${y}" width="1" height="1"/><text class="rules-box-mark" x="${x + 0.5}" y="${y + 0.5}">${t(`rules.playerMark.${player}`)}</text>`;
 

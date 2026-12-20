@@ -33,7 +33,7 @@ test('renders captured boxes below uniform player strokes and hides controls in 
   assert.equal(edges.filter(([, color]) => color === '#1d2b53').length, 3);
   assert.ok(html.includes(fill) && html.indexOf(fill) < html.indexOf(edges[0][0]));
   for (const [edge] of edges) {
-    assert.match(edge, /stroke-width="6" stroke-linecap="round"/);
+    assert.match(edge, /stroke-linecap="round"/);
   }
   assert.match(html, /<dialog id="game-options"/);
   assert.match(html, /data-action="open-game-options"/);

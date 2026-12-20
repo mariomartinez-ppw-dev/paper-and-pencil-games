@@ -45,6 +45,14 @@ test('the shared battle renders only current targets and public results', () => 
   assert.equal((html.match(/>Hit!<\/span>/g) ?? []).length, 2);
   assert.equal((html.match(/<path data-shot-stroke/g) ?? []).length, 2);
   assert.match(html, /data-shot-result="hit"/);
+
+  const miss = session.fire(1, 4);
+  html = renderBattleshipBattle(session.view(), miss);
+  assert.match(
+    html,
+    /data-shot-result="miss"[^>]*>[\s]*<svg class="battleship-miss"[^>]*><path d="[^"]+Z"\/>/,
+  );
+  assert.equal((html.match(/<path data-shot-stroke/g) ?? []).length, 2);
 });
 
 test('Peek reveals only the holder’s fleet and respects its option', () => {

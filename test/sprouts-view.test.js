@@ -21,15 +21,11 @@ test('renders the saved starting spots without drawing controls', () => {
 
   assert.match(html, /&lt;One&gt;/);
   assert.match(html, /Sprouts board with 3 starting spots/);
-  assert.equal((html.match(/class="sprouts-spot"/g) ?? []).length, 3);
+  assert.equal((html.match(/class="sprouts-spot pencil-dot"/g) ?? []).length, 3);
   assert.equal((html.match(/class="sprouts-spot-count"[^>]*>3</g) ?? []).length, 3);
   const board = html.match(/<svg class="sprouts-board"[\s\S]+?<\/svg>/)?.[0];
   assert.ok(board);
   assert.doesNotMatch(board, /sprouts-spot-sketch|stroke=/);
-  assert.equal(
-    new Set([...html.matchAll(/class="sprouts-spot" d="([^"]+)/g)].map((match) => match[1])).size,
-    3,
-  );
   assert.doesNotMatch(html, /Board ready|sprouts-ready/);
   assert.match(html, /data-action="open-game-options"/);
   assert.doesNotMatch(html, /data-edge|data-cell|tabindex="0" role="button"/);
@@ -49,7 +45,7 @@ test('renders played curves, independent spot controls, and final result actions
     [...html.matchAll(/class="sprouts-spot-count"[^>]*>(\d)</g)].map(([, count]) => count),
     ['2', '2', '1'],
   );
-  assert.equal((html.match(/class="sprouts-spot"/g) ?? []).length, 3);
+  assert.equal((html.match(/class="sprouts-spot pencil-dot"/g) ?? []).length, 3);
   assert.equal((html.match(/class="sprouts-spot-hit/g) ?? []).length, 3);
   assert.match(html, /data-action="sprouts-rematch"/);
   assert.match(html, /data-action="view-final-board"/);

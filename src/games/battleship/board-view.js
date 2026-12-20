@@ -77,7 +77,7 @@ function sunkLine(id, context, horizontal, impact) {
     <clipPath id="${clipId}"><path d="M3 44C22 17 43 0 56 0S83 17 97 44V56C83 83 69 100 56 100S22 83 3 56Z"/></clipPath>
     <g${horizontal ? '' : ' transform="translate(100 0) rotate(90)"'}>
       <g data-sunk-stroke clip-path="url(#${clipId})">${ends
-        .map((end) => `<path pathLength="100" d="M${origin} 50H${end}"/>`)
+        .map((end) => `<path d="M${origin} 50H${end}"/>`)
         .join('')}</g>
     </g>
   </svg>`;

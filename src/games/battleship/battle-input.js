@@ -145,13 +145,15 @@ export function bindBattleshipBattle(
   }
 
   function shotStrokes(shot) {
-    const half = app.querySelector(`[data-battle-side="${shot.player}"]`);
-    const mark = half.querySelectorAll(`[data-shot-cell="${shot.cell}"] [data-shot-stroke]`);
     const pencil =
       (duration, continuous = true) =>
       () =>
         audio.playPencilStroke('battleshipMoveSound', { duration, continuous });
-    const markDuration = shot.result === 'miss' ? 80 : 90;
+    if (shot.result === 'miss') return [{ duration: 80, sound: pencil(80) }];
+
+    const half = app.querySelector(`[data-battle-side="${shot.player}"]`);
+    const mark = half.querySelectorAll(`[data-shot-cell="${shot.cell}"] [data-shot-stroke]`);
+    const markDuration = 90;
     const strokes = Array.from(mark, (path) => ({
       path,
       duration: markDuration,
