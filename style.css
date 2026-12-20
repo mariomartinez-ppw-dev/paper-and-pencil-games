@@ -1491,14 +1491,6 @@ button.battleship-cell:active {
   font-size: 22px;
   line-height: 1;
 }
-.replay-actions button span {
-  display: block;
-  transform: translateX(1px);
-}
-.replay-actions button[data-action='replay-start'] span {
-  transform: translateX(0);
-  font-size: 19px;
-}
 .replay-actions button:last-child {
   font-size: 17px;
 }

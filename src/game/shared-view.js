@@ -54,6 +54,19 @@ export function renderPlayerPanel({
   return `<div class="${classes}"${style}><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span>${nameExtraHtml}</div>${statusHtml}</div>${trailingHtml}${selector}</div>`;
 }
 
+const replayIcons = {
+  start: '<path d="M5 5v14M19 5 8 12l11 7Z"/>',
+  previous: '<path d="m15 6-6 6 6 6"/>',
+  pause:
+    '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+  play: '<path d="m6 5 12 7-12 7Z"/>',
+  next: '<path d="m9 6 6 6-6 6"/>',
+};
+
+function renderReplayIcon(name) {
+  return `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${replayIcons[name]}</svg>`;
+}
+
 export function renderReplayControls(
   { moveIndex, totalMoves, playing, speed, viewerSide },
   { placement = 'player' } = {},
@@ -71,7 +84,17 @@ export function renderReplayControls(
   const progress = totalMoves ? (moveIndex / totalMoves) * 100 : 0;
   const toggleLabel = t(playing ? 'replay.pause' : 'replay.play');
   const centered = placement === 'center' ? ' replay-controls-centered' : '';
-  return `<section class="replay-controls floating-window ${viewerSide ? 'top' : 'bottom'}${centered}" aria-label="${t('replay.controls')}"><div class="replay-header"><strong aria-live="polite">${status}</strong><button class="replay-results" data-action="replay-results">← ${t('replay.results')}</button></div><div class="replay-progress" role="progressbar" aria-label="${status}" aria-valuemin="0" aria-valuemax="${totalMoves}" aria-valuenow="${moveIndex}"><span style="width:${progress}%"></span></div><div class="replay-actions"><button data-action="replay-start" aria-label="${t('replay.start')}" title="${t('replay.start')}" ${atStart ? 'disabled' : ''}><span aria-hidden="true">|◀</span></button><button data-action="replay-previous" aria-label="${t('replay.previous')}" title="${t('replay.previous')}" ${atStart ? 'disabled' : ''}><span aria-hidden="true">‹</span></button><button data-action="replay-toggle" aria-label="${toggleLabel}" title="${toggleLabel}" aria-pressed="${playing}" ${atEnd ? 'disabled' : ''}><span aria-hidden="true">${playing ? 'Ⅱ' : '▶'}</span></button><button data-action="replay-next" aria-label="${t('replay.next')}" title="${t('replay.next')}" ${atEnd ? 'disabled' : ''}><span aria-hidden="true">›</span></button><button data-action="replay-speed" aria-label="${t('replay.speed', { speed })}" title="${t('replay.speed', { speed })}">${speed}×</button></div></section>`;
+  return `<section class="replay-controls floating-window ${viewerSide ? 'top' : 'bottom'}${centered}" aria-label="${t('replay.controls')}">
+    <div class="replay-header"><strong aria-live="polite">${status}</strong><button class="replay-results" data-action="replay-results">← ${t('replay.results')}</button></div>
+    <div class="replay-progress" role="progressbar" aria-label="${status}" aria-valuemin="0" aria-valuemax="${totalMoves}" aria-valuenow="${moveIndex}"><span style="width:${progress}%"></span></div>
+    <div class="replay-actions">
+      <button data-action="replay-start" aria-label="${t('replay.start')}" title="${t('replay.start')}" ${atStart ? 'disabled' : ''}>${renderReplayIcon('start')}</button>
+      <button data-action="replay-previous" aria-label="${t('replay.previous')}" title="${t('replay.previous')}" ${atStart ? 'disabled' : ''}>${renderReplayIcon('previous')}</button>
+      <button data-action="replay-toggle" aria-label="${toggleLabel}" title="${toggleLabel}" aria-pressed="${playing}" ${atEnd ? 'disabled' : ''}>${renderReplayIcon(playing ? 'pause' : 'play')}</button>
+      <button data-action="replay-next" aria-label="${t('replay.next')}" title="${t('replay.next')}" ${atEnd ? 'disabled' : ''}>${renderReplayIcon('next')}</button>
+      <button data-action="replay-speed" aria-label="${t('replay.speed', { speed })}" title="${t('replay.speed', { speed })}">${speed}×</button>
+    </div>
+  </section>`;
 }
 
 export function renderResultDialog(faces, { canReplay = false, rematchAction, menuAction }) {
