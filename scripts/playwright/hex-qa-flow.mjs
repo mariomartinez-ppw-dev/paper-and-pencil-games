@@ -89,6 +89,36 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     });
   }
 
+  async function resultCardsFit() {
+    await page.locator('#game-result.result-dealing').waitFor({ state: 'hidden' });
+    return page.locator('#game-result[open]').evaluate((dialog) => {
+      const layout = dialog.querySelector('.game-result-layout');
+      const { width, height, top } = layout.getBoundingClientRect();
+      const inset = parseFloat(getComputedStyle(layout).paddingBlockStart);
+      const availableHeight = height - 2 * inset;
+      const faces = [...layout.querySelectorAll('.result-face')];
+      return (
+        faces.length === 2 &&
+        faces.every((face, index) => {
+          const box = face.getBoundingClientRect();
+          const centerX = box.left + box.width / 2;
+          const centerY = box.top + box.height / 2;
+          const targetY = top + inset + availableHeight * (index ? 0.75 : 0.25);
+          return (
+            Math.abs(centerX - innerWidth / 2) < 1 &&
+            Math.abs(centerY - targetY) < 1 &&
+            box.width <= width + 1 &&
+            face.scrollHeight <= face.clientHeight + 1 &&
+            [...face.querySelectorAll('[data-result-action]')].every((button) => {
+              const action = button.getBoundingClientRect();
+              return action.height >= 48 && action.top >= box.top && action.bottom <= box.bottom;
+            })
+          );
+        })
+      );
+    });
+  }
+
   async function reopenResult(side = 0) {
     return page.locator(`[data-action="show-result"][data-i="${side}"]`).evaluate((button) => {
       button.click();
@@ -507,62 +537,73 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
       );
       await page.waitForTimeout(160);
       await screenshot(`${game.name}-reopened-result-dialog`);
-      await page.setViewportSize({ width: 402, height: 460 });
-      await page.locator('#game-result.result-dealing').waitFor({ state: 'hidden' });
-      assert(
-        await page.locator('#game-result[open]').evaluate((dialog) => {
-          const layout = dialog.querySelector('.game-result-layout');
-          const { width, height, top } = layout.getBoundingClientRect();
-          const inset = parseFloat(getComputedStyle(layout).paddingBlockStart);
-          const availableHeight = height - 2 * inset;
-          const faces = [...layout.querySelectorAll('.result-face')];
-          const hangman = dialog.closest('.hangman-game');
-          const boardItems = [
-            ...(hangman?.querySelectorAll('.hangman-word, .hangman-keyboard') ?? []),
-          ];
-          return (
-            faces.length === 2 &&
-            faces.every((face, index) => {
-              const box = face.getBoundingClientRect();
-              const centerX = box.left + box.width / 2;
-              const centerY = box.top + box.height / 2;
-              const targetY = top + inset + availableHeight * (index ? 0.75 : 0.25);
-              const coversBoardItem = boardItems.some((item) => {
-                const itemBox = item.getBoundingClientRect();
-                return (
-                  box.left < itemBox.right &&
-                  box.right > itemBox.left &&
-                  box.top < itemBox.bottom &&
-                  box.bottom > itemBox.top
-                );
-              });
-              return (
-                Math.abs(centerX - innerWidth / 2) < 1 &&
-                Math.abs(centerY - targetY) < 1 &&
-                box.width <= width + 1 &&
-                !coversBoardItem &&
-                face.scrollHeight <= face.clientHeight + 1
-              );
-            })
-          );
-        }),
-        `${game.name} shows both centered cards without clipping on short portrait screens`,
-      );
+      for (const [width, height] of [
+        [360, 400],
+        [402, 460],
+      ]) {
+        await page.setViewportSize({ width, height });
+        assert(
+          await resultCardsFit(),
+          `${game.name} shows both centered cards and all actions at ${width} × ${height}`,
+        );
+      }
       if (game.name === 'hangman') {
-        const drawing = page.locator(game.board);
-        const drawingWithResults = await drawing.boundingBox();
+        const playSurface = page.locator(
+          '.hangman-turn-header, .hangman-drawing, .hangman-guess-summary, .hangman-keyboard',
+        );
+        const playSurfaceGeometry = () =>
+          playSurface.evaluateAll((items) =>
+            items.map((item) => {
+              const { x, y, width, height } = item.getBoundingClientRect();
+              return [x, y, width, height];
+            }),
+          );
+        const withResults = await playSurfaceGeometry();
+        const keyboard = page.locator('.hangman-keyboard');
+        assert(
+          await keyboard.evaluate((element) => {
+            const keys = [...element.querySelectorAll('[data-hangman-letter]')];
+            const rows = new Set(keys.map((key) => key.getBoundingClientRect().top));
+            return (
+              keys.length === 27 &&
+              rows.size === 3 &&
+              keys.every((key) => key.getBoundingClientRect().height >= 48)
+            );
+          }),
+          'Hangman keeps three full-size rows under the results',
+        );
         await page.locator('[data-action="view-final-board"][data-i="0"]').click();
         await page.locator('#game-result[open]').waitFor({ state: 'hidden' });
-        const drawingWithoutResults = await drawing.boundingBox();
+        const withoutResults = await playSurfaceGeometry();
         assert(
-          drawingWithResults.height > 0 &&
-            Math.abs(drawingWithResults.width - drawingWithoutResults.width) < 0.1 &&
-            Math.abs(drawingWithResults.height - drawingWithoutResults.height) < 0.1,
-          'Hangman drawing keeps its size when closing results on a short portrait screen',
+          withResults.every((box, index) =>
+            box.every((measure, axis) => Math.abs(measure - withoutResults[index][axis]) < 0.1),
+          ),
+          'Hangman keeps the title, drawing, summary and keyboard in place when closing results',
         );
       }
     }
-    summary.push({ flow: 'shared-result-dialog-reopen', assertions: 25 });
+    summary.push({ flow: 'shared-result-dialog-reopen', assertions: 29 });
+
+    await loadFixture(fixtures.battleshipCompleted, '/games/battleship/game-over', {
+      width: 740,
+      height: 360,
+    });
+    await page.locator('#game-result[open].result-dealing').waitFor();
+    assert(await resultCardsFit(), 'Battleship shows all result actions at 740 × 360');
+    assert(
+      await page.locator('.result-review-actions').evaluateAll((rows) =>
+        rows.every((row) => {
+          const [board, replay] = [...row.querySelectorAll('button')].map((button) =>
+            button.getBoundingClientRect(),
+          );
+          return Math.abs(board.top - replay.top) < 1 && board.height >= 48 && replay.height >= 48;
+        }),
+      ),
+      'Battleship review buttons share one row on both short landscape cards',
+    );
+    await screenshot('battleship-short-landscape-results');
+    summary.push({ flow: 'short-landscape-battleship-results', assertions: 2 });
 
     const ticTacToeReplay = structuredClone(fixtures.ticTacToeCompleted);
     ticTacToeReplay.games.ticTacToe.completed.moves = [0, 3, 1, 4, 2].map((cell) => ({ cell }));

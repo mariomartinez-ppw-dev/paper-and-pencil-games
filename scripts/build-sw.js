@@ -1,4 +1,4 @@
-import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,10 +11,6 @@ async function walk(dir) {
   }
   return result;
 }
-await copyFile(
-  new URL('../node_modules/@fontsource/patrick-hand/LICENSE', import.meta.url),
-  join(root, 'patrick-hand-LICENSE.txt'),
-);
 const paths = (await walk(root)).sort();
 const hash = createHash('sha256');
 for (const path of paths) hash.update(await readFile(path));

@@ -32,7 +32,7 @@ function renderBoard(game) {
         const x = margin + column * step;
         const y = margin + row * step;
         const fillPath = `M${x} ${y}h${step}v${step}h-${step}Z`;
-        svg += `<g><path d="${fillPath}" fill="${player.color}" stroke="none" fill-opacity=".85"/><text x="${x + 42}" y="${y + 49}" text-anchor="middle" fill="${contrast(player.color)}" font-size="26" font-style="italic" transform="rotate(${game.boxes[key] ? 180 : 0} ${x + 42} ${y + 42})">${escapeHtml(initials(player))}</text></g>`;
+        svg += `<g><path d="${fillPath}" fill="${player.color}" stroke="none" fill-opacity=".85"/><text x="${x + 42}" y="${y + 49}" text-anchor="middle" fill="${contrast(player.color)}" font-size="26" transform="rotate(${game.boxes[key] ? 180 : 0} ${x + 42} ${y + 42})">${escapeHtml(initials(player))}</text></g>`;
       }
     }
   }

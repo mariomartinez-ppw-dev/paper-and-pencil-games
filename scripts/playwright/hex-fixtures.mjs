@@ -1,3 +1,5 @@
+import { applyAction, createGame, fire, placeFleet } from '../../src/games/battleship/Game.js';
+
 const players = [
   { id: 'qa-alice', name: 'Alice', color: '#FF004D' },
   { id: 'qa-bob', name: 'Bob', color: '#29ADFF' },
@@ -167,7 +169,27 @@ const hangmanCompleted = {
   turn: 0,
 };
 
+function finishedBattleshipStore() {
+  const fixture = store({ language: 'en', theme: 'light' });
+  const fleet = [
+    { id: 'cruiser', cells: [0, 1, 2] },
+    { id: 'destroyer', cells: [12, 13] },
+    { id: 'patrolBoat', cells: [24, 25] },
+  ];
+  let active = createGame({ size: 6 });
+  for (const player of [0, 1]) {
+    active = applyAction(active, placeFleet(player, fleet)).state;
+  }
+  for (const [index, cell] of fleet.flatMap((ship) => ship.cells).entries()) {
+    active = applyAction(active, fire(0, cell)).state;
+    if (active.phase === 'battle') active = applyAction(active, fire(1, 28 + index)).state;
+  }
+  fixture.games.battleship = { active, options: active.options };
+  return fixture;
+}
+
 export const hexFixtures = {
+  battleshipCompleted: finishedBattleshipStore(),
   desktop7: store({ language: 'en', theme: 'light', active: active7 }),
   mobile9: store({ language: 'es', theme: 'dark', active: active9 }),
   swapPending: store({ language: 'en', theme: 'light', active: swapPending }),

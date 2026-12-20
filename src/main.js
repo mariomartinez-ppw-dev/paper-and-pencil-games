@@ -1,6 +1,4 @@
 import '../style.css';
-import '@fontsource/caveat/latin-600.css';
-import '@fontsource/patrick-hand/latin-400.css';
 
 import {
   Game,
