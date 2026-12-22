@@ -2,6 +2,13 @@ import { colorNames, palette } from '../constants.js';
 import { displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
 
+export function renderCelebration(message, { orientation = 'normal' } = {}) {
+  if (!message) return '';
+
+  const side = orientation === 'inverted' ? 'top' : 'bottom';
+  return `<div class="toast" role="status" aria-live="polite"><div class="toast-message ${side}">${escapeHtml(message)}</div></div>`;
+}
+
 export function renderColorSelector({ game, index, id, toggleAction, colorDataAttribute }) {
   const player = game.players[index];
   const opponentColor = game.players[1 - index].color.toLowerCase();

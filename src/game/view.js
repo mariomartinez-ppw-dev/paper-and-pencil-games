@@ -2,7 +2,12 @@ import { displayPlayerInitials, displayPlayerName, formatNumber, t } from '../i1
 import { contrast, escapeHtml } from '../utils.js';
 import { renderGameSwitcher } from './game-picker.js';
 import { gameIds } from '../games/registry.js';
-import { renderPlayerPanel, renderReplayControls, renderResultDialog } from './shared-view.js';
+import {
+  renderCelebration,
+  renderPlayerPanel,
+  renderReplayControls,
+  renderResultDialog,
+} from './shared-view.js';
 import { pencilStrokeAttributes } from './stroke.js';
 
 const playerBorderPath =
@@ -216,9 +221,7 @@ export function renderGame(
   openColorSelectors = new Set(),
   replayState = null,
 ) {
-  const toast = message
-    ? `<div class="toast" role="status" aria-live="polite"><div class="toast-message ${player ? 'top' : 'bottom'}">${escapeHtml(message)}</div></div>`
-    : '';
+  const toast = renderCelebration(message, { orientation: player ? 'inverted' : 'normal' });
   const options =
     game.done || game.replaying
       ? ''

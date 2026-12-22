@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import Game from '../src/game/Game.js';
+import { renderCelebration } from '../src/game/shared-view.js';
 import {
   renderGame,
   renderGameOptions,
@@ -176,18 +177,30 @@ test('uses dark text on a box captured with light ink', () => {
   assert.match(html, /fill="#111111"[^>]*>AD<\/text>/);
 });
 
-test('renders a centered and escaped streak message for the scoring player', () => {
+test('renders an accessible, escaped celebration with either orientation', () => {
+  assert.equal(renderCelebration(''), '');
+
+  const html = renderCelebration('<Great streak!>');
+  assert.match(html, /class="toast" role="status" aria-live="polite"/);
+  assert.match(html, /class="toast-message bottom"/);
+  assert.match(html, /&lt;Great streak!&gt;/);
+  assert.doesNotMatch(html, /<Great streak!>/);
+  assert.match(
+    renderCelebration('Great streak!', { orientation: 'inverted' }),
+    /toast-message top/,
+  );
+});
+
+test('orients the streak message toward the scoring player', () => {
   const game = new Game(2, [
     { name: 'Ada', color: '#ff004d' },
     { name: 'Linus', color: '#1d2b53' },
   ]);
 
-  const html = renderGame(game, { sound: true, ambient: false }, '<Great streak!>', 1);
-
-  assert.match(html, /class="toast" role="status" aria-live="polite"/);
-  assert.match(html, /class="toast-message top"/);
-  assert.match(html, /&lt;Great streak!&gt;/);
-  assert.doesNotMatch(html, /<Great streak!>/);
+  const settings = { sound: true, ambient: false };
+  assert.doesNotMatch(renderGame(game, settings), /class="toast"/);
+  assert.match(renderGame(game, settings, 'Great streak!', 0), /toast-message bottom/);
+  assert.match(renderGame(game, settings, 'Great streak!', 1), /toast-message top/);
 });
 
 test('shows complementary, mirrored results and actions over the completed board', () => {
