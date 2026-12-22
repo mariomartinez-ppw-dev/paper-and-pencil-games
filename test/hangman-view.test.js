@@ -41,7 +41,7 @@ test('renders a complete word-entry title for automatic players', () => {
   assert.match(html, /class="static-page hangman-entry bottom"/);
   assert.match(html, /id="game-options" class="game-options"/);
   assert.match(html, /data-action="open-game-options"/);
-  assert.match(html, /class="game-options-trigger compact"[\s\S]*aria-label="Game options"/);
+  assert.match(html, /class="game-options-trigger compact"[\s\S]*aria-label="Pause game"/);
   assert.match(html, /class="game-options-icon"[^>]*aria-hidden="true"/);
   assert.match(
     html,

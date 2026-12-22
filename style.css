@@ -2495,7 +2495,11 @@ button.battleship-cell:active {
   padding: 6px 12px;
 }
 .game-options-trigger {
+  display: inline-flex;
   width: min(100%, 190px);
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
 }
 .game-options-trigger.compact {
   display: grid;
@@ -2505,16 +2509,19 @@ button.battleship-cell:active {
   place-items: center;
 }
 .game-options-icon {
-  position: absolute;
-  inset: 0;
+  flex: none;
   width: 24px;
   height: 24px;
-  margin: auto;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: var(--pencil-regular);
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.game-options-trigger.compact .game-options-icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 :is(.result-review-actions, .result-exit-actions) > button,
 .replay-controls :is(.replay-results, .replay-actions > button) {
@@ -3493,6 +3500,11 @@ button.battleship-cell:active {
   justify-self: center;
   align-self: center;
   margin: 0;
+}
+.hangman-play-surface .hangman-keyboard .game-options-trigger {
+  border: 0;
+  background: transparent;
+  color: var(--note);
 }
 .hangman-entry .hangman-keyboard button {
   min-width: 0;

@@ -160,11 +160,11 @@ export const runBattleshipRematch = async (page, theme = 'light') => {
   assertOptions((await readGame()).options, nextOptions, 'Pending preferences after rematch');
   if ((await readGame()).history.length !== 1) throw new Error('Review duplicated the victory');
 
-  await button('Game options').click();
+  await button('Pause game').click();
   await button('Exit to menu').click();
   await button('Resume game').click();
   await button('Ready').waitFor();
-  await button('Game options').click();
+  await button('Pause game').click();
   await button('Exit to menu').click();
 
   await page.evaluate(

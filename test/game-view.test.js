@@ -38,6 +38,8 @@ test('renders captured boxes below uniform player strokes and hides controls in 
   }
   assert.match(html, /<dialog id="game-options"/);
   assert.match(html, /data-action="open-game-options"/);
+  assert.match(html, /<\/svg>Pause game<\/button>/);
+  assert.match(html, /id="game-options-title">Game paused<\/h2>/);
   assert.match(html, /Move and box capture sounds: On/);
   assert.match(html, /Classroom ambience: Off/);
   assert.match(html, /Restart match<\/button><\/div><dialog/);
@@ -64,7 +66,9 @@ test('configures the shared options menu for a specific game', () => {
   assert.equal((html.match(/data-action="switch-game"/g) ?? []).length, 6);
   assert.match(html, /data-game="hangman"[^>]+aria-current="true" disabled/);
   assert.match(html, /data-game="hex" aria-label="Hex · Game in progress"/);
-  assert.doesNotMatch(renderGameOptions({}, { fromMenu: true }), /Switch game/);
+  const menuHtml = renderGameOptions({}, { fromMenu: true });
+  assert.match(menuHtml, /id="game-options-title">Game options<\/h2>/);
+  assert.doesNotMatch(menuHtml, /Switch game/);
 });
 
 test('asks both named players to confirm a restart from their side', () => {

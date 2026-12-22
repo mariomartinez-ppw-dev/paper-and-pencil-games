@@ -170,7 +170,7 @@ export function renderGameOptions(
   return `<div class="game-options-layout">
     <div class="game-options-scroll">
       <div class="game-options-card">
-        <h2 id="game-options-title">${t('game.options')}</h2>
+        <h2 id="game-options-title">${t(fromMenu ? 'game.options' : 'game.paused')}</h2>
         <div class="game-options-actions">${resume}${switcher}${matchSummary}${controls}</div>
       </div>
     </div>
@@ -179,14 +179,13 @@ export function renderGameOptions(
 }
 
 export function renderGameOptionsTrigger({ compact = false, hasMoves = false } = {}) {
-  const label = t('game.options');
-  const content = compact
-    ? '<svg class="game-options-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.74v.5a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></svg>'
-    : label;
+  const label = t('game.pause');
+  const stroke = 'M8 5Q7.6 11.5 8.1 19';
+  const icon = `<svg class="game-options-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${stroke}"/><path d="${stroke}" transform="rotate(180 12 12)"/></svg>`;
   const restart = hasMoves
     ? `<button type="button" class="danger-action" data-action="request-restart" aria-haspopup="dialog" aria-controls="game-options">${t('game.restart')}</button>`
     : '';
-  return `<div class="tools"><button type="button" class="game-options-trigger${compact ? ' compact' : ''}" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options"${compact ? ` aria-label="${label}"` : ''}>${content}</button>${restart}</div>`;
+  return `<div class="tools"><button type="button" class="game-options-trigger${compact ? ' compact' : ''}" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options"${compact ? ` aria-label="${label}"` : ''}>${icon}${compact ? '' : label}</button>${restart}</div>`;
 }
 
 export function renderGameOptionsDialog(settings, options = {}) {
