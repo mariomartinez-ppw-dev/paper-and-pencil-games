@@ -1,25 +1,27 @@
 import { getLocale, t } from '../i18n.js';
 import { paperStyles } from '../state/app-store.js';
 
-export function renderSettings(settings) {
+const ambientDescriptionId = 'settings-ambient-description';
+
+export function ambientDescriptionIds(soundEnabled) {
+  return soundEnabled ? ambientDescriptionId : `${ambientDescriptionId} settings-sound-disabled`;
+}
+
+export function renderSettings(settings, { vibrationSupported = false } = {}) {
   const themes = ['system', 'light', 'dark']
     .map(
       (theme) =>
         `<option ${settings.theme === theme ? 'selected' : ''} value="${theme}">${t(`settings.theme.${theme}`)}</option>`,
     )
     .join('');
-  const toggle = (key, descriptionKey) => {
-    const disabled = key === 'ambient' && !settings.sound;
-    const descriptionId = descriptionKey ? `settings-${key}-description` : '';
-    const descriptions = [descriptionId, disabled && 'settings-sound-disabled']
-      .filter(Boolean)
-      .join(' ');
-    const description = descriptionKey
-      ? `<p class="setting-description" id="${descriptionId}">${t(descriptionKey)}</p>`
-      : '';
+  const help = (id, key) => `<p class="setting-description" id="${id}">${t(key)}</p>`;
+  const toggle = (key, descriptionId) => {
+    const isAmbient = key === 'ambient';
+    const disabled = isAmbient && !settings.sound;
+    const descriptions = isAmbient ? ambientDescriptionIds(settings.sound) : descriptionId;
+    const description = descriptionId ? help(descriptionId, `settings.${key}Description`) : '';
     return `<label class="setting-row">${t(`settings.${key}`)}<input type="checkbox" data-setting="${key}"${settings[key] ? ' checked' : ''}${disabled ? ' disabled' : ''}${descriptions ? ` aria-describedby="${descriptions}"` : ''}></label>${description}`;
   };
-  const feedback = ['sound', 'ambient', 'vibration'].map((key) => toggle(key)).join('');
   const mutedNote = `<p id="settings-sound-disabled" class="sound-disabled-note"${settings.sound ? ' hidden' : ''}>${t('game.soundDisabled')}</p>`;
 
   const resolvedLanguage = t(`settings.languageName.${getLocale()}`);
@@ -46,7 +48,7 @@ export function renderSettings(settings) {
     <section class="settings-section" aria-labelledby="settings-general">
       <h3 id="settings-general">${t('settings.general')}</h3>
       <label class="setting-row">${t('settings.language')} <span class="setting-select"><select data-setting="language">${languages}</select></span></label>
-      ${toggle('skipPlayerSetup', 'settings.skipPlayerSetupDescription')}
+      ${toggle('skipPlayerSetup', 'settings-skipPlayerSetup-description')}
     </section>
     <section class="settings-section" aria-labelledby="settings-appearance">
       <h3 id="settings-appearance">${t('settings.appearance')}</h3>
@@ -58,14 +60,17 @@ export function renderSettings(settings) {
     </section>
     <section class="settings-section" aria-labelledby="settings-feedback">
       <h3 id="settings-feedback">${t('settings.feedback')}</h3>
-      ${feedback}
+      ${toggle('sound')}
+      ${toggle('ambient', ambientDescriptionId)}
+      ${vibrationSupported ? toggle('vibration') : ''}
       ${mutedNote}
     </section>
     <section class="settings-section" aria-labelledby="settings-data">
       <h3 id="settings-data">${t('settings.data')}</h3>
+      ${help('settings-data-description', 'settings.dataDescription')}
       <div class="settings-data-actions">
-        <button data-action="export">${t('settings.export')}</button>
-        <button data-action="import">${t('settings.import')}</button>
+        <button data-action="export" aria-describedby="settings-data-description">${t('settings.export')}</button>
+        <button data-action="import" aria-describedby="settings-data-description">${t('settings.import')}</button>
         <input type="file" id="import-file" accept=".json,application/json" hidden>
       </div>
       <p id="import-status" role="status" tabindex="-1"></p>

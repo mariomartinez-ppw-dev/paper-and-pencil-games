@@ -89,7 +89,12 @@ import { renderCatalog } from './screens/catalog.js';
 import { renderMenu } from './screens/menu.js';
 import { renderPlayerDetails, renderPlayers } from './screens/players.js';
 import { renderBoardSetup, renderPlayerSetup, renderSproutsSpotSetup } from './screens/setup.js';
-import { renderCredits, renderRules, renderSettings } from './screens/static.js';
+import {
+  ambientDescriptionIds,
+  renderCredits,
+  renderRules,
+  renderSettings,
+} from './screens/static.js';
 import { renderWelcome, welcomeSoundStatus } from './screens/welcome.js';
 import { createAudioService } from './services/audio.js';
 import {
@@ -945,7 +950,11 @@ function renderRoute() {
       show(renderHangmanRules());
       break;
     case 'settings':
-      show(renderSettings(store.settings));
+      show(
+        renderSettings(store.settings, {
+          vibrationSupported: typeof navigator.vibrate === 'function',
+        }),
+      );
       if (history.state?.dataImported) {
         const state = { ...history.state };
         delete state.dataImported;
@@ -1722,8 +1731,7 @@ app.addEventListener('change', (event) => {
   if (key === 'sound') {
     const ambient = app.querySelector('[data-setting="ambient"]');
     ambient.disabled = !store.settings.sound;
-    if (store.settings.sound) ambient.removeAttribute('aria-describedby');
-    else ambient.setAttribute('aria-describedby', 'settings-sound-disabled');
+    ambient.setAttribute('aria-describedby', ambientDescriptionIds(store.settings.sound));
     app.querySelector('#settings-sound-disabled').hidden = store.settings.sound;
   }
   applyTheme();

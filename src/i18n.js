@@ -189,6 +189,8 @@ const catalogs = {
     'settings.appearance': 'Appearance',
     'settings.feedback': 'Sound & Feedback',
     'settings.data': 'Data',
+    'settings.dataDescription':
+      'Back up your game data and settings, or restore a backup. Importing replaces your current data.',
     'settings.language': 'Language',
     'settings.languageAuto': 'Automatic ({language})',
     'settings.languageName.en': 'English',
@@ -206,8 +208,9 @@ const catalogs = {
     'settings.paper.plain': 'Plain',
     'settings.skipPlayerSetup': 'Skip player setup',
     'settings.skipPlayerSetupDescription':
-      'Skip the player setup screens when starting a new game. Each game reuses its last names and colors, or uses defaults the first time.',
+      'Skips player setup using each game’s last player details, or defaults the first time.',
     'settings.ambient': 'Classroom ambience',
+    'settings.ambientDescription': 'Plays soft classroom sounds in the background.',
     'settings.sound': 'Game sounds',
     'settings.vibration': 'Vibration',
     'settings.export': 'Export data',
@@ -529,6 +532,8 @@ const catalogs = {
     'settings.appearance': 'Apariencia',
     'settings.feedback': 'Sonido y vibración',
     'settings.data': 'Datos',
+    'settings.dataDescription':
+      'Guarda una copia de tus datos de juego y ajustes, o restaura una. Al importar se reemplazan tus datos actuales.',
     'settings.language': 'Idioma',
     'settings.languageAuto': 'Automático ({language})',
     'settings.languageName.en': 'Inglés',
@@ -546,8 +551,9 @@ const catalogs = {
     'settings.paper.plain': 'Liso',
     'settings.skipPlayerSetup': 'Omitir selección de jugadores',
     'settings.skipPlayerSetupDescription':
-      'Omite las pantallas de jugadores al empezar una partida nueva. Cada juego reutiliza sus últimos nombres y colores o usa los valores predeterminados la primera vez.',
+      'Omite la selección de jugadores y usa los últimos datos de los jugadores de cada juego, o los predeterminados la primera vez.',
     'settings.ambient': 'Ambiente de aula',
+    'settings.ambientDescription': 'Reproduce de fondo sonidos suaves de un salón de clases.',
     'settings.sound': 'Sonidos del juego',
     'settings.vibration': 'Vibración',
     'settings.export': 'Exportar datos',
