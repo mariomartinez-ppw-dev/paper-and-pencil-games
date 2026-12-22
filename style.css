@@ -429,11 +429,6 @@ small,
   color: var(--ink);
 }
 
-.battleship-coordinate.row-number {
-  font-size: 28px;
-  line-height: 20px;
-}
-
 .battleship-cell,
 button.battleship-cell {
   padding: 0;
