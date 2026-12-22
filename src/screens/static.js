@@ -8,9 +8,18 @@ export function renderSettings(settings) {
         `<option ${settings.theme === theme ? 'selected' : ''} value="${theme}">${t(`settings.theme.${theme}`)}</option>`,
     )
     .join('');
-  const toggle = (key) =>
-    `<label class="setting-row">${t(`settings.${key}`)}<input type="checkbox" data-setting="${key}"${settings[key] ? ' checked' : ''}${key === 'ambient' && !settings.sound ? ' disabled aria-describedby="settings-sound-disabled"' : ''}></label>`;
-  const feedback = ['sound', 'ambient', 'vibration'].map(toggle).join('');
+  const toggle = (key, descriptionKey) => {
+    const disabled = key === 'ambient' && !settings.sound;
+    const descriptionId = descriptionKey ? `settings-${key}-description` : '';
+    const descriptions = [descriptionId, disabled && 'settings-sound-disabled']
+      .filter(Boolean)
+      .join(' ');
+    const description = descriptionKey
+      ? `<p class="setting-description" id="${descriptionId}">${t(descriptionKey)}</p>`
+      : '';
+    return `<label class="setting-row">${t(`settings.${key}`)}<input type="checkbox" data-setting="${key}"${settings[key] ? ' checked' : ''}${disabled ? ' disabled' : ''}${descriptions ? ` aria-describedby="${descriptions}"` : ''}></label>${description}`;
+  };
+  const feedback = ['sound', 'ambient', 'vibration'].map((key) => toggle(key)).join('');
   const mutedNote = `<p id="settings-sound-disabled" class="sound-disabled-note"${settings.sound ? ' hidden' : ''}>${t('game.soundDisabled')}</p>`;
 
   const resolvedLanguage = t(`settings.languageName.${getLocale()}`);
@@ -37,7 +46,7 @@ export function renderSettings(settings) {
     <section class="settings-section" aria-labelledby="settings-general">
       <h3 id="settings-general">${t('settings.general')}</h3>
       <label class="setting-row">${t('settings.language')} <span class="setting-select"><select data-setting="language">${languages}</select></span></label>
-      ${toggle('skipPlayerSetup')}
+      ${toggle('skipPlayerSetup', 'settings.skipPlayerSetupDescription')}
     </section>
     <section class="settings-section" aria-labelledby="settings-appearance">
       <h3 id="settings-appearance">${t('settings.appearance')}</h3>

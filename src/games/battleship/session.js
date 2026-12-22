@@ -7,9 +7,10 @@ import { publicView, viewFor } from './views.js';
 export function createBattleshipSession(
   savedGame,
   save,
-  { random = Math.random, savedDraft } = {},
+  { random = Math.random, savedDraft, savedPlayers } = {},
 ) {
   let game = savedGame;
+  let matchPlayers = savedPlayers;
   let draft = savedDraft ? { ...savedDraft, editing: false, selected: null, preview: null } : null;
   let passed = false;
   const humans = [new LocalHuman(), new LocalHuman()];
@@ -22,7 +23,7 @@ export function createBattleshipSession(
       result = applyAction(game, action);
       if (!result) return false;
       game = result.state;
-      save(game, null);
+      save(game, null, matchPlayers);
       return true;
     });
     command(human);
@@ -30,7 +31,7 @@ export function createBattleshipSession(
   }
 
   function saveDraft() {
-    save(game, { player: draft.player, fleet: draft.fleet });
+    save(game, { player: draft.player, fleet: draft.fleet }, matchPlayers);
   }
 
   function resetDraft(player, size) {
@@ -68,13 +69,14 @@ export function createBattleshipSession(
 
   function view() {
     if (!game) return null;
+    const players = matchPlayers ? { players: matchPlayers } : {};
     const shared = publicView(game);
-    if (shared.phase !== 'placement') return { stage: 'battle', ...shared };
+    if (shared.phase !== 'placement') return { stage: 'battle', ...shared, ...players };
     const player = shared.boards[0].ready ? 1 : 0;
     if (player === 1 && !passed) return { stage: 'pass' };
     const { size } = shared.options;
     if (draft?.player !== player) resetDraft(player, size);
-    return { stage: 'fleet', player, size, ...draft };
+    return { stage: 'fleet', player, size, ...draft, ...players };
   }
 
   return {
@@ -84,11 +86,12 @@ export function createBattleshipSession(
     get inProgress() {
       return game !== null && game.phase !== 'finished';
     },
-    start(options = game?.options) {
+    start(options = game?.options, players = matchPlayers) {
       game = createGame(options);
+      matchPlayers = players;
       draft = null;
       passed = false;
-      save(game, null);
+      save(game, null, matchPlayers);
     },
     leave() {
       passed = false;

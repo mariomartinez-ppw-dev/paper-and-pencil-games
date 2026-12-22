@@ -73,11 +73,21 @@ test('Peek reveals only the holder’s fleet and respects its option', () => {
   assert.doesNotMatch(renderBattleshipBattle(disabled.view()), /data-battleship-peek/);
 });
 
-test('victory reveals both fleets and rematch keeps the same options', () => {
+test('victory reveals both fleets and rematch keeps the same options and players', () => {
   let saved = ready({ salvo: true });
-  const session = createBattleshipSession(saved, (state) => {
-    saved = state;
-  });
+  let savedPlayers;
+  const players = [
+    { id: 'ana', name: 'Ana & Ben' },
+    { id: 'clara', name: 'Clara' },
+  ];
+  const session = createBattleshipSession(
+    saved,
+    (state, _draft, players) => {
+      saved = state;
+      savedPlayers = players;
+    },
+    { savedPlayers: players },
+  );
   const targets = otherFleet.flatMap(({ cells }) => cells);
   const misses = [35, 34, 33, 32, 31, 30, 29, 28, 27];
   let shot;
@@ -106,6 +116,7 @@ test('victory reveals both fleets and rematch keeps the same options', () => {
   }
   assert.match(html, /You won!/);
   assert.match(html, /You lost/);
+  assert.match(html, /aria-label="Ana &amp; Ben"/);
   assert.doesNotMatch(html, /data-fire-cell|data-battleship-peek/);
 
   const restored = restoreGame(JSON.parse(JSON.stringify(saved)));
@@ -139,6 +150,8 @@ test('victory reveals both fleets and rematch keeps the same options', () => {
     [null, null],
   );
   assert.equal(session.view().player, 0);
+  assert.deepEqual(session.view().players, players);
+  assert.deepEqual(savedPlayers, players);
 });
 
 test('restoring battle replays turns and rejects inconsistent shot results and ordering', () => {

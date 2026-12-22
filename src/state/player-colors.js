@@ -6,13 +6,19 @@ function sameColor(first, second) {
 
 export function matchingPlayer(players, draft, index) {
   const player = draft[index];
-  const name = player.name.trim();
+  const opponent = draft[1 - index];
+  const name = player.name.trim().toLowerCase();
   const autoPlayer = name ? null : index + 1;
-  const registered = autoPlayer
-    ? players.find((candidate) => candidate.autoPlayer === autoPlayer)
-    : players.find((candidate) => candidate.name.toLowerCase() === name.toLowerCase());
-  if (registered && index === 1 && registered.id === draft[0].id) return null;
-  return registered;
+  const reservedId =
+    index === 1 || opponent.name.trim().toLowerCase() === name ? opponent.id : undefined;
+  const matches = (candidate) =>
+    candidate.id !== reservedId &&
+    (autoPlayer ? candidate.autoPlayer === autoPlayer : candidate.name.toLowerCase() === name);
+  return (
+    players.find((candidate) => candidate.id === player.id && matches(candidate)) ??
+    players.find(matches) ??
+    null
+  );
 }
 
 function availableColor(opponentColor, previousColor) {

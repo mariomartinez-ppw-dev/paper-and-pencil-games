@@ -361,6 +361,7 @@ small,
   color: var(--fleet-ink);
   font: 700 23px/1 var(--app-font);
   margin-bottom: 8px;
+  overflow-wrap: anywhere;
 }
 
 .battleship-tools {
@@ -766,11 +767,14 @@ button.battleship-cell:active {
 
 .battleship-battle-name {
   display: grid;
-  flex: 0 0 auto;
+  min-width: 0;
   gap: 2px;
 }
 
 .battleship-battle-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 400;
 }
 
@@ -2864,7 +2868,8 @@ button.battleship-cell:active {
   width: 6px;
   height: 6px;
 }
-.sound-disabled-note {
+.sound-disabled-note,
+.setting-description {
   margin: 0;
   color: var(--note);
   font-size: 0.9rem;

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { setLocale } from '../src/i18n.js';
+import { games } from '../src/games/registry.js';
 import {
   renderBoardSetup,
   renderPlayerSetup,
@@ -37,6 +38,18 @@ test('asks for the phone to be passed before player two setup', () => {
   assert.match(html, /data-action="continue" data-i="1"/);
   assert.match(html, /data-action="backsetup">Back/);
   assert.ok(html.indexOf('setup-content') < html.indexOf('setup-actions'));
+});
+
+test('shows the ink picker only when the game requests it', () => {
+  for (const game of games) {
+    const hasInk = !['hangman', 'battleship'].includes(game.id);
+    for (const index of [0, 1]) {
+      const html = renderPlayerSetup(draft, index, 'menu', game.playerSetup);
+      assert.match(html, /id="name"/);
+      assert.equal(html.includes('Choose your ink'), hasInk, game.id);
+      assert.equal(html.includes('class="palette"'), hasInk, game.id);
+    }
+  }
 });
 
 test('leaves player two in control of board size selection', () => {

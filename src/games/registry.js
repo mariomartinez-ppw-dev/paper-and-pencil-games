@@ -9,9 +9,11 @@ export const gameIds = {
   battleship: 'battleship',
 };
 
+// Enabling color shows the setup palette. The game must use that color to display it in play.
 export const games = [
   {
     id: gameIds.dotsAndBoxes,
+    playerSetup: { name: true, color: true },
     title: 'Dots & Boxes',
     descriptionKey: 'catalog.dots.description',
     status: 'available',
@@ -19,6 +21,7 @@ export const games = [
   },
   {
     id: gameIds.ticTacToe,
+    playerSetup: { name: true, color: true },
     title: 'Tic-Tac-Toe',
     descriptionKey: 'catalog.ticTacToe.description',
     status: 'available',
@@ -26,6 +29,7 @@ export const games = [
   },
   {
     id: gameIds.hex,
+    playerSetup: { name: true, color: true },
     title: 'Hex',
     descriptionKey: 'catalog.hex.description',
     status: 'available',
@@ -33,6 +37,7 @@ export const games = [
   },
   {
     id: gameIds.sprouts,
+    playerSetup: { name: true, color: true },
     title: 'Sprouts',
     descriptionKey: 'catalog.sprouts.description',
     status: 'available',
@@ -40,6 +45,7 @@ export const games = [
   },
   {
     id: gameIds.hangman,
+    playerSetup: { name: true, color: false },
     get title() {
       return t('hangman.title');
     },
@@ -49,6 +55,7 @@ export const games = [
   },
   {
     id: gameIds.battleship,
+    playerSetup: { name: true, color: false },
     title: 'Sea Battle',
     descriptionKey: 'catalog.battleship.description',
     status: 'available',

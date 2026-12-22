@@ -15,6 +15,7 @@ import {
   paperStyles,
   storageKey,
   validBattleshipHistoryEntry,
+  validBattleshipPlayers,
 } from './app-store.js';
 
 const exportVersion = 3;
@@ -50,6 +51,7 @@ function player(value) {
 
 const gamePlayer = (value) => player(value) && color(value.color);
 const profile = (value) => player(value) && id(value.id);
+const playerCheckFor = (game) => (game === 'hangman' ? player : gamePlayer);
 
 const settingsChecks = {
   language: (value) => ['auto', 'en', 'es'].includes(value),
@@ -187,7 +189,7 @@ function savedGame(value, done, name) {
   const [validate, hydrate] = models[name];
   if (
     !record(value) ||
-    !pair(value.players, gamePlayer) ||
+    !pair(value.players, playerCheckFor(name)) ||
     value.done !== done ||
     !side(value.turn) ||
     !validate(value)
@@ -210,7 +212,8 @@ function savedGame(value, done, name) {
 }
 
 function historyEntry(entry, name) {
-  if (!record(entry) || !date(entry.date) || !pair(entry.players, gamePlayer)) return false;
+  if (!record(entry) || !date(entry.date) || !pair(entry.players, playerCheckFor(name)))
+    return false;
   if (name === 'dotsAndBoxes') return [4, 5].includes(entry.n) && pair(entry.scores, count);
   const hasPlayer = (idValue) =>
     id(idValue) && entry.players.some((player) => player.id === idValue);
@@ -243,8 +246,8 @@ function gameSection(game, name) {
     record(game) &&
     Array.isArray(game.history) &&
     game.history.every((entry) => historyEntry(entry, name)) &&
-    pair(game.last, gamePlayer) &&
-    optional(game.draft, (draft) => draft === null || pair(draft, gamePlayer)) &&
+    pair(game.last, playerCheckFor(name)) &&
+    optional(game.draft, (draft) => draft === null || pair(draft, playerCheckFor(name))) &&
     savedGame(game.active, false, name) &&
     savedGame(game.completed, true, name) &&
     (name !== 'hangman' || optional(game.proposer, side)) &&
@@ -312,6 +315,9 @@ export function parseImport(source) {
           record(game) &&
           (game.active === null || Boolean(restoreBattleshipGame(game.active))) &&
           optional(game.options, validBattleshipOptions) &&
+          optional(game.last, validBattleshipPlayers) &&
+          optional(game.players, validBattleshipPlayers) &&
+          optional(game.playerDraft, (draft) => validBattleshipPlayers(draft, false)) &&
           optional(
             game.history,
             (history) => Array.isArray(history) && history.every(validBattleshipHistoryEntry),

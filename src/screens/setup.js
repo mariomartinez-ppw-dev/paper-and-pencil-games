@@ -2,9 +2,24 @@ import { colorNames, palette } from '../constants.js';
 import { displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
 
-export function renderPlayerSetup(draft, index, firstPlayerBackAction = 'menu') {
+export function renderPlayerSetup(
+  draft,
+  index,
+  firstPlayerBackAction = 'menu',
+  { name = true, color = true } = {},
+) {
   const player = draft[index];
   const handoff = index ? `<p class="handoff-note">${t('setup.passPhone')}</p>` : '';
+  const defaultPlayer = { name: '', autoPlayer: index + 1 };
+  const nameField = name
+    ? `<label for="name">${t('setup.name')}</label><input id="name" maxlength="24" placeholder="${displayPlayerName(defaultPlayer)}" value="${escapeHtml(player.autoPlayer ? '' : player.name)}" autocomplete="off">`
+    : '';
+  const ink = color ? renderInkPicker(draft, index) : '';
+  return `<div class="setup"><div class="setup-content">${handoff}<span class="note">${t('setup.pencil', { number: index + 1 })}</span><h2>${t('common.player', { number: index + 1 })}</h2>${nameField}${ink}</div><div class="setup-actions"><button data-action="continue" data-i="${index}">${t('setup.continue')}</button><button data-action="${index ? 'backsetup' : firstPlayerBackAction}">${t('common.back')}</button></div></div>`;
+}
+
+function renderInkPicker(draft, index) {
+  const player = draft[index];
   const swatches = palette
     .map((color, colorIndex) => {
       if (index === 1 && color === draft[0].color) return '';
@@ -12,8 +27,7 @@ export function renderPlayerSetup(draft, index, firstPlayerBackAction = 'menu') 
     })
     .join('');
 
-  const defaultPlayer = { name: '', autoPlayer: index + 1 };
-  return `<div class="setup"><div class="setup-content">${handoff}<span class="note">${t('setup.pencil', { number: index + 1 })}</span><h2>${t('common.player', { number: index + 1 })}</h2><label for="name">${t('setup.name')}</label><input id="name" maxlength="24" placeholder="${displayPlayerName(defaultPlayer)}" value="${escapeHtml(player.autoPlayer ? '' : player.name)}" autocomplete="off"><p>${t('setup.chooseInk')}</p><div class="palette">${swatches}</div></div><div class="setup-actions"><button data-action="continue" data-i="${index}">${t('setup.continue')}</button><button data-action="${index ? 'backsetup' : firstPlayerBackAction}">${t('common.back')}</button></div></div>`;
+  return `<p>${t('setup.chooseInk')}</p><div class="palette">${swatches}</div>`;
 }
 
 export function renderBoardSetup({ game = 'dots-and-boxes', showPlayerLabel = true } = {}) {

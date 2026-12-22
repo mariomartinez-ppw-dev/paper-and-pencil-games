@@ -1,5 +1,6 @@
 import { renderGameOptionsTrigger } from '../../game/view.js';
-import { t } from '../../i18n.js';
+import { displayPlayerName, t } from '../../i18n.js';
+import { escapeHtml } from '../../utils.js';
 import { renderBoard, renderShip } from './board-view.js';
 
 const action = (id, label, attributes = '') =>
@@ -52,6 +53,10 @@ export function renderBattleshipPlacement(view) {
     </section>`;
   }
   const { editing, preview, selected } = view;
+  const player = view.players?.[view.player];
+  const name = player
+    ? escapeHtml(displayPlayerName(player))
+    : t('battleship.player', { number: view.player + 1 });
   const editHelp = t('battleship.editHelp');
   const invalidHelp = t('battleship.invalid');
   const help = editing
@@ -63,7 +68,7 @@ export function renderBattleshipPlacement(view) {
     : '';
   return `<section class="battleship-placement${editing ? ' editing' : ''}" data-player-side="${view.player}">
     <header class="battleship-heading">
-      <span class="battleship-player">${t('battleship.player', { number: view.player + 1 })}</span>
+      <span class="battleship-player">${name}</span>
       <h1 tabindex="-1" id="battleship-heading">${t('battleship.place')}</h1>
       <p class="note">${t('battleship.private')}</p>
     </header>

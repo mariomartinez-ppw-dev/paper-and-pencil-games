@@ -205,6 +205,8 @@ const catalogs = {
     'settings.paper.double-ruled': 'Double ruled',
     'settings.paper.plain': 'Plain',
     'settings.skipPlayerSetup': 'Skip player setup',
+    'settings.skipPlayerSetupDescription':
+      'Skip the player setup screens when starting a new game. Each game reuses its last names and colors, or uses defaults the first time.',
     'settings.ambient': 'Classroom ambience',
     'settings.sound': 'Game sounds',
     'settings.vibration': 'Vibration',
@@ -543,6 +545,8 @@ const catalogs = {
     'settings.paper.double-ruled': 'Doble raya',
     'settings.paper.plain': 'Liso',
     'settings.skipPlayerSetup': 'Omitir selección de jugadores',
+    'settings.skipPlayerSetupDescription':
+      'Omite las pantallas de jugadores al empezar una partida nueva. Cada juego reutiliza sus últimos nombres y colores o usa los valores predeterminados la primera vez.',
     'settings.ambient': 'Ambiente de aula',
     'settings.sound': 'Sonidos del juego',
     'settings.vibration': 'Vibración',

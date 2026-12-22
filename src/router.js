@@ -40,6 +40,8 @@ const staticRoutes = new Map([
   ['/games/hangman/players', 'hangman-players'],
   ['/games/hangman/how-to-play', 'hangman-rules'],
   ['/games/battleship', 'battleship-menu'],
+  ['/games/battleship/setup/player-1', 'battleship-setup-player-1'],
+  ['/games/battleship/setup/player-2', 'battleship-setup-player-2'],
   ['/games/battleship/players', 'battleship-players'],
   ['/games/battleship/play', 'battleship-placement'],
   ['/games/battleship/game-over', 'battleship-game-over'],

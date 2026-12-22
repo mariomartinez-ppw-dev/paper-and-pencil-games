@@ -6,6 +6,7 @@ import {
   resolveDraftPlayer,
   resolveSecondPlayerColor,
 } from '../src/state/player-colors.js';
+import { registerPlayers } from '../src/state/player-setup.js';
 
 test('recognizes a saved player and restores the preferred color', () => {
   const players = [{ id: 'ada', name: 'Ada', color: '#FF77A8' }];
@@ -62,4 +63,28 @@ test('does not match the same saved profile to both positions', () => {
   ];
 
   assert.equal(matchingPlayer(players, draft, 1), null);
+});
+
+test('reuses both saved profiles across games when the players share a name', () => {
+  const options = { color: false };
+  const profiles = [];
+  const first = registerPlayers(profiles, [{ name: 'Alex' }, { name: 'Alex' }], options);
+  assert.notEqual(first[0].id, first[1].id);
+
+  const saved = [first[1], { ...first[0], name: '  aLEX  ' }];
+  assert.deepEqual(registerPlayers(profiles, saved, options), [first[1], first[0]]);
+  assert.equal(profiles.length, 2);
+});
+
+test('reserves the other player profile and ignores a saved ID for a different name', () => {
+  const profiles = [
+    { id: 'alex-one', name: 'Alex' },
+    { id: 'alex-two', name: 'Alex' },
+    { id: 'ben', name: 'Ben' },
+  ];
+  const draft = [{ id: 'ben', name: 'Alex' }, profiles[0]];
+
+  assert.equal(matchingPlayer(profiles, draft, 0), profiles[1]);
+  draft[0] = profiles[0];
+  assert.equal(matchingPlayer(profiles, draft, 1), profiles[1]);
 });

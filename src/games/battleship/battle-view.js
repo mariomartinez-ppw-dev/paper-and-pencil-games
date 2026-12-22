@@ -1,11 +1,15 @@
 import { renderReplayControls, renderResultDialog } from '../../game/shared-view.js';
 import { pencilStrokeAttributes } from '../../game/stroke.js';
 import { renderGameOptionsTrigger } from '../../game/view.js';
-import { formatNumber, t } from '../../i18n.js';
+import { displayPlayerName, formatNumber, t } from '../../i18n.js';
+import { escapeHtml } from '../../utils.js';
 import { gameById, gameIds } from '../registry.js';
 import { boardCoordinate, renderBoard, renderShip, shipDrawing } from './board-view.js';
 
-const playerName = (player) => t('battleship.player', { number: player + 1 });
+const playerName = (view, side) =>
+  view.players?.[side]
+    ? escapeHtml(displayPlayerName(view.players[side]))
+    : t('battleship.player', { number: side + 1 });
 
 export function describePeekFleet(size, board) {
   return board.revealedShips
@@ -56,7 +60,7 @@ export function renderBattleBoard(view, player, { peek, replaying, targetShot, d
     )
     .join('');
   const label = t(peek ? 'battleship.ownWaters' : 'battleship.waters', {
-    player: playerName(target),
+    player: playerName(view, target),
   });
 
   return renderBoard(
@@ -114,17 +118,17 @@ function renderHalf(view, player, replay, drawing) {
         : `<button class="result-summary" data-action="show-result" data-i="${player}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
       : `<span data-battleship-turn>${turnLabel}</span>
         <span data-battleship-cover hidden>${t('battleship.cover')}</span>`;
-  return `<section class="battleship-half${player ? ' top' : ''}${!active && !finished && !replaying ? ' idle' : ''}" data-battle-side="${player}" aria-label="${playerName(player)}">
+  return `<section class="battleship-half${player ? ' top' : ''}${!active && !finished && !replaying ? ' idle' : ''}" data-battle-side="${player}" aria-label="${playerName(view, player)}">
     <div class="battleship-waters">
       <p class="battleship-waters-label">
-        <span data-battle-waters>${t('battleship.waters', { player: playerName(1 - player) })}</span>
+        <span data-battle-waters>${t('battleship.waters', { player: playerName(view, 1 - player) })}</span>
         <span data-battle-private hidden>${t('battleship.ownWaters')}</span>
         <span data-battle-rival hidden>${t('battleship.rivalView')}</span>
       </p>
       <div data-battle-board>${renderBattleBoard(view, player, { replaying, drawing, targetShot: replay?.targetShot })}</div>
     </div>
     <div class="player battleship-panel${active ? ' active' : ''}${finished ? ' finished' : ''}${winner ? ' winner' : ''}">
-      <div class="battleship-battle-name"><strong>${playerName(player)}</strong>${status}</div>
+      <div class="battleship-battle-name"><strong>${playerName(view, player)}</strong>${status}</div>
       ${renderFleetStatus(view.boards[player])}
       ${
         view.options.peek && !finished && !replaying

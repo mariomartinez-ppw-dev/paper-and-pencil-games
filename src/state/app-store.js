@@ -56,8 +56,8 @@ function defaultHangman() {
   return {
     history: [],
     last: [
-      { name: '', color: palette[7], autoPlayer: 1 },
-      { name: '', color: palette[11], autoPlayer: 2 },
+      { name: '', autoPlayer: 1 },
+      { name: '', autoPlayer: 2 },
     ],
   };
 }
@@ -138,8 +138,38 @@ export function legacyToCurrent(stored) {
   };
 }
 
-export function battleshipHistoryEntry(game, date = new Date().toISOString()) {
-  return { date, winner: game.winner, size: game.options.size, salvo: game.options.salvo };
+export const defaultBattleshipPlayers = [
+  { id: 'player-1', name: '', autoPlayer: 1 },
+  { id: 'player-2', name: '', autoPlayer: 2 },
+];
+
+export function validBattleshipPlayers(players, requireIds = true) {
+  return (
+    Array.isArray(players) &&
+    players.length === 2 &&
+    players.every(
+      (player) =>
+        typeof player?.name === 'string' &&
+        (player.id === undefined
+          ? !requireIds
+          : typeof player.id === 'string' && Boolean(player.id)) &&
+        (player.autoPlayer === undefined || [1, 2].includes(player.autoPlayer)) &&
+        (player.color === undefined ||
+          (typeof player.color === 'string' &&
+            /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(player.color))),
+    ) &&
+    (!requireIds || players[0].id !== players[1].id)
+  );
+}
+
+export function battleshipHistoryEntry(game, date = new Date().toISOString(), players) {
+  return {
+    date,
+    winner: game.winner,
+    size: game.options.size,
+    salvo: game.options.salvo,
+    ...(players ? { players } : {}),
+  };
 }
 
 export function validBattleshipHistoryEntry(entry) {
@@ -147,6 +177,7 @@ export function validBattleshipHistoryEntry(entry) {
     (entry?.winner === 0 || entry?.winner === 1) &&
     battleshipSizes.includes(entry.size) &&
     typeof entry.salvo === 'boolean' &&
+    (entry.players === undefined || validBattleshipPlayers(entry.players)) &&
     (entry.date === null ||
       (typeof entry.date === 'string' && Number.isFinite(Date.parse(entry.date))))
   );
@@ -193,11 +224,18 @@ export function normalizeStore(stored = {}) {
   }
 
   const activeBattleship = restoreBattleshipGame(stored.games?.battleship?.active);
+  const savedBattleshipPlayers = stored.games?.battleship?.players;
+  const battleshipPlayers =
+    activeBattleship && validBattleshipPlayers(savedBattleshipPlayers)
+      ? savedBattleshipPlayers
+      : undefined;
+  const savedBattleshipLast = stored.games?.battleship?.last;
+  const savedBattleshipPlayerDraft = stored.games?.battleship?.playerDraft;
   const savedBattleshipHistory = stored.games?.battleship?.history;
   const battleshipHistory = Array.isArray(savedBattleshipHistory)
     ? savedBattleshipHistory.filter(validBattleshipHistoryEntry)
     : activeBattleship?.phase === 'finished'
-      ? [battleshipHistoryEntry(activeBattleship, null)]
+      ? [battleshipHistoryEntry(activeBattleship, null, battleshipPlayers)]
       : [];
   const savedBattleshipOptions = stored.games?.battleship?.options;
   const { size, salvo, peek } = validBattleshipOptions(savedBattleshipOptions)
@@ -219,6 +257,11 @@ export function normalizeStore(stored = {}) {
         history: battleshipHistory,
         options: { size, salvo, peek },
         draft: restorePlacementDraft(activeBattleship, stored.games?.battleship?.draft),
+        ...(validBattleshipPlayers(savedBattleshipLast) ? { last: savedBattleshipLast } : {}),
+        ...(battleshipPlayers ? { players: battleshipPlayers } : {}),
+        ...(validBattleshipPlayers(savedBattleshipPlayerDraft, false)
+          ? { playerDraft: savedBattleshipPlayerDraft }
+          : {}),
       },
     },
   };

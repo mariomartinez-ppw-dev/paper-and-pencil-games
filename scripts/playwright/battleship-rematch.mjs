@@ -37,6 +37,20 @@ export const runBattleshipRematch = async (page, theme = 'light') => {
   const button = (name) => page.getByRole('button', { name, exact: true });
   const readGame = () =>
     page.evaluate((key) => JSON.parse(globalThis.localStorage.getItem(key)).games.battleship, key);
+  async function confirmReplacement(action, accept) {
+    await page.evaluate((accept) => {
+      globalThis.replacementPrompts = [];
+      globalThis.confirm = (message) => {
+        globalThis.replacementPrompts.push(message);
+        return accept;
+      };
+    }, accept);
+    await action();
+    const prompts = await page.evaluate(() => globalThis.replacementPrompts);
+    if (prompts.length !== 1 || prompts[0] !== 'Replace the unfinished game?') {
+      throw new Error(`Expected one replacement prompt, got ${JSON.stringify(prompts)}`);
+    }
+  }
   const assertOptions = (actual, expected, label) => {
     for (const option of Object.keys(expected)) {
       if (actual[option] !== expected[option]) {
@@ -163,7 +177,53 @@ export const runBattleshipRematch = async (page, theme = 'light') => {
   );
   await page.reload();
   await button('New game').click();
+  await page.getByLabel('Your name').fill('Ana');
+  await button('Continue →').click();
+  await page.getByText('Pass the phone to Player 2', { exact: true }).waitFor();
+  await page.getByLabel('Your name').fill('Ana');
+  await button('Continue →').click();
   await button('Ready').waitFor();
   assertOptions((await readGame()).active.options, nextOptions, 'New game');
+  const { players } = await readGame();
+  if (players.map(({ name }) => name).join(',') !== 'Ana,Ana' || players[0].id === players[1].id) {
+    throw new Error('Players with the same name should have distinct IDs');
+  }
+
+  await button('Ready').click();
+  const beforeReplacement = await readGame();
+  if (!beforeReplacement.active.boards[0].fleet) throw new Error('Expected a placed fleet');
+  const setupUrl = new URL('/#/games/battleship/setup/player-2', page.url()).href;
+  const submitSetup = () => button('Continue →').click();
+
+  await page.goBack();
+  await page.waitForURL(setupUrl);
+  await confirmReplacement(submitSetup, false);
+  await page.goto(menuUrl);
+  await page.goto(setupUrl);
+  await page.reload();
+  await confirmReplacement(submitSetup, false);
+  const stillSaved = await readGame();
+  for (const key of ['active', 'draft', 'players', 'history']) {
+    if (JSON.stringify(stillSaved[key]) !== JSON.stringify(beforeReplacement[key])) {
+      throw new Error(`Canceling replacement changed ${key}`);
+    }
+  }
+
+  await confirmReplacement(submitSetup, true);
+  await button('Ready').waitFor();
+  const replacement = await readGame();
+  if (replacement.active.boards[0].fleet) throw new Error('Expected a new match after confirming');
+
+  await page.goto(menuUrl);
+  await button('New game').click();
+  await button('Continue →').click();
+  await page.waitForURL(setupUrl);
+  await confirmReplacement(submitSetup, true);
+  await button('Ready').waitFor();
+  const nextGame = await readGame();
+  if (nextGame.players.some(({ id }, index) => id !== players[index].id)) {
+    throw new Error('Starting over changed the IDs of players with the same name');
+  }
+
   return { rematch: finishedOptions, newGame: nextOptions };
 };

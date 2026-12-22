@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import DotsAndBoxes, { hydrateGame } from '../src/game/Game.js';
+import { createGame as createBattleshipGame } from '../src/games/battleship/Game.js';
+import { renderBattleshipPlayers } from '../src/games/battleship/menu-view.js';
 import { renderGame } from '../src/game/view.js';
 import HangmanGame from '../src/games/hangman/Game.js';
 import HexGame from '../src/games/hex/Game.js';
@@ -9,6 +11,7 @@ import SproutsGame from '../src/games/sprouts/Game.js';
 import TicTacToeGame, { hydrateTicTacToeGame } from '../src/games/tic-tac-toe/Game.js';
 import { renderTicTacToeGame } from '../src/games/tic-tac-toe/view.js';
 import { loadStore, storageKey, ticTacToeSessionForPlayers } from '../src/state/app-store.js';
+import { registerPlayers } from '../src/state/player-setup.js';
 import {
   exportStore,
   importBackupKey,
@@ -77,6 +80,41 @@ test('round trips preferences, profiles, game state, history and drafts through 
   replaceStore(previous, incoming, storage);
   assert.deepEqual(JSON.parse(entries.get(importBackupKey)), JSON.parse(exportStore(previous)));
   assert.deepEqual(JSON.parse(exportStore(loadStore(storage))), JSON.parse(source));
+});
+
+test('round trips name-only games and keeps legacy Sea Battle scores under their original IDs', () => {
+  const store = freshStore();
+  const hexPlayers = registerPlayers(
+    store.players,
+    [
+      { name: 'Ana', color: '#008751' },
+      { name: 'Ben', color: '#FFA300' },
+    ],
+    { color: true },
+  );
+  store.games.hex.last = hexPlayers;
+  const nameOnly = [{ name: 'Ana' }, { name: 'Clara' }];
+  const players = registerPlayers(store.players, nameOnly, { color: false });
+  assert.equal(players[0].id, hexPlayers[0].id);
+  assert.equal(players[1].color, undefined);
+  assert.equal(store.players[0].color, '#008751');
+
+  store.games.hangman.last = players;
+  store.games.hangman.active = new HangmanGame('LÁPIZ', players);
+  const legacyMatch = { date: null, winner: 1, size: 8, salvo: false };
+  Object.assign(store.games.battleship, {
+    active: createBattleshipGame(),
+    last: players,
+    players,
+    playerDraft: nameOnly,
+    history: [legacyMatch, { ...legacyMatch, winner: 0, players }],
+  });
+  const restored = parseImport(exportStore(store));
+  assert.deepEqual(restored.games.battleship, store.games.battleship);
+  assert.deepEqual(restored.games.hangman.active.players, players);
+  assert.equal(restored.players[0].color, '#008751');
+  assert.match(renderBattleshipPlayers(restored.games.battleship.history), /player-2">Player 2/);
+  assert.match(renderBattleshipPlayers(restored.games.battleship.history), /">Ana<br>/);
 });
 
 test('imports prior export formats and preserves explicit preferences', () => {

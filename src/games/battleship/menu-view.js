@@ -1,7 +1,11 @@
 import { renderOptionStateLabel } from '../../game/view.js';
 import { getLocale, t } from '../../i18n.js';
 import { renderMatchHistory, renderRankedPlayers } from '../../screens/players.js';
-import { matchPlayerStats, rankMatchPlayers } from '../../state/app-store.js';
+import {
+  defaultBattleshipPlayers,
+  matchPlayerStats,
+  rankMatchPlayers,
+} from '../../state/app-store.js';
 import { renderGameMenu } from '../../screens/menu.js';
 import { gameIds } from '../registry.js';
 import { fleetSpec } from './fleet.js';
@@ -70,24 +74,38 @@ export function renderBattleshipMenu(inProgress, settings, options) {
   );
 }
 
-const players = [
-  { id: 'player-1', autoPlayer: 1 },
-  { id: 'player-2', autoPlayer: 2 },
-];
-
 function historyWithPlayers(history) {
-  return history.map((entry) => ({ ...entry, players, winnerId: players[entry.winner].id }));
+  return history.map((entry) => {
+    const players = entry.players
+      ? entry.players.map((player, index) =>
+          player.autoPlayer ? defaultBattleshipPlayers[index] : player,
+        )
+      : defaultBattleshipPlayers;
+    return { ...entry, players, winnerId: players[entry.winner].id };
+  });
+}
+
+function historyProfiles(history) {
+  return [
+    ...new Map(
+      history.flatMap(({ players }) => players.map((player) => [player.id, player])),
+    ).values(),
+  ];
 }
 
 export function renderBattleshipPlayers(history) {
-  const ranked = rankMatchPlayers(players, historyWithPlayers(history), getLocale());
+  const matches = historyWithPlayers(history);
+  const ranked = rankMatchPlayers(historyProfiles(matches), matches, getLocale());
   return renderRankedPlayers(gameIds.battleship, ranked);
 }
 
 export function renderBattleshipPlayerDetails(history, id) {
-  const player = players.find((candidate) => candidate.id === id);
+  const matches = historyWithPlayers(history);
+  const player =
+    historyProfiles(matches).find((candidate) => candidate.id === id) ??
+    defaultBattleshipPlayers.find((candidate) => candidate.id === id);
   if (!player) return null;
-  const stats = matchPlayerStats(historyWithPlayers(history), id);
+  const stats = matchPlayerStats(matches, id);
   return renderMatchHistory(gameIds.battleship, player, stats, ({ salvo }) =>
     salvo ? ` · ${t('battleship.salvoOption')}` : '',
   );

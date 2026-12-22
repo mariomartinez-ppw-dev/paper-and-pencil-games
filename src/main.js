@@ -64,7 +64,7 @@ import {
   renderHangmanRules,
   renderHangmanWordEntry,
 } from './games/hangman/view.js';
-import { gameById, gameIds, games } from './games/registry.js';
+import { gameActionPrefix, gameById, gameIds, games } from './games/registry.js';
 import { activeGamesFor, mostRecentActiveGame, recordPlayedGame } from './state/game-navigation.js';
 import {
   completeGameStore,
@@ -97,8 +97,10 @@ import {
   resolveDraftPlayer,
   resolveSecondPlayerColor,
 } from './state/player-colors.js';
+import { createPlayerDraft, registerPlayer, registerPlayers } from './state/player-setup.js';
 import {
   battleshipHistoryEntry,
+  defaultBattleshipPlayers,
   loadStore,
   saveStore,
   ticTacToeSessionForPlayers,
@@ -115,15 +117,16 @@ const hangmanStore = store.games.hangman;
 const battleshipStore = store.games.battleship;
 const battleship = createBattleshipSession(
   battleshipStore.active,
-  (game, draft) => {
+  (game, draft, players) => {
     if (game.phase === 'finished' && battleshipStore.active?.phase !== 'finished') {
-      battleshipStore.history.push(battleshipHistoryEntry(game));
+      battleshipStore.history.push(battleshipHistoryEntry(game, undefined, players));
     }
     battleshipStore.active = game;
     battleshipStore.draft = draft;
+    battleshipStore.players = players;
     save();
   },
-  { savedDraft: battleshipStore.draft },
+  { savedDraft: battleshipStore.draft, savedPlayers: battleshipStore.players },
 );
 const audio = createAudioService(store.settings);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -155,7 +158,47 @@ let hexDraft = (hexStore.draft ?? hexStore.last).map((player) => ({ ...player })
 let hexGame = hydrateHexGame(hexStore.active);
 let sproutsDraft = (sproutsStore.draft ?? sproutsStore.last).map((player) => ({ ...player }));
 let sproutsGame = hydrateSproutsGame(sproutsStore.active);
-let hangmanDraft = (hangmanStore.draft ?? hangmanStore.last).map((player) => ({ ...player }));
+let hangmanDraft = createPlayerDraft(
+  hangmanStore.draft ?? hangmanStore.last,
+  gameById(gameIds.hangman).playerSetup,
+);
+let battleshipDraft = createPlayerDraft(
+  battleshipStore.playerDraft ?? battleshipStore.last ?? defaultBattleshipPlayers,
+  gameById(gameIds.battleship).playerSetup,
+);
+const playerSetupFlows = {
+  [gameIds.dotsAndBoxes]: {
+    getDraft: () => draft,
+    gameStore: dotsStore,
+    finish: () => navigate('/games/dots-and-boxes/setup/board'),
+  },
+  [gameIds.ticTacToe]: {
+    getDraft: () => ticTacToeDraft,
+    gameStore: ticTacToeStore,
+    finish: startTicTacToeGame,
+  },
+  [gameIds.hex]: {
+    getDraft: () => hexDraft,
+    gameStore: hexStore,
+    finish: () => navigate('/games/hex/setup/board'),
+  },
+  [gameIds.sprouts]: {
+    getDraft: () => sproutsDraft,
+    gameStore: sproutsStore,
+    finish: () => navigate('/games/sprouts/setup/spots'),
+  },
+  [gameIds.hangman]: {
+    getDraft: () => hangmanDraft,
+    gameStore: hangmanStore,
+    finish: prepareHangmanRound,
+  },
+  [gameIds.battleship]: {
+    getDraft: () => battleshipDraft,
+    gameStore: battleshipStore,
+    draftKey: 'playerDraft',
+    finish: startBattleshipGame,
+  },
+};
 let hangmanGame = hydrateHangmanGame(hangmanStore.active ?? hangmanStore.completed);
 let sproutsSelectedSpot = null;
 let sproutsFeedbackKey = null;
@@ -223,7 +266,8 @@ function renderReplay(focusAction = null) {
     const targetShot = replayState.previewing
       ? replayState.source.moves[replayState.moveIndex]
       : null;
-    show(renderBattleshipBattle(battleshipPublicView(frame), null, { ...viewState, targetShot }));
+    const view = { ...battleshipPublicView(frame), players: battleshipStore.players };
+    show(renderBattleshipBattle(view, null, { ...viewState, targetShot }));
   } else {
     show(renderSproutsGame(frame, store.settings, new Set(), false, null, null, viewState));
   }
@@ -678,6 +722,12 @@ function renderRoute() {
   const played = games.find(({ entryPath }) => route.path === `${entryPath}/play`);
   if (played && activeGamesFor(store).has(played.id)) recordPlayedGame(played.id);
 
+  const setup = setupContext(route);
+  if (setup) {
+    show(renderPlayerSetup(setup.draft, setup.index, setup.menuAction, setup.fields));
+    return;
+  }
+
   switch (route.name) {
     case 'welcome':
       show(renderWelcome(store.settings));
@@ -719,14 +769,8 @@ function renderRoute() {
     case 'menu':
       show(renderMenu(Boolean(dotsStore.active), undefined, store.settings));
       break;
-    case 'setup-player-1':
-      show(renderPlayerSetup(draft, 0));
-      break;
-    case 'setup-player-2':
-      show(renderPlayerSetup(draft, 1));
-      break;
     case 'setup-board':
-      show(renderBoardSetup({ showPlayerLabel: !store.settings.skipPlayerSetup }));
+      show(renderBoardSetup({ showPlayerLabel: showPlayerSetupFor(gameIds.dotsAndBoxes) }));
       break;
     case 'game': {
       game = game?.done ? null : (game ?? hydrateGame(dotsStore.active));
@@ -751,12 +795,6 @@ function renderRoute() {
     }
     case 'tic-tac-toe-menu':
       show(renderTicTacToeMenu(Boolean(ticTacToeStore.active), undefined, store.settings));
-      break;
-    case 'tic-tac-toe-setup-player-1':
-      show(renderPlayerSetup(ticTacToeDraft, 0, 'tic-tac-toe-menu'));
-      break;
-    case 'tic-tac-toe-setup-player-2':
-      show(renderPlayerSetup(ticTacToeDraft, 1));
       break;
     case 'tic-tac-toe-game':
       ticTacToeGame = ticTacToeGame?.done
@@ -799,17 +837,11 @@ function renderRoute() {
     case 'hex-menu':
       show(renderHexMenu(Boolean(hexStore.active), undefined, store.settings));
       break;
-    case 'hex-setup-player-1':
-      show(renderPlayerSetup(hexDraft, 0, 'hex-menu'));
-      break;
-    case 'hex-setup-player-2':
-      show(renderPlayerSetup(hexDraft, 1));
-      break;
     case 'hex-setup-board':
       show(
         renderBoardSetup({
           game: 'hex',
-          showPlayerLabel: !store.settings.skipPlayerSetup,
+          showPlayerLabel: showPlayerSetupFor(gameIds.hex),
         }),
       );
       break;
@@ -839,14 +871,8 @@ function renderRoute() {
     case 'sprouts-menu':
       show(renderSproutsMenu(Boolean(sproutsStore.active), undefined, store.settings));
       break;
-    case 'sprouts-setup-player-1':
-      show(renderPlayerSetup(sproutsDraft, 0, 'sprouts-menu'));
-      break;
-    case 'sprouts-setup-player-2':
-      show(renderPlayerSetup(sproutsDraft, 1));
-      break;
     case 'sprouts-setup-spots':
-      show(renderSproutsSpotSetup({ showPlayerLabel: !store.settings.skipPlayerSetup }));
+      show(renderSproutsSpotSetup({ showPlayerLabel: showPlayerSetupFor(gameIds.sprouts) }));
       break;
     case 'sprouts-game':
       sproutsGame = sproutsGame?.done
@@ -885,12 +911,6 @@ function renderRoute() {
       break;
     case 'hangman-menu':
       show(renderHangmanMenu(Boolean(hangmanStore.active), store.settings));
-      break;
-    case 'hangman-setup-player-1':
-      show(renderPlayerSetup(hangmanDraft, 0, 'hangman-menu'));
-      break;
-    case 'hangman-setup-player-2':
-      show(renderPlayerSetup(hangmanDraft, 1));
       break;
     case 'hangman-enter':
       show(
@@ -944,61 +964,42 @@ function renderRoute() {
   }
 }
 
-function isTicTacToeSetup(route = routeFromHash(location.hash)) {
-  return route.name.startsWith('tic-tac-toe-setup-player-');
-}
-
-function isHexSetup(route = routeFromHash(location.hash)) {
-  return route.name.startsWith('hex-setup-player-');
-}
-
-function isSproutsSetup(route = routeFromHash(location.hash)) {
-  return route.name.startsWith('sprouts-setup-player-');
-}
-
-function isHangmanSetup(route = routeFromHash(location.hash)) {
-  return route.name.startsWith('hangman-setup-player-');
-}
-
 function setupContext(route = routeFromHash(location.hash)) {
-  if (isTicTacToeSetup(route)) {
-    return {
-      draft: ticTacToeDraft,
-      gameStore: ticTacToeStore,
-      index: route.name === 'tic-tac-toe-setup-player-2' ? 1 : 0,
-    };
-  }
-  if (isHexSetup(route)) {
-    return {
-      draft: hexDraft,
-      gameStore: hexStore,
-      index: route.name === 'hex-setup-player-2' ? 1 : 0,
-    };
-  }
-  if (isSproutsSetup(route)) {
-    return {
-      draft: sproutsDraft,
-      gameStore: sproutsStore,
-      index: route.name === 'sprouts-setup-player-2' ? 1 : 0,
-    };
-  }
-  if (isHangmanSetup(route)) {
-    return {
-      draft: hangmanDraft,
-      gameStore: hangmanStore,
-      index: route.name === 'hangman-setup-player-2' ? 1 : 0,
-    };
-  }
-  return { draft, gameStore: dotsStore, index: route.name === 'setup-player-2' ? 1 : 0 };
+  const match = /^\/games\/([^/]+)\/setup\/player-([12])$/.exec(route.path);
+  const game = match && gameById(match[1]);
+  if (!game) return null;
+  const flow = playerSetupFlows[game.id];
+  return {
+    ...flow,
+    index: Number(match[2]) - 1,
+    draft: flow.getDraft(),
+    fields: game.playerSetup,
+    path: `${game.entryPath}/setup`,
+    menuAction: `${gameActionPrefix(game.id)}menu`,
+  };
 }
 
-function saveDraft(currentDraft = draft, gameStore = dotsStore) {
-  gameStore.draft = currentDraft.map((player) => ({ ...player }));
+function saveDraft({ draft, gameStore, draftKey = 'draft' }) {
+  gameStore[draftKey] = draft.map((player) => ({ ...player }));
   save();
 }
 
-function updateSetupColorSelection() {
-  const context = setupContext();
+function showPlayerSetupFor(gameId) {
+  const { name, color } = gameById(gameId).playerSetup;
+  return !store.settings.skipPlayerSetup && (name || color);
+}
+
+function beginPlayerSetup(gameId) {
+  const flow = playerSetupFlows[gameId];
+  saveDraft({ ...flow, draft: flow.getDraft() });
+  if (showPlayerSetupFor(gameId)) {
+    navigate(`${gameById(gameId).entryPath}/setup/player-1`);
+  } else {
+    flow.finish();
+  }
+}
+
+function updateSetupColorSelection(context) {
   document.querySelectorAll('[data-color]').forEach((swatch) => {
     const selected = swatch.dataset.color === context.draft[context.index].color;
     swatch.setAttribute('aria-pressed', selected);
@@ -1006,27 +1007,8 @@ function updateSetupColorSelection() {
   });
 }
 
-function registerPlayer(player, index, currentDraft = draft) {
-  const name = player.name.trim();
-  const autoPlayer = name ? null : index + 1;
-  let registered = matchingPlayer(store.players, currentDraft, index);
-  if (!registered) {
-    registered = {
-      id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
-      name,
-      color: player.color,
-      ...(autoPlayer ? { autoPlayer } : {}),
-    };
-    store.players.push(registered);
-  } else if (!registered.color) {
-    registered.color = player.color;
-  }
-  return {
-    id: registered.id,
-    name: registered.name,
-    color: player.color,
-    ...(registered.autoPlayer ? { autoPlayer: registered.autoPlayer } : {}),
-  };
+function playersForGame(gameId, draft, retainColor = false) {
+  return registerPlayers(store.players, draft, { ...gameById(gameId).playerSetup, retainColor });
 }
 
 function alignTicTacToeSession(players) {
@@ -1184,8 +1166,7 @@ function showRestartConfirmation(dialog) {
 
 function startGame(size) {
   clearFinishTimer();
-  draft[0] = registerPlayer(draft[0], 0);
-  draft[1] = registerPlayer(draft[1], 1);
+  draft = playersForGame(gameIds.dotsAndBoxes, draft, true);
   dotsStore.last = draft.map((player) => ({ ...player }));
   delete dotsStore.draft;
   delete dotsStore.completed;
@@ -1200,8 +1181,7 @@ function startGame(size) {
 function startTicTacToeGame() {
   clearFinishTimer();
   openTicTacToeColorSelectors.clear();
-  ticTacToeDraft[0] = registerPlayer(ticTacToeDraft[0], 0, ticTacToeDraft);
-  ticTacToeDraft[1] = registerPlayer(ticTacToeDraft[1], 1, ticTacToeDraft);
+  ticTacToeDraft = playersForGame(gameIds.ticTacToe, ticTacToeDraft, true);
   ticTacToeStore.last = ticTacToeDraft.map((player) => ({ ...player }));
   alignTicTacToeSession(ticTacToeDraft);
   delete ticTacToeStore.draft;
@@ -1215,8 +1195,7 @@ function startTicTacToeGame() {
 function startHexGame(size) {
   clearFinishTimer();
   openHexColorSelectors.clear();
-  hexDraft[0] = registerPlayer(hexDraft[0], 0, hexDraft);
-  hexDraft[1] = registerPlayer(hexDraft[1], 1, hexDraft);
+  hexDraft = playersForGame(gameIds.hex, hexDraft, true);
   hexStore.last = hexDraft.map((player) => ({ ...player }));
   delete hexStore.draft;
   delete hexStore.completed;
@@ -1232,8 +1211,7 @@ function startHexGame(size) {
 function startSproutsGame(spotCount) {
   clearFinishTimer();
   openSproutsColorSelectors.clear();
-  sproutsDraft[0] = registerPlayer(sproutsDraft[0], 0, sproutsDraft);
-  sproutsDraft[1] = registerPlayer(sproutsDraft[1], 1, sproutsDraft);
+  sproutsDraft = playersForGame(gameIds.sprouts, sproutsDraft, true);
   sproutsStore.last = sproutsDraft.map((player) => ({ ...player }));
   delete sproutsStore.draft;
   delete sproutsStore.completed;
@@ -1248,9 +1226,17 @@ function startSproutsGame(spotCount) {
   navigate('/games/sprouts/play');
 }
 
+function startBattleshipGame() {
+  if (battleship.inProgress && !confirm(t('game.replaceUnfinished'))) return;
+  battleshipDraft = playersForGame(gameIds.battleship, battleshipDraft);
+  battleshipStore.last = battleshipDraft;
+  delete battleshipStore.playerDraft;
+  battleship.start(battleshipStore.options, battleshipDraft);
+  navigate('/games/battleship/play');
+}
+
 function prepareHangmanRound() {
-  hangmanDraft[0] = registerPlayer(hangmanDraft[0], 0, hangmanDraft);
-  hangmanDraft[1] = registerPlayer(hangmanDraft[1], 1, hangmanDraft);
+  hangmanDraft = playersForGame(gameIds.hangman, hangmanDraft);
   hangmanStore.last = hangmanDraft.map((player) => ({ ...player }));
   delete hangmanStore.draft;
   delete hangmanStore.active;
@@ -1261,7 +1247,9 @@ function prepareHangmanRound() {
 }
 
 function registerHangmanGamePlayers(currentGame) {
-  const players = ensureRegisteredGamePlayers(currentGame, store.players, registerPlayer);
+  const players = ensureRegisteredGamePlayers(currentGame, store.players, (_, index, draft) =>
+    registerPlayer(store.players, draft, index, { color: false, retainColor: true }),
+  );
   hangmanStore.last = players.map((player) => ({ ...player }));
   hangmanDraft = players.map((player) => ({ ...player }));
   return players;
@@ -1679,10 +1667,11 @@ app.addEventListener('input', (event) => {
   }
   if (event.target.id !== 'name') return;
   const context = setupContext();
+  if (!context?.fields.name) return;
   context.draft[context.index].name = event.target.value;
   if (event.target.value) delete context.draft[context.index].autoPlayer;
   else context.draft[context.index].autoPlayer = context.index + 1;
-  saveDraft(context.draft, context.gameStore);
+  saveDraft(context);
 });
 
 app.addEventListener('submit', (event) => {
@@ -1707,10 +1696,13 @@ app.addEventListener('change', (event) => {
   }
   if (event.target.id === 'name') {
     const context = setupContext();
+    if (!context?.fields.name) return;
     context.draft[context.index].name = event.target.value.trim();
-    resolveDraftPlayer(store.players, context.draft, context.index);
-    saveDraft(context.draft, context.gameStore);
-    updateSetupColorSelection();
+    if (context.fields.color) {
+      resolveDraftPlayer(store.players, context.draft, context.index);
+      updateSetupColorSelection(context);
+    }
+    saveDraft(context);
     return;
   }
   const key = event.target.dataset.setting;
@@ -1883,10 +1875,11 @@ app.addEventListener('click', (event) => {
   if (data.sproutsGameColor) return changeSproutsPlayerColor(+data.i, data.sproutsGameColor);
   if (data.color) {
     const context = setupContext();
+    if (!context?.fields.color) return;
     context.draft[context.index].color = data.color;
     const registered = matchingPlayer(store.players, context.draft, context.index);
     if (registered) registered.color = data.color;
-    saveDraft(context.draft, context.gameStore);
+    saveDraft(context);
     renderRoute();
     return;
   }
@@ -1913,62 +1906,39 @@ app.addEventListener('click', (event) => {
     case 'new':
       if (dotsStore.active && !confirm(t('game.replaceUnfinished'))) return;
       draft = dotsStore.last.map((player) => ({ ...player }));
-      saveDraft();
-      navigate(
-        store.settings.skipPlayerSetup
-          ? '/games/dots-and-boxes/setup/board'
-          : '/games/dots-and-boxes/setup/player-1',
-      );
+      beginPlayerSetup(gameIds.dotsAndBoxes);
       break;
     case 'continue': {
       const context = setupContext();
-      const index = +data.i;
-      context.draft[index].name = document.querySelector('#name').value.trim();
-      resolveDraftPlayer(store.players, context.draft, index);
-      if (!index) resolveSecondPlayerColor(store.players, context.draft);
-      saveDraft(context.draft, context.gameStore);
-      if (isTicTacToeSetup()) {
-        if (index) startTicTacToeGame();
-        else navigate('/games/tic-tac-toe/setup/player-2');
-      } else if (isHexSetup()) {
-        navigate(index ? '/games/hex/setup/board' : '/games/hex/setup/player-2');
-      } else if (isSproutsSetup()) {
-        navigate(index ? '/games/sprouts/setup/spots' : '/games/sprouts/setup/player-2');
-      } else if (isHangmanSetup()) {
-        if (index) prepareHangmanRound();
-        else navigate('/games/hangman/setup/player-2');
-      } else {
-        navigate(
-          index ? '/games/dots-and-boxes/setup/board' : '/games/dots-and-boxes/setup/player-2',
-        );
+      if (!context) return;
+      const { index, fields, draft } = context;
+      if (fields.name) draft[index].name = app.querySelector('#name').value.trim();
+      if (fields.color) {
+        resolveDraftPlayer(store.players, draft, index);
+        if (!index) resolveSecondPlayerColor(store.players, draft);
       }
+      saveDraft(context);
+      if (index) context.finish();
+      else navigate(`${context.path}/player-2`);
       break;
     }
     case 'backsetup':
-      navigate(
-        isTicTacToeSetup()
-          ? '/games/tic-tac-toe/setup/player-1'
-          : isHexSetup()
-            ? '/games/hex/setup/player-1'
-            : isSproutsSetup()
-              ? '/games/sprouts/setup/player-1'
-              : isHangmanSetup()
-                ? '/games/hangman/setup/player-1'
-                : '/games/dots-and-boxes/setup/player-1',
-      );
+      navigate(`${setupContext().path}/player-1`);
       break;
     case 'backsize':
       navigate(
-        store.settings.skipPlayerSetup
-          ? '/games/dots-and-boxes'
-          : '/games/dots-and-boxes/setup/player-2',
+        showPlayerSetupFor(gameIds.dotsAndBoxes)
+          ? '/games/dots-and-boxes/setup/player-2'
+          : '/games/dots-and-boxes',
       );
       break;
     case 'hex-backsize':
-      navigate(store.settings.skipPlayerSetup ? '/games/hex' : '/games/hex/setup/player-2');
+      navigate(showPlayerSetupFor(gameIds.hex) ? '/games/hex/setup/player-2' : '/games/hex');
       break;
     case 'sprouts-backspots':
-      navigate(store.settings.skipPlayerSetup ? '/games/sprouts' : '/games/sprouts/setup/player-2');
+      navigate(
+        showPlayerSetupFor(gameIds.sprouts) ? '/games/sprouts/setup/player-2' : '/games/sprouts',
+      );
       break;
     case 'open-game-options':
     case 'request-restart': {
@@ -2190,10 +2160,16 @@ app.addEventListener('click', (event) => {
       navigate('/games/battleship/how-to-play');
       break;
     case 'battleship-new':
+      battleshipDraft = createPlayerDraft(
+        battleshipStore.last ?? defaultBattleshipPlayers,
+        gameById(gameIds.battleship).playerSetup,
+      );
+      beginPlayerSetup(gameIds.battleship);
+      break;
     case 'battleship-rematch':
       if (battleship.inProgress && !confirm(t('game.replaceUnfinished'))) return;
       battleshipBattle.leave();
-      battleship.start(data.action === 'battleship-new' ? battleshipStore.options : undefined);
+      battleship.start();
       navigate('/games/battleship/play');
       break;
     case 'battleship-placement': {
@@ -2225,10 +2201,8 @@ app.addEventListener('click', (event) => {
     case 'hangman-new':
       if (hangmanStore.active && !confirm(t('game.replaceUnfinished'))) return;
       hangmanStore.proposer ??= 0;
-      hangmanDraft = hangmanStore.last.map((player) => ({ ...player }));
-      saveDraft(hangmanDraft, hangmanStore);
-      if (store.settings.skipPlayerSetup) prepareHangmanRound();
-      else navigate('/games/hangman/setup/player-1');
+      hangmanDraft = createPlayerDraft(hangmanStore.last, gameById(gameIds.hangman).playerSetup);
+      beginPlayerSetup(gameIds.hangman);
       break;
     case 'hangman-resume':
       hangmanGame = hydrateHangmanGame(hangmanStore.active);
@@ -2271,9 +2245,7 @@ app.addEventListener('click', (event) => {
       if (ticTacToeStore.active && !confirm(t('game.replaceUnfinished'))) return;
       ticTacToeDraft = ticTacToeStore.last.map((player) => ({ ...player }));
       openTicTacToeColorSelectors.clear();
-      saveDraft(ticTacToeDraft, ticTacToeStore);
-      if (store.settings.skipPlayerSetup) startTicTacToeGame();
-      else navigate('/games/tic-tac-toe/setup/player-1');
+      beginPlayerSetup(gameIds.ticTacToe);
       break;
     case 'tic-tac-toe-resume':
       openTicTacToeColorSelectors.clear();
@@ -2307,10 +2279,7 @@ app.addEventListener('click', (event) => {
       if (hexStore.active && !confirm(t('game.replaceUnfinished'))) return;
       hexDraft = hexStore.last.map((player) => ({ ...player }));
       openHexColorSelectors.clear();
-      saveDraft(hexDraft, hexStore);
-      navigate(
-        store.settings.skipPlayerSetup ? '/games/hex/setup/board' : '/games/hex/setup/player-1',
-      );
+      beginPlayerSetup(gameIds.hex);
       break;
     case 'hex-resume':
       openHexColorSelectors.clear();
@@ -2343,12 +2312,7 @@ app.addEventListener('click', (event) => {
       if (sproutsStore.active && !confirm(t('game.replaceUnfinished'))) return;
       sproutsDraft = sproutsStore.last.map((player) => ({ ...player }));
       openSproutsColorSelectors.clear();
-      saveDraft(sproutsDraft, sproutsStore);
-      navigate(
-        store.settings.skipPlayerSetup
-          ? '/games/sprouts/setup/spots'
-          : '/games/sprouts/setup/player-1',
-      );
+      beginPlayerSetup(gameIds.sprouts);
       break;
     case 'sprouts-resume':
       openSproutsColorSelectors.clear();
