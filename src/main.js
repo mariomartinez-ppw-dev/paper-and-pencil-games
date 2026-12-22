@@ -1274,8 +1274,8 @@ function move(edge, reverse = false) {
   if (!result) return;
 
   persistGame();
-  const capturedInStreak = result.ended || game.streak;
-  const message = result.count ? captureMessage(capturedInStreak) : '';
+  const currentStreak = result.done ? result.ended : game.streak;
+  const message = captureMessage(currentStreak - result.count, currentStreak);
   show(renderGame(game, store.settings, message, result.p, openColorSelectors));
 
   if (game.done) {
