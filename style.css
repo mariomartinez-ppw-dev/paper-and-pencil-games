@@ -3638,12 +3638,8 @@ button.battleship-cell:active {
   line-height: 1.15;
 }
 
-.soccer-review {
-  display: flex;
-  gap: 4px;
-}
-
 .soccer-game > .player .result-summary {
+  justify-self: start;
   min-height: 28px;
   margin: 0;
   padding-inline: 4px;
@@ -3651,7 +3647,7 @@ button.battleship-cell:active {
   white-space: normal;
 }
 
-.soccer-review .result-summary::after {
+.soccer-game .result-summary::after {
   content: none;
 }
 

@@ -61,6 +61,34 @@ test('results address each side for a goal, own goal and blocked ball in both la
   ]);
 });
 
+test('both players can replay from the result dialog only', () => {
+  setLocale('en');
+  for (const game of [match(1, goal), match(0, goal), match(0, blocked)]) {
+    const [board, dialog] = renderPaperSoccerGame(game, {}, new Set(), { gameOver: true }).split(
+      '<dialog id="game-result"',
+    );
+    const actions = (html) =>
+      Array.from(
+        html.matchAll(/data-action="([^"]+)"[^>]* data-i="([01])"/g),
+        ([, action, side]) => [action, side],
+      );
+
+    assert.deepEqual(actions(board), [
+      ['show-result', '1'],
+      ['show-result', '0'],
+    ]);
+    assert.doesNotMatch(board, /data-action="replay-open"/);
+    assert.deepEqual(
+      actions(dialog),
+      ['1', '0'].flatMap((side) =>
+        ['view-final-board', 'replay-open', 'paper-soccer-rematch', 'paper-soccer-menu'].map(
+          (action) => [action, side],
+        ),
+      ),
+    );
+  }
+});
+
 test('replay restores a continued match, shows bounces and leaves the source untouched', () => {
   const opening = match(0, [
     [3, 4],

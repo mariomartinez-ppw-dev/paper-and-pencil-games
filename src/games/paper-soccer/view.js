@@ -95,7 +95,7 @@ function renderPanel(game, index, openColorSelectors, gameOver) {
           ? 'game.yourTurn'
           : 'game.waiting';
   const status = gameOver
-    ? `<div class="soccer-review"><button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button><button class="result-summary" data-action="replay-open" data-i="${index}">${t('replay.action')}</button></div>`
+    ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
     : `<small${bounce ? ' data-soccer-bounce' : ''}>${t(statusKey)}</small>`;
   return renderPlayerPanel({
     game,
