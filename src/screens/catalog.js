@@ -1,5 +1,5 @@
 import { renderGameIcon, renderProgressDot } from '../game/game-picker.js';
-import { gameActionPrefix, gameById, games } from '../games/registry.js';
+import { gameActionPrefix, gameById, gameIds, games } from '../games/registry.js';
 import { displayPlayerName, formatNumber, t } from '../i18n.js';
 import { escapeHtml } from '../utils.js';
 import { renderPaperDetails } from './menu.js';
@@ -10,7 +10,13 @@ function renderGameCard(game, active) {
     return `<article class="game-card coming-soon" aria-labelledby="game-${game.id}"><span class="game-status">${t('catalog.comingSoon')}</span><h2 id="game-${game.id}">${escapeHtml(game.title)}</h2><p>${description}</p></article>`;
   }
 
-  return `<button class="game-card" data-action="open-game" data-game="${game.id}">${renderGameIcon(game.id)}<span class="game-card-title">${escapeHtml(game.title)}</span><span class="game-card-subtitle">${description}</span>${active ? renderProgressDot() : ''}</button>`;
+  const title = `<span class="game-card-title">${escapeHtml(game.title)}</span>`;
+  const subtitle = `<span class="game-card-subtitle">${description}</span>`;
+  const compact = game.id === gameIds.paperSoccer;
+  const copy = compact
+    ? `<span class="game-card-copy">${title}${subtitle}</span>`
+    : title + subtitle;
+  return `<button class="game-card${compact ? ' game-card-compact' : ''}" data-action="open-game" data-game="${game.id}">${renderGameIcon(game.id)}${copy}${active ? renderProgressDot() : ''}</button>`;
 }
 
 function continueDetail(game) {

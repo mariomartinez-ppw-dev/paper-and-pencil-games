@@ -46,6 +46,13 @@ const staticRoutes = new Map([
   ['/games/battleship/play', 'battleship-placement'],
   ['/games/battleship/game-over', 'battleship-game-over'],
   ['/games/battleship/how-to-play', 'battleship-rules'],
+  ['/games/paper-soccer', 'paper-soccer-menu'],
+  ['/games/paper-soccer/setup/player-1', 'paper-soccer-setup-player-1'],
+  ['/games/paper-soccer/setup/player-2', 'paper-soccer-setup-player-2'],
+  ['/games/paper-soccer/play', 'paper-soccer-game'],
+  ['/games/paper-soccer/game-over', 'paper-soccer-game-over'],
+  ['/games/paper-soccer/players', 'paper-soccer-players'],
+  ['/games/paper-soccer/how-to-play', 'paper-soccer-rules'],
   ['/settings', 'settings'],
   ['/games/dots-and-boxes/how-to-play', 'rules'],
   ['/credits', 'credits'],
@@ -83,6 +90,20 @@ export function routeFromHash(hash) {
   const hangmanPlayerMatch = path.match(/^\/games\/hangman\/players\/([^/]+)$/);
 
   const battleshipPlayerMatch = path.match(/^\/games\/battleship\/players\/([^/]+)$/);
+
+  const paperSoccerPlayerMatch = path.match(/^\/games\/paper-soccer\/players\/([^/]+)$/);
+
+  if (paperSoccerPlayerMatch) {
+    try {
+      return {
+        name: 'paper-soccer-player-details',
+        path,
+        playerId: decodeURIComponent(paperSoccerPlayerMatch[1]),
+      };
+    } catch {
+      return { name: 'not-found', path };
+    }
+  }
 
   if (battleshipPlayerMatch) {
     try {
@@ -173,6 +194,10 @@ export function hangmanPlayerPath(id) {
 
 export function battleshipPlayerPath(id) {
   return `/games/battleship/players/${encodeURIComponent(id)}`;
+}
+
+export function paperSoccerPlayerPath(id) {
+  return `/games/paper-soccer/players/${encodeURIComponent(id)}`;
 }
 
 export function navigate(path, { replace = false } = {}) {

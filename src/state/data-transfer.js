@@ -6,6 +6,7 @@ import {
 import { restorePlacementDraft } from '../games/battleship/placement.js';
 import { hangmanErrorLimit, hydrateHangmanGame } from '../games/hangman/Game.js';
 import { hexSizes, hydrateHexGame } from '../games/hex/Game.js';
+import { restoreGame as restorePaperSoccerGame } from '../games/paper-soccer/Game.js';
 import { hydrateSproutsGame } from '../games/sprouts/Game.js';
 import { sproutsSpotCounts } from '../games/sprouts/geometry.js';
 import { hydrateTicTacToeGame } from '../games/tic-tac-toe/Game.js';
@@ -51,6 +52,8 @@ function player(value) {
 
 const gamePlayer = (value) => player(value) && color(value.color);
 const profile = (value) => player(value) && id(value.id);
+const paperSoccerPlayers = (players) =>
+  pair(players, (value) => gamePlayer(value) && id(value.id)) && players[0].id !== players[1].id;
 const playerCheckFor = (game) => (game === 'hangman' ? player : gamePlayer);
 
 const settingsChecks = {
@@ -186,6 +189,13 @@ const models = {
 
 function savedGame(value, done, name) {
   if (value == null) return true;
+  if (name === 'paperSoccer') {
+    return (
+      record(value) &&
+      paperSoccerPlayers(value.players) &&
+      restorePaperSoccerGame(value)?.done === done
+    );
+  }
   const [validate, hydrate] = models[name];
   if (
     !record(value) ||
@@ -222,6 +232,9 @@ function historyEntry(entry, name) {
   }
   if (!hasPlayer(entry.winnerId)) return false;
   if (name === 'hex') return hexSizes.includes(entry.size);
+  if (name === 'paperSoccer') {
+    return paperSoccerPlayers(entry.players) && ['goal', 'blocked'].includes(entry.reason);
+  }
   if (name === 'sprouts') return sproutsSpotCounts.includes(entry.spotCount) && count(entry.moves);
   return (
     hasPlayer(entry.proposerId) &&
@@ -286,6 +299,7 @@ export function parseImport(source) {
         versioned ? check(value.settings[key]) : optional(value.settings[key], check),
       ) ||
       !optional(value.settings.battleshipMoveSound, boolean) ||
+      !optional(value.settings.paperSoccerMoveSound, boolean) ||
       !moveSoundSettings.every((key) =>
         value.version === exportVersion
           ? boolean(value.settings[key])
@@ -307,7 +321,7 @@ export function parseImport(source) {
       !record(value.games) ||
       !gameSection(value.games.dotsAndBoxes, 'dotsAndBoxes') ||
       !Object.keys(value.games).every(
-        (name) => name === 'battleship' || Object.hasOwn(models, name),
+        (name) => name === 'battleship' || name === 'paperSoccer' || Object.hasOwn(models, name),
       ) ||
       !optional(
         value.games.battleship,
@@ -324,6 +338,7 @@ export function parseImport(source) {
           ) &&
           (game.draft == null || Boolean(restorePlacementDraft(game.active, game.draft))),
       ) ||
+      !optional(value.games.paperSoccer, (game) => gameSection(game, 'paperSoccer')) ||
       !Object.keys(models).every((name) =>
         versioned || Object.hasOwn(value.games, name) ? gameSection(value.games[name], name) : true,
       )

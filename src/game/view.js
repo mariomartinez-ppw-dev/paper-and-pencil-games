@@ -13,7 +13,7 @@ import { pencilStrokeAttributes } from './stroke.js';
 const playerBorderPath =
   'M15.5 2h16.7c5 .2 12.7 1 19.1.7 4.3.5 8.6-.3 13 .3 6.1 0 12.3-1 18.4-.7 5.9.4 10.1.5 17.6.4 7.4-.5 10.7 0 10.2 7.3q-.3 9-.1 16c0 8.7 1.3 25-.6 27.6-3 3.8-10 1-14.3 1.2-4-.2-9.6 1-13.5 0-5-.7-8.3.7-13.2.3-5 0-9.7-.8-14.5.3a64 64 0 0 1-19.2-.5c-5.9-.9-10 0-15.9-.1-4.7 0-15 1.8-16.6 0S2.2 43 2.2 39.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4 0-10.2C4.7.5 11.6 2.5 15.5 2';
 
-function activeBorderStyle(color) {
+export function activeBorderStyle(color) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112.6 57.5"><path fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="${playerBorderPath}"/></svg>`;
   const encodedSvg = encodeURIComponent(svg).replaceAll("'", '%27');
   return `--player-border:url('data:image/svg+xml,${encodedSvg}')`;
@@ -116,6 +116,7 @@ const gameSoundOptions = {
   [gameIds.hex]: [['hexMoveSound', 'game.moveAndWinSounds']],
   [gameIds.sprouts]: [['sproutsMoveSound', 'game.moveAndWinSounds']],
   [gameIds.battleship]: [['battleshipMoveSound', 'battleship.shotSounds']],
+  [gameIds.paperSoccer]: [['paperSoccerMoveSound', 'game.moveAndWinSounds']],
   [gameIds.hangman]: [
     ['hangmanKeySound', 'hangman.keySound'],
     ['hangmanEffects', 'hangman.effects'],
@@ -141,6 +142,7 @@ export function renderGameOptions(
     fromMenu = false,
     matchSummary = '',
     matchSection,
+    restartInPause = false,
     activeGames,
   } = {},
 ) {
@@ -167,11 +169,15 @@ export function renderGameOptions(
     ? ''
     : `<button data-action="close-game-options" autofocus>${t('menu.resume')}</button>`;
   const switcher = fromMenu ? '' : renderGameSwitcher(gameId, activeGames);
+  const restart =
+    !fromMenu && restartInPause
+      ? `<button type="button" class="danger-action" data-action="request-restart">${t('game.restart')}</button>`
+      : '';
   return `<div class="game-options-layout">
     <div class="game-options-scroll">
       <div class="game-options-card">
         <h2 id="game-options-title">${t(fromMenu ? 'game.options' : 'game.paused')}</h2>
-        <div class="game-options-actions">${resume}${switcher}${matchSummary}${controls}</div>
+        <div class="game-options-actions">${resume}${switcher}${matchSummary}${controls}${restart}</div>
       </div>
     </div>
     <button type="button" class="game-options-exit" data-action="${fromMenu ? 'close-game-options' : menuAction}"${fromMenu && !matchSection ? ' autofocus' : ''}>${t('game.exitToMenu')}</button>

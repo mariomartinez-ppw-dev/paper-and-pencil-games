@@ -7,6 +7,7 @@ export const gameIds = {
   sprouts: 'sprouts',
   hangman: 'hangman',
   battleship: 'battleship',
+  paperSoccer: 'paper-soccer',
 };
 
 // Enabling color shows the setup palette. The game must use that color to display it in play.
@@ -60,6 +61,16 @@ export const games = [
     descriptionKey: 'catalog.battleship.description',
     status: 'available',
     entryPath: '/games/battleship',
+  },
+  {
+    id: gameIds.paperSoccer,
+    playerSetup: { name: true, color: true },
+    get title() {
+      return t('soccer.title');
+    },
+    descriptionKey: 'catalog.soccer.description',
+    status: 'available',
+    entryPath: '/games/paper-soccer',
   },
 ];
 

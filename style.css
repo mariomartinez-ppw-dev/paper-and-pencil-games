@@ -2612,6 +2612,11 @@ button.battleship-cell:active {
   margin: 0;
   font-size: clamp(27px, 7vw, 30px);
 }
+.result-message {
+  margin: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
 .result-scores {
   display: grid;
   grid-auto-flow: column;
@@ -2851,15 +2856,28 @@ button.battleship-cell:active {
 }
 .game-switch-row {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 5px;
 }
 .game-switch-button {
+  grid-column: span 2;
   display: grid;
-  place-items: center;
-  padding: 0;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 6px 3px;
   border: 1px solid var(--edge);
   border-radius: 5px 7px 5px 6px;
+}
+.game-switch-name {
+  font-size: clamp(11px, 3.5vw, 13px);
+  line-height: 1.08;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.game-switch-button:nth-child(5) {
+  grid-column: 2 / span 2;
 }
 .game-switch-button[aria-current='true'] {
   border: 2px dotted var(--settings-accent);
@@ -2883,7 +2901,7 @@ button.battleship-cell:active {
   color: var(--note);
   transform: none;
 }
-.game-options.face-top > :is(.game-options-layout, .game-options-card) {
+.game-options.face-top > .game-options-layout {
   rotate: 180deg;
 }
 .danger-action {
@@ -3563,4 +3581,293 @@ button.battleship-cell:active {
   .hangman-entry .hangman-keyboard [data-hangman-key='backspace'] {
     grid-column: span 9;
   }
+}
+
+.game-card-compact[data-game='paper-soccer'] {
+  grid-column: 1 / -1;
+  min-height: 58px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding-inline: 14px;
+  text-align: start;
+}
+
+.game-card-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.soccer-game {
+  --soccer-panel-height: 84px;
+  --soccer-tools-height: 44px;
+  gap: 4px;
+}
+
+.soccer-game.soccer-replay {
+  --soccer-tools-height: 118px;
+  --soccer-pitch-min-width: 156px;
+}
+
+.soccer-game > .player,
+.soccer-game:has(> .game-result) > .player {
+  flex: 0 0 var(--soccer-panel-height);
+  height: var(--soccer-panel-height);
+  padding: 0 8px;
+}
+
+.soccer-game > .player .player-details,
+.soccer-game:has(> .game-result) > .player .player-details {
+  display: grid;
+  gap: 0;
+}
+
+.soccer-game .player-name > span {
+  overflow-wrap: anywhere;
+}
+
+.soccer-game .player-name > .chip {
+  flex: 0 0 22px;
+  margin-inline: 11px;
+}
+
+.soccer-game .player-details > small {
+  min-height: 28px;
+  margin-inline-start: 8px;
+  line-height: 1.15;
+}
+
+.soccer-review {
+  display: flex;
+  gap: 4px;
+}
+
+.soccer-game > .player .result-summary {
+  min-height: 28px;
+  margin: 0;
+  padding-inline: 4px;
+  font-size: 12px;
+  white-space: normal;
+}
+
+.soccer-review .result-summary::after {
+  content: none;
+}
+
+.soccer-game > .tools,
+.soccer-tools-space {
+  flex: 0 0 var(--soccer-tools-height);
+  min-height: var(--soccer-tools-height);
+  grid-column: 1 / -1;
+}
+
+.soccer-game .tools button {
+  min-height: 44px;
+}
+
+.soccer-game .boardwrap,
+.soccer-game:has(> .game-result) > .boardwrap {
+  max-height: none;
+}
+
+.soccer-pitch {
+  position: relative;
+  /* On short screens, let the page scroll to preserve the board's touch targets. */
+  width: min(
+    100%,
+    max(
+      var(--soccer-pitch-min-width, calc(32px * var(--pitch-width))),
+      calc(
+        (100dvh - 2 * var(--soccer-panel-height) - var(--soccer-tools-height) - 46px) *
+          var(--pitch-width) / var(--pitch-height)
+      )
+    )
+  );
+  aspect-ratio: var(--pitch-width) / var(--pitch-height);
+}
+
+.soccer-replay .replay-controls {
+  grid-column: 1 / -1;
+  min-height: var(--soccer-tools-height);
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .soccer-game {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) var(--soccer-tools-height);
+  }
+
+  .soccer-game > .player {
+    width: min(220px, calc(100dvh - 94px));
+    justify-self: center;
+  }
+
+  .soccer-game > .boardwrap {
+    --soccer-landscape-height: max(125px, calc(100dvh - var(--soccer-tools-height) - 50px));
+    height: var(--soccer-landscape-height);
+    min-width: 0;
+    container-type: inline-size;
+  }
+
+  .soccer-pitch {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(
+      var(--soccer-landscape-height),
+      calc(100cqw * var(--pitch-width) / var(--pitch-height))
+    );
+    transform: translate(-50%, -50%) rotate(-90deg);
+  }
+
+  .soccer-replay .replay-controls-centered.top {
+    transform: none;
+  }
+}
+
+.soccer-pitch svg {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+
+.soccer-goal {
+  fill: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.soccer-grid,
+.soccer-wall,
+.soccer-center {
+  fill: none;
+  stroke: var(--ink);
+}
+
+.soccer-grid {
+  opacity: 0.2;
+  stroke-width: 0.015;
+}
+
+.soccer-wall {
+  opacity: 0.76;
+  stroke-width: 0.055;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.soccer-center {
+  opacity: 0.42;
+  stroke-width: 0.032;
+}
+
+.soccer-dots {
+  fill: var(--ink);
+  opacity: 0.6;
+}
+
+.soccer-line {
+  --soccer-stroke: 0.075px;
+}
+
+.soccer-last {
+  --soccer-stroke: 0.14px;
+}
+
+.soccer-move,
+.soccer-move-outline,
+.soccer-example-previous {
+  stroke-linecap: round;
+  stroke-width: var(--soccer-stroke, 0.075px);
+}
+
+.soccer-move-outline {
+  stroke-width: calc(var(--soccer-stroke) + 0.042px);
+  opacity: 0.85;
+}
+
+.soccer-drawing > line {
+  stroke-dasharray: 1 1;
+  animation: soccer-draw 150ms ease-out;
+}
+
+.soccer-rolling {
+  animation: soccer-roll 150ms ease-out;
+}
+
+@keyframes soccer-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes soccer-roll {
+  from {
+    transform: translate(var(--ball-x), var(--ball-y));
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+
+.soccer-ball {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 0.055;
+}
+
+.soccer-target {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: calc(100% / var(--pitch-width));
+  height: calc(100% / var(--pitch-height));
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: manipulation;
+}
+
+.soccer-target::before {
+  width: 29%;
+  aspect-ratio: 1;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  content: '';
+}
+
+.soccer-target-bounce::before {
+  width: 24%;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.soccer-target:is(:hover, :focus-visible, :active)::before {
+  background: var(--settings-accent);
+}
+
+.soccer-rule-diagram {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 100px;
+}
+
+.soccer-rule-diagram .soccer-move,
+.soccer-example-previous {
+  stroke: var(--ink);
+}
+
+.soccer-example-previous {
+  opacity: 0.47;
+}
+
+.soccer-option {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 0.04;
 }

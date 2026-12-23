@@ -64,6 +64,18 @@ import {
   renderHangmanRules,
   renderHangmanWordEntry,
 } from './games/hangman/view.js';
+import {
+  createGame as createPaperSoccerGame,
+  playMove as playPaperSoccerMove,
+} from './games/paper-soccer/Game.js';
+import { bindPaperSoccerMoves } from './games/paper-soccer/input.js';
+import {
+  renderPaperSoccerGame,
+  renderPaperSoccerMenu,
+  renderPaperSoccerPlayerDetails,
+  renderPaperSoccerPlayers,
+  renderPaperSoccerRules,
+} from './games/paper-soccer/view.js';
 import { gameActionPrefix, gameById, gameIds, games } from './games/registry.js';
 import { activeGamesFor, mostRecentActiveGame, recordPlayedGame } from './state/game-navigation.js';
 import {
@@ -80,6 +92,7 @@ import {
   hexPlayerPath,
   hangmanPlayerPath,
   navigate,
+  paperSoccerPlayerPath,
   playerPath,
   routeFromHash,
   sproutsPlayerPath,
@@ -120,6 +133,8 @@ const hexStore = store.games.hex;
 const sproutsStore = store.games.sprouts;
 const hangmanStore = store.games.hangman;
 const battleshipStore = store.games.battleship;
+const paperSoccerStore = store.games.paperSoccer;
+const paperSoccerPath = gameById(gameIds.paperSoccer).entryPath;
 const battleship = createBattleshipSession(
   battleshipStore.active,
   (game, draft, players) => {
@@ -171,7 +186,15 @@ let battleshipDraft = createPlayerDraft(
   battleshipStore.playerDraft ?? battleshipStore.last ?? defaultBattleshipPlayers,
   gameById(gameIds.battleship).playerSetup,
 );
+let paperSoccerDraft = (paperSoccerStore.draft ?? paperSoccerStore.last).map((player) => ({
+  ...player,
+}));
 const playerSetupFlows = {
+  [gameIds.paperSoccer]: {
+    getDraft: () => paperSoccerDraft,
+    gameStore: paperSoccerStore,
+    finish: startPaperSoccerGame,
+  },
   [gameIds.dotsAndBoxes]: {
     getDraft: () => draft,
     gameStore: dotsStore,
@@ -225,6 +248,9 @@ const openColorSelectors = new Set();
 const openTicTacToeColorSelectors = new Set();
 const openHexColorSelectors = new Set();
 const openSproutsColorSelectors = new Set();
+const openPaperSoccerColorSelectors = new Set();
+let paperSoccerBounceTimer;
+bindPaperSoccerMoves(app, movePaperSoccer);
 
 function save() {
   saveStore(store);
@@ -251,7 +277,7 @@ function replayViewState() {
   };
 }
 
-function renderReplay(focusAction = null) {
+function renderReplay(focusAction = null, animate = false) {
   if (!replayState) return;
   const activeAction = document.activeElement?.closest('.replay-controls [data-action]')?.dataset
     .action;
@@ -267,6 +293,8 @@ function renderReplay(focusAction = null) {
     show(renderTicTacToeGame(frame, ticTacToeStore.session, false, new Set(), viewState));
   } else if (replayState.kind === 'hex') {
     show(renderHexGame(frame, store.settings, false, new Set(), viewState));
+  } else if (replayState.kind === 'paper-soccer') {
+    show(renderPaperSoccerGame(frame, store.settings, new Set(), { replay: viewState, animate }));
   } else if (replayState.kind === 'battleship') {
     const targetShot = replayState.previewing
       ? replayState.source.moves[replayState.moveIndex]
@@ -285,7 +313,7 @@ function advanceReplay() {
   replayState.previewing = false;
   replayState.moveIndex += 1;
   if (replayState.moveIndex === replayState.source.moves.length) replayState.playing = false;
-  renderReplay();
+  renderReplay(null, true);
   scheduleReplay();
 }
 
@@ -318,10 +346,11 @@ async function startReplay(viewerSide) {
     'hex-game-over': ['hex', hexGame],
     'sprouts-game-over': ['sprouts', sproutsGame],
     'battleship-game-over': ['battleship', battleshipStore.active],
+    'paper-soccer-game-over': ['paper-soccer', paperSoccerStore.completed],
   };
   const [kind, savedGame] = contexts[routeName] ?? [];
   const source = kind === 'battleship' ? battleshipReplaySource(savedGame) : savedGame;
-  if (!kind || !hasReplay(source)) return;
+  if (replayState || !kind || !hasReplay(source)) return;
   const closed = await closeResultDialog(document.querySelector('#game-result'));
   if (!closed || routeFromHash(location.hash).name !== routeName) return;
   replayState = {
@@ -346,6 +375,7 @@ function returnToReplayResults() {
   else if (kind === 'tic-tac-toe') {
     showTicTacToeGameOver(source, viewerSide, 'replay-open');
   } else if (kind === 'hex') showHexGameOver(source, viewerSide, 'replay-open');
+  else if (kind === 'paper-soccer') showPaperSoccerGameOver(source, viewerSide, 'replay-open');
   else if (kind === 'battleship') {
     showBattleshipGameOver(battleship.view(), viewerSide, 'replay-open');
   } else showSproutsGameOver(source, viewerSide, 'replay-open');
@@ -379,6 +409,7 @@ function applyTheme() {
 }
 
 function show(html) {
+  clearTimeout(paperSoccerBounceTimer);
   battleshipPlacementInput.clear();
   clearBoardStrokeEffects();
   app.innerHTML = html;
@@ -724,6 +755,7 @@ function renderRoute() {
     redirect(route.to);
     return;
   }
+  if (route.name !== 'paper-soccer-game') openPaperSoccerColorSelectors.clear();
   const played = games.find(({ entryPath }) => route.path === `${entryPath}/play`);
   if (played && activeGamesFor(store).has(played.id)) recordPlayedGame(played.id);
 
@@ -740,6 +772,29 @@ function renderRoute() {
     case 'catalog': {
       const activeGames = activeGamesFor(store);
       show(renderCatalog(undefined, { activeGames, recentId: mostRecentActiveGame(activeGames) }));
+      break;
+    }
+    case 'paper-soccer-menu':
+      show(renderPaperSoccerMenu(Boolean(paperSoccerStore.active), store.settings));
+      break;
+    case 'paper-soccer-game':
+      if (paperSoccerStore.active) showPaperSoccerGame(paperSoccerStore.active);
+      else redirect(paperSoccerStore.completed ? `${paperSoccerPath}/game-over` : paperSoccerPath);
+      break;
+    case 'paper-soccer-game-over':
+      if (paperSoccerStore.completed) showPaperSoccerGameOver(paperSoccerStore.completed);
+      else redirect(paperSoccerPath);
+      break;
+    case 'paper-soccer-rules':
+      show(renderPaperSoccerRules());
+      break;
+    case 'paper-soccer-players':
+      show(renderPaperSoccerPlayers(store));
+      break;
+    case 'paper-soccer-player-details': {
+      const html = renderPaperSoccerPlayerDetails(store, route.playerId);
+      if (html) show(html);
+      else redirect(`${paperSoccerPath}/players`);
       break;
     }
     case 'battleship-menu':
@@ -1153,6 +1208,7 @@ function resetGameOptions(dialog) {
       : { gameId, fromMenu };
   dialog.innerHTML = renderGameOptions(store.settings, {
     ...options,
+    restartInPause: gameId === gameIds.paperSoccer && paperSoccerStore.active?.moves.length > 0,
     activeGames: fromMenu ? undefined : activeGamesFor(store),
   });
 }
@@ -1161,10 +1217,17 @@ function showRestartConfirmation(dialog) {
   const routeName = routeFromHash(location.hash).name;
   const hex = routeName === 'hex-game';
   const sprouts = routeName === 'sprouts-game';
+  const soccer = routeName === 'paper-soccer-game';
   dialog.innerHTML = renderRestartConfirmation(
-    sprouts ? sproutsGame : hex ? hexGame : game,
+    soccer ? paperSoccerStore.active : sprouts ? sproutsGame : hex ? hexGame : game,
     restartApprovals,
-    sprouts ? 'sprouts.restartWarning' : hex ? 'hex.restartWarning' : 'game.restartWarning',
+    soccer
+      ? 'soccer.restartWarning'
+      : sprouts
+        ? 'sprouts.restartWarning'
+        : hex
+          ? 'hex.restartWarning'
+          : 'game.restartWarning',
   );
   const nextPlayer = [0, 1].find((index) => !restartApprovals.has(index));
   const target = restartApprovals.size
@@ -1233,6 +1296,82 @@ function startSproutsGame(spotCount) {
   sproutsStore.active = sproutsGame;
   save();
   navigate('/games/sprouts/play');
+}
+
+function startPaperSoccerGame() {
+  if (paperSoccerStore.active && !confirm(t('game.replaceUnfinished'))) return;
+  const players = playersForGame(gameIds.paperSoccer, paperSoccerDraft, true);
+  paperSoccerStore.last = players.map((player) => ({ ...player }));
+  delete paperSoccerStore.draft;
+  beginPaperSoccerRound(players, Math.random() < 0.5 ? 0 : 1);
+}
+
+function beginPaperSoccerRound(players, first) {
+  clearFinishTimer();
+  delete paperSoccerStore.completed;
+  paperSoccerStore.active = { ...createPaperSoccerGame(first), players };
+  openPaperSoccerColorSelectors.clear();
+  save();
+  navigate(`${paperSoccerPath}/play`);
+}
+
+function showPaperSoccerGame(game, keyboard = false, animate = false) {
+  show(renderPaperSoccerGame(game, store.settings, openPaperSoccerColorSelectors, { animate }));
+  const bounce = app.querySelector('[data-soccer-bounce]');
+  if (bounce) {
+    paperSoccerBounceTimer = setTimeout(() => {
+      bounce.textContent = t('game.yourTurn');
+    }, 1400);
+  }
+  if (keyboard) app.querySelector('[data-action="soccer-move"]')?.focus({ preventScroll: true });
+}
+
+function showPaperSoccerGameOver(game, focusSide = game.winner, focusAction = null) {
+  resultActionPending = false;
+  resultFocusSide = focusSide;
+  resultReturnFocus = null;
+  show(
+    renderPaperSoccerGame(game, store.settings, openPaperSoccerColorSelectors, { gameOver: true }),
+  );
+  const dialog = prepareResultDialog(app.querySelector('#game-result'));
+  openResultDialog(
+    dialog,
+    focusAction
+      ? dialog.querySelector(`[data-action="${focusAction}"][data-i="${focusSide}"]`)
+      : dialog,
+  );
+}
+
+function movePaperSoccer(destination, keyboard) {
+  const game = paperSoccerStore.active;
+  if (routeFromHash(location.hash).name !== 'paper-soccer-game' || !game) return;
+  const next = playPaperSoccerMove(game, destination);
+  if (!next) return;
+
+  if (next.done) {
+    completeGameStore(paperSoccerStore, next, {
+      players: next.players.map((player) => ({ ...player })),
+      winnerId: next.players[next.winner].id,
+      reason: next.reason,
+      date: new Date().toISOString(),
+    });
+  } else {
+    paperSoccerStore.active = next;
+  }
+  save();
+  audio.playMove(Number(next.done), 'paperSoccerMoveSound');
+  showPaperSoccerGame(next, keyboard, true);
+  if (!next.done) return;
+
+  clearFinishTimer();
+  finishTimer = setTimeout(() => {
+    if (
+      routeFromHash(location.hash).name === 'paper-soccer-game' &&
+      paperSoccerStore.completed === next
+    ) {
+      redirect(`${paperSoccerPath}/game-over`);
+    }
+  }, resultRevealDelay);
 }
 
 function startBattleshipGame() {
@@ -1778,7 +1917,7 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-battleship-player],[data-sprouts-player],[data-hangman-player],[data-hangman-letter],[data-hangman-key],[data-hangman-reveal]',
+    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-battleship-player],[data-sprouts-player],[data-hangman-player],[data-paper-soccer-player],[data-soccer-color],[data-hangman-letter],[data-hangman-key],[data-hangman-reveal]',
   );
   if (!element || element.disabled) return;
   const data = element.dataset;
@@ -1861,6 +2000,27 @@ app.addEventListener('click', (event) => {
   if (data.hexPlayer) return navigate(hexPlayerPath(data.hexPlayer));
   if (data.sproutsPlayer) return navigate(sproutsPlayerPath(data.sproutsPlayer));
   if (data.hangmanPlayer) return navigate(hangmanPlayerPath(data.hangmanPlayer));
+  if (data.paperSoccerPlayer) return navigate(paperSoccerPlayerPath(data.paperSoccerPlayer));
+  if (data.soccerColor) {
+    const game = paperSoccerStore.active;
+    const index = +data.i;
+    if (
+      syncPlayerColor({
+        store,
+        gameStore: paperSoccerStore,
+        draft: paperSoccerDraft,
+        game,
+        index,
+        color: data.soccerColor,
+      })
+    ) {
+      openPaperSoccerColorSelectors.delete(index);
+      save();
+      showPaperSoccerGame(game);
+      app.querySelector(`[data-action="soccer-toggle-color"][data-i="${index}"]`)?.focus();
+    }
+    return;
+  }
   if (data.gameColor) return changePlayerColor(+data.i, data.gameColor);
   if (data.tttGameColor) return changeTicTacToePlayerColor(+data.i, data.tttGameColor);
   if (data.hexGameColor) return changeHexPlayerColor(+data.i, data.hexGameColor);
@@ -1940,6 +2100,7 @@ app.addEventListener('click', (event) => {
       if (data.action === 'request-restart') {
         restartApprovals.clear();
         showRestartConfirmation(dialog);
+        if (dialog.open) break;
       } else {
         resetGameOptions(dialog);
       }
@@ -1981,6 +2142,14 @@ app.addEventListener('click', (event) => {
       else openHexColorSelectors.add(index);
       show(renderHexGame(hexGame, store.settings, false, openHexColorSelectors));
       document.querySelector(`[data-action="toggle-hex-color"][data-i="${index}"]`)?.focus();
+      break;
+    }
+    case 'soccer-toggle-color': {
+      const index = +data.i;
+      if (openPaperSoccerColorSelectors.has(index)) openPaperSoccerColorSelectors.delete(index);
+      else openPaperSoccerColorSelectors.add(index);
+      showPaperSoccerGame(paperSoccerStore.active);
+      app.querySelector(`[data-action="soccer-toggle-color"][data-i="${index}"]`)?.focus();
       break;
     }
     case 'toggle-sprouts-color': {
@@ -2029,6 +2198,13 @@ app.addEventListener('click', (event) => {
       restartApprovals.add(+data.i);
       if (restartApprovals.size < 2) {
         showRestartConfirmation(document.querySelector('#game-options'));
+        break;
+      }
+      if (routeFromHash(location.hash).name === 'paper-soccer-game') {
+        const { players, first } = paperSoccerStore.active;
+        restartApprovals.clear();
+        beginPaperSoccerRound(players, first);
+        app.querySelector('[data-action="open-game-options"]')?.focus();
         break;
       }
       if (routeFromHash(location.hash).name === 'hex-game') {
@@ -2139,6 +2315,27 @@ app.addEventListener('click', (event) => {
       navigate(target.entryPath);
       break;
     }
+    case 'paper-soccer-new':
+      paperSoccerDraft = paperSoccerStore.last.map((player) => ({ ...player }));
+      beginPlayerSetup(gameIds.paperSoccer);
+      break;
+    case 'paper-soccer-resume':
+      if (paperSoccerStore.active) navigate(`${paperSoccerPath}/play`);
+      break;
+    case 'paper-soccer-rematch': {
+      const previous = paperSoccerStore.completed;
+      if (previous) beginPaperSoccerRound(previous.players, 1 - previous.first);
+      break;
+    }
+    case 'paper-soccer-menu':
+      navigate(paperSoccerPath);
+      break;
+    case 'paper-soccer-players':
+      navigate(`${paperSoccerPath}/players`);
+      break;
+    case 'paper-soccer-rules':
+      navigate(`${paperSoccerPath}/how-to-play`);
+      break;
     case 'battleship-menu':
       battleshipBattle.leave();
       navigate('/games/battleship');

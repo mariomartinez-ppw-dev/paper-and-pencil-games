@@ -21,7 +21,8 @@ test('renders all available games without progress labels', () => {
   assert.match(html, /Connect dots without crossing/);
   assert.match(html, /data-game="hangman"/);
   assert.match(html, /data-game="battleship"/);
-  assert.equal((html.match(/class="game-icon"/g) ?? []).length, 6);
+  assert.match(html, /data-game="paper-soccer"/);
+  assert.equal((html.match(/class="game-icon"/g) ?? []).length, 7);
   assert.doesNotMatch(html, /game-card-continue/);
   assert.doesNotMatch(html, /Coming soon/);
   assert.match(html, /data-action="settings"/);

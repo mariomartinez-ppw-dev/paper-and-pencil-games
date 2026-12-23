@@ -15,6 +15,8 @@ const drawings = {
     '<path d="M3 21q5-.5 11 0M7 20.5 7.3 3l11 .2v3.4m-11 1.9 5-5.3"/><path d="M18.2 6.9c3.4 0 3.5 5.2.1 5.1-3.3-.1-3.4-5-.1-5.1Zm.1 5.2-.1 4.5m-2.8-1.5 2.9-1.4 2.6 1.5"/>',
   [gameIds.battleship]:
     '<path d="M3 12.1q9 .4 18-.2l-3.5 5.8-11.2-.1ZM8 12V8.4l7.8-.2 1 3.7M11 8.3V5.2l4-.1M3 20.2q1.5-1 3 0t3 0 3 0 3 0 3 0 3 0"/>',
+  [gameIds.paperSoccer]:
+    '<path d="M12 2.9c5.2 0 9.1 4 9.1 9.1s-4 9.1-9.1 9.1S2.9 17.2 2.9 12 6.8 2.9 12 2.9Z"/><path d="m12 7.8 4.1 3-1.6 4.8h-5l-1.6-4.8Z" fill="currentColor"/><path d="M12 7.8V3.2m4.1 7.6 4.4-1.5m-6 6.3 2.7 3.6m-7.7-3.6-2.7 3.6m1.1-8.4L3.5 9.3"/>',
 };
 
 export function renderGameIcon(id) {
@@ -33,7 +35,7 @@ export function renderGameSwitcher(currentId, activeGames) {
       const active = activeGames?.has(id);
       const name = escapeHtml(title);
       const label = active ? `${name} · ${t('catalog.inProgress')}` : name;
-      return `<button type="button" class="game-switch-button" data-action="switch-game" data-game="${id}" aria-label="${label}" title="${label}"${current ? ' aria-current="true" disabled' : ''}>${renderGameIcon(id)}${active ? renderProgressDot() : ''}</button>`;
+      return `<button type="button" class="game-switch-button" data-action="switch-game" data-game="${id}" aria-label="${label}" title="${label}"${current ? ' aria-current="true" disabled' : ''}>${renderGameIcon(id)}<span class="game-switch-name">${name}</span>${active ? renderProgressDot() : ''}</button>`;
     })
     .join('');
   return `<section class="game-options-section" aria-labelledby="switch-game-title"><h3 id="switch-game-title">${t('game.switch')}</h3><div class="game-switch-row">${buttons}</div></section>`;
