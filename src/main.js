@@ -1542,16 +1542,10 @@ function setHangmanWordRevealed(revealed) {
   const control = document.querySelector('[data-hangman-reveal]');
   if (!input || !control) return;
   input.type = revealed ? 'text' : 'password';
-  control.setAttribute('aria-pressed', String(revealed));
+  control.setAttribute('aria-label', t(revealed ? 'hangman.hideWord' : 'hangman.showWord'));
 }
 
 app.addEventListener('pointerdown', (event) => {
-  const revealControl = event.target.closest('[data-hangman-reveal]');
-  if (revealControl && event.button === 0) {
-    setHangmanWordRevealed(true);
-    revealControl.setPointerCapture?.(event.pointerId);
-    return;
-  }
   const canvas = event.target.closest('.sprouts-canvas');
   if (
     !canvas ||
@@ -1608,9 +1602,6 @@ app.addEventListener('pointermove', (event) => {
 });
 
 app.addEventListener('pointerup', (event) => {
-  if (document.querySelector('[data-hangman-reveal][aria-pressed="true"]')) {
-    setHangmanWordRevealed(false);
-  }
   if (!sproutsDrawing || sproutsDrawing.pointerId !== event.pointerId) return;
   const drawing = sproutsDrawing;
   sproutsDrawing = null;
@@ -1635,7 +1626,6 @@ app.addEventListener('pointerup', (event) => {
 });
 
 app.addEventListener('pointercancel', () => {
-  setHangmanWordRevealed(false);
   sproutsDrawing = null;
   setSproutsSnapTarget();
   document.querySelector('[data-sprouts-preview]')?.setAttribute('d', '');
@@ -1686,6 +1676,7 @@ app.addEventListener('input', (event) => {
 app.addEventListener('submit', (event) => {
   if (event.target.dataset.form !== 'hangman-word') return;
   event.preventDefault();
+  setHangmanWordRevealed(false);
   const word = new FormData(event.target).get('word');
   try {
     const players = hangmanStore.last.map((player) => ({ ...player }));
@@ -1739,9 +1730,8 @@ app.addEventListener('change', (event) => {
 });
 
 app.addEventListener('keydown', (event) => {
-  if (event.target.dataset.hangmanReveal !== undefined && ['Enter', ' '].includes(event.key)) {
+  if (event.target.dataset.hangmanReveal !== undefined && event.repeat && event.key === 'Enter') {
     event.preventDefault();
-    if (!event.repeat) setHangmanWordRevealed(true);
     return;
   }
   if (event.key === 'Escape' && replayState && !document.querySelector('dialog[open]')) {
@@ -1774,19 +1764,8 @@ app.addEventListener('keydown', (event) => {
   }
 });
 
-app.addEventListener('keyup', (event) => {
-  if (event.target.dataset.hangmanReveal === undefined || !['Enter', ' '].includes(event.key)) {
-    return;
-  }
-  event.preventDefault();
-  setHangmanWordRevealed(false);
-});
-
-app.addEventListener('focusout', (event) => {
-  if (event.target.dataset.hangmanReveal !== undefined) setHangmanWordRevealed(false);
-});
-
 window.addEventListener('blur', () => setHangmanWordRevealed(false));
+window.addEventListener('pagehide', () => setHangmanWordRevealed(false));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) setHangmanWordRevealed(false);
 });
@@ -1799,10 +1778,15 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-battleship-player],[data-sprouts-player],[data-hangman-player],[data-hangman-letter],[data-hangman-key]',
+    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-battleship-player],[data-sprouts-player],[data-hangman-player],[data-hangman-letter],[data-hangman-key],[data-hangman-reveal]',
   );
   if (!element || element.disabled) return;
   const data = element.dataset;
+
+  if (data.hangmanReveal !== undefined) {
+    setHangmanWordRevealed(app.querySelector('#hangman-word').type === 'password');
+    return;
+  }
 
   if (data.hangmanKey) {
     const input = document.querySelector('#hangman-word');
@@ -1952,6 +1936,7 @@ app.addEventListener('click', (event) => {
     case 'request-restart': {
       const dialog = document.querySelector('#game-options');
       if (dialog.dataset.optionsGame === gameIds.battleship) battleshipBattle.endPeek();
+      if (dialog.dataset.optionsGame === gameIds.hangman) setHangmanWordRevealed(false);
       if (data.action === 'request-restart') {
         restartApprovals.clear();
         showRestartConfirmation(dialog);

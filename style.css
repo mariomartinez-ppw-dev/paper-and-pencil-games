@@ -3324,7 +3324,7 @@ button.battleship-cell:active {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.hangman-reveal[aria-pressed='true'] .hangman-reveal-slash {
+#hangman-word[type='text'] + .hangman-reveal .hangman-reveal-slash {
   opacity: 0;
 }
 .hangman-word-error {

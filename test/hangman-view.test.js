@@ -51,7 +51,8 @@ test('renders a complete word-entry title for automatic players', () => {
   assert.match(html, /data-action="hangman-menu">Exit to menu/);
   assert.match(html, /class="hangman-confirm" type="submit" disabled/);
   assert.match(html, /data-hangman-reveal/);
-  assert.match(html, /aria-label="Press and hold to show word"/);
+  assert.match(html, /aria-label="Show secret word"/);
+  assert.match(html, /id="hangman-word" name="word" type="password"/);
   assert.match(html, /class="hangman-reveal-icon"/);
   assert.doesNotMatch(html, /hangman-word-count|0\/12 letters/);
   assert.doesNotMatch(html, /cover the screen/i);
@@ -71,6 +72,7 @@ test('localizes the shared Hangman options', () => {
   const html = renderHangmanWordEntry({ name: '', autoPlayer: 1 });
 
   assert.match(html, /J1, escribe una palabra secreta/);
+  assert.match(html, /aria-label="Mostrar palabra secreta"/);
   assert.match(html, /data-action="hangman-menu">Salir al menú/);
   setLocale('en');
 });
