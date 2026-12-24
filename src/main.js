@@ -1680,9 +1680,22 @@ function setHangmanWordRevealed(revealed) {
   const input = document.querySelector('#hangman-word');
   const control = document.querySelector('[data-hangman-reveal]');
   if (!input || !control) return;
+  const { selectionStart, selectionEnd, selectionDirection } = input;
   input.type = revealed ? 'text' : 'password';
+  input.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
   control.setAttribute('aria-label', t(revealed ? 'hangman.hideWord' : 'hangman.showWord'));
 }
+
+app.addEventListener('pointerdown', (event) => {
+  const input = document.activeElement;
+  if (
+    event.button === 0 &&
+    input?.id === 'hangman-word' &&
+    event.target.closest('[data-hangman-key], [data-hangman-reveal]')
+  ) {
+    event.preventDefault();
+  }
+});
 
 app.addEventListener('pointerdown', (event) => {
   const canvas = event.target.closest('.sprouts-canvas');
@@ -1775,28 +1788,25 @@ app.addEventListener('contextmenu', (event) => {
 });
 
 function updateHangmanWordEntry(feedbackKey = '') {
-  const input = document.querySelector('#hangman-word');
-  const submit = document.querySelector('.hangman-confirm');
-  const feedback = document.querySelector('#hangman-word-error');
-  if (!input || !submit || !feedback) return;
-  const length = [...input.value].length;
-  const valid = length >= 3 && length <= 12;
-  const atLimit = length >= 12;
-  const errorKey = feedbackKey || (length > 0 && length < 3 ? 'hangman.tooShort' : '');
-  const messageKey = errorKey || (atLimit ? 'hangman.limitReached' : '');
-  submit.disabled = !valid || Boolean(errorKey);
-  input.setAttribute('aria-invalid', String(Boolean(errorKey)));
-  feedback.toggleAttribute('data-error', Boolean(errorKey));
-  const message = messageKey ? t(messageKey) : '';
+  const input = app.querySelector('#hangman-word');
+  const feedback = app.querySelector('#hangman-word-status');
+  const submit = input.form.querySelector('.hangman-confirm');
+  const count = input.value.length;
+  const limit = input.maxLength;
+  const invalidWord = feedbackKey === 'hangman.invalidWord';
+  let messageKey = feedbackKey;
+  if (!messageKey) {
+    if (count === 0) messageKey = 'hangman.wordRange';
+    else if (count < 3) messageKey = 'hangman.tooShort';
+    else if (count === limit) messageKey = 'hangman.limitReached';
+    else messageKey = 'hangman.entryCount';
+  }
+  submit.disabled = count < 3 || count > limit || invalidWord;
+  if (invalidWord) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
+  feedback.toggleAttribute('data-error', feedbackKey === 'hangman.overLimit');
+  const message = t(messageKey, { count, limit });
   if (feedback.textContent !== message) feedback.textContent = message;
-
-  const keyboard = input.form.querySelector('.hangman-keyboard');
-  const letters = keyboard.querySelectorAll(
-    '[data-hangman-key]:not([data-hangman-key="backspace"])',
-  );
-  const moveFocus = atLimit && Array.from(letters).includes(document.activeElement);
-  for (const letter of letters) letter.disabled = atLimit;
-  if (moveFocus) keyboard.querySelector('[data-hangman-key="backspace"]').focus();
 }
 
 app.addEventListener('input', (event) => {
@@ -1928,15 +1938,20 @@ app.addEventListener('click', (event) => {
   }
 
   if (data.hangmanKey) {
-    const input = document.querySelector('#hangman-word');
-    if (!input) return;
-    if (data.hangmanKey === 'backspace') {
-      if (!input.value) return;
-      input.value = input.value.slice(0, -1);
-    } else {
-      if (input.value.length >= 12) return;
-      input.value += data.hangmanKey;
+    const input = element.form.querySelector('#hangman-word');
+    const { selectionStart, selectionEnd } = input;
+    const deleting = data.hangmanKey === 'backspace';
+    const replacement = deleting ? '' : data.hangmanKey;
+    const start =
+      deleting && selectionStart === selectionEnd
+        ? Math.max(0, selectionStart - 1)
+        : selectionStart;
+    if (deleting && start === selectionEnd) return;
+    if (input.value.length - (selectionEnd - start) + replacement.length > input.maxLength) {
+      updateHangmanWordEntry('hangman.overLimit');
+      return;
     }
+    input.setRangeText(replacement, start, selectionEnd, 'end');
     audio.playKeyPress();
     updateHangmanWordEntry();
     return;

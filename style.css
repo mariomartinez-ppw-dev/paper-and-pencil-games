@@ -3345,14 +3345,19 @@ button.battleship-cell:active {
 #hangman-word[type='text'] + .hangman-reveal .hangman-reveal-slash {
   opacity: 0;
 }
-.hangman-word-error {
-  min-height: 1.4em;
-  margin: 0;
+.hangman-entry-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.hangman-word-status {
   font-size: 0.82rem;
   font-weight: bold;
   line-height: 1.4;
+  white-space: nowrap;
 }
-.hangman-word-error[data-error] {
+.hangman-word-status[data-error] {
   color: var(--error);
 }
 .hangman-entry-actions,
