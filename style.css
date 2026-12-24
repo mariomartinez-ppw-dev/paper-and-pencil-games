@@ -3288,7 +3288,7 @@ button.battleship-cell:active {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: clamp(16px, calc(10dvh - 20px), 24px);
   min-width: 0;
   width: min(100%, 30rem);
   margin: 0 auto;
@@ -3300,11 +3300,21 @@ button.battleship-cell:active {
 .hangman-entry.top {
   transform: rotate(180deg);
 }
+@media (min-width: 760px) {
+  .hangman-entry {
+    min-block-size: min-content;
+    max-block-size: 608px;
+  }
+  .hangman-entry.top {
+    margin-block-start: auto;
+  }
+}
 .hangman-entry-content {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
-  gap: 0.8rem;
-  margin-block: auto;
+  gap: clamp(0.4rem, calc(5dvh - 0.7rem), 0.8rem);
+  margin-block-start: auto;
 }
 .hangman-secret-field {
   display: grid;
@@ -3326,6 +3336,11 @@ button.battleship-cell:active {
   letter-spacing: 0.2em;
   padding: 0.7rem;
   text-transform: uppercase;
+}
+@media (max-height: 420px) {
+  .hangman-entry input {
+    padding-block: 0.15rem;
+  }
 }
 .hangman-reveal {
   display: grid;
@@ -3366,11 +3381,16 @@ button.battleship-cell:active {
   flex-shrink: 0;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.5rem;
+}
+.battleship-placement-actions {
   margin-top: auto;
 }
 .hangman-entry-actions > button,
 .battleship-placement-actions > button {
   min-height: 48px;
+}
+.hangman-entry-actions > .tools {
+  grid-column: auto;
 }
 .hangman-entry-actions .game-options-trigger,
 .battleship-placement-actions .game-options-trigger {
@@ -3382,6 +3402,38 @@ button.battleship-cell:active {
 .hangman-confirm:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+.hangman-entry .hangman-keyboard {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.hangman-entry .hangman-keyboard button {
+  min-width: 0;
+  min-height: clamp(44px, calc(44px + (100dvh - 480px) / 4), 52px);
+  padding: 0 0.3rem;
+}
+@media (max-width: 394px) {
+  .hangman-entry .hangman-keyboard {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .hangman-entry .hangman-keyboard button {
+    min-height: clamp(44px, calc(44px + (100dvh - 500px) / 5), 52px);
+  }
+  .hangman-entry [data-hangman-key='backspace'] {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 319px) {
+  .hangman-entry .hangman-keyboard {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 394px) and (max-height: 520px) {
+  .hangman-entry-content {
+    gap: 0.4rem;
+  }
+  .hangman-entry input {
+    padding-block: 0.15rem;
+  }
 }
 #app:has(.hangman-game) {
   height: 100dvh;
@@ -3524,11 +3576,6 @@ button.battleship-cell:active {
   background: transparent;
   color: var(--note);
 }
-.hangman-entry .hangman-keyboard button {
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.3rem;
-}
 .hangman-play-surface.game-over .hangman-keyboard {
   grid-template-columns: repeat(9, minmax(0, 1fr));
 }
@@ -3552,9 +3599,6 @@ button.battleship-cell:active {
   .hangman-keyboard {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .hangman-entry .hangman-keyboard [data-hangman-key='backspace'] {
-    grid-column: span 3;
-  }
 }
 @media (max-width: 339px) {
   .hangman-keyboard {
@@ -3570,21 +3614,10 @@ button.battleship-cell:active {
   .hangman-keyboard {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .hangman-entry .hangman-keyboard [data-hangman-key='backspace'] {
-    grid-column: span 3;
-  }
-}
-@media (max-width: 299px) {
-  .hangman-entry .hangman-keyboard [data-hangman-key='backspace'] {
-    grid-column: span 1;
-  }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .hangman-keyboard {
     grid-template-columns: repeat(9, minmax(0, 1fr));
-  }
-  .hangman-entry .hangman-keyboard [data-hangman-key='backspace'] {
-    grid-column: span 9;
   }
 }
 
