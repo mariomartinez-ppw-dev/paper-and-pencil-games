@@ -370,6 +370,9 @@ small,
   flex-wrap: wrap;
   gap: 5px 8px;
 }
+.battleship-placement[data-fleet-concealed] :is(.battleship-tools, .battleship-help) {
+  visibility: hidden;
+}
 
 /* Keep the space for Rotate while starting a drag with no ship selected. */
 .battleship-tools [hidden] {
@@ -2839,10 +2842,18 @@ button.battleship-cell:active {
   gap: 10px;
   text-align: center;
 }
+.game-options[data-options-menu='false'] .game-options-layout h2 {
+  margin: 0;
+}
 .game-options-actions {
   display: grid;
   gap: 14px;
   margin-top: 12px;
+}
+.game-options-match-actions {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 .game-options-section {
   display: grid;
@@ -2908,11 +2919,26 @@ button.battleship-cell:active {
   color: var(--error);
 }
 .restart-confirmation {
-  height: 100%;
+  min-height: 100%;
   justify-content: space-between;
 }
 .restart-confirmation-copy {
   text-align: center;
+}
+.restart-confirmation-copy p {
+  margin: 0 0 10px;
+}
+.restart-side {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.restart-side h2 {
+  margin: 0;
+  line-height: 1.15;
+}
+.restart-side.top {
+  rotate: 180deg;
 }
 .restart-player {
   display: flex;
@@ -2920,9 +2946,7 @@ button.battleship-cell:active {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-}
-.restart-player.top {
-  transform: rotate(180deg);
+  overflow-wrap: anywhere;
 }
 .restart-player small {
   color: var(--note);
@@ -2934,6 +2958,99 @@ button.battleship-cell:active {
 .muted {
   font-size: 14px;
   color: var(--note);
+}
+@media (max-height: 660px) and (orientation: portrait) {
+  .game-options[data-options-menu='false'] .game-options-layout {
+    gap: 8px;
+  }
+  .game-options[data-options-menu='false'] .game-options-layout h2 {
+    font-size: 25px;
+    line-height: 1.2;
+  }
+  .game-options[data-options-menu='false'] .game-options-actions {
+    gap: 10px;
+    margin-top: 0;
+  }
+  .game-options[data-options-menu='false'] .game-options-actions button {
+    font-size: 16px;
+    line-height: 1.2;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .game-options[data-options-menu='false']:has(> .game-options-layout) {
+    padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom));
+  }
+  .game-options[data-options-menu='false'] .game-options-layout {
+    gap: 6px;
+  }
+  .game-options[data-options-menu='false'] .game-options-scroll {
+    padding-block: 2px;
+  }
+  .game-options[data-options-menu='false'] .game-options-layout .game-options-card {
+    width: min(100%, 540px);
+    gap: 4px;
+  }
+  .game-options[data-options-menu='false'] .game-options-layout h2 {
+    font-size: 22px;
+    line-height: 1.1;
+  }
+  .game-options[data-options-menu='false'] .game-options-actions {
+    gap: 5px;
+    margin-top: 0;
+  }
+  .game-options-match-actions,
+  .game-options[data-options-menu='false'] .settings-section {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .game-options[data-options-game='hangman'] .settings-section {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .game-options[data-options-menu='false'] .sound-disabled-note {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    font-size: 13px;
+  }
+  .game-options[data-options-menu='false'] .game-options-section {
+    gap: 4px;
+  }
+  .game-options-layout :is(.game-options-match-actions, .settings-section) button,
+  .game-options[data-options-menu='false'] .game-options-exit {
+    padding-block: 3px;
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  .game-options-layout #switch-game-title {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+  .game-options[data-options-game='battleship'][data-options-menu='false'] .game-options-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+  .game-options[data-options-game='battleship'] .game-options-match-actions,
+  .game-options[data-options-game='battleship'] [aria-labelledby='switch-game-title'] {
+    grid-column: 1 / -1;
+  }
+  .game-options-layout .battleship-current-rules {
+    align-self: center;
+    margin: 0;
+    font-size: 13px;
+  }
+}
+@media (min-width: 520px) and (max-height: 540px) and (orientation: landscape) {
+  .game-switch-row {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .game-switch-button,
+  .game-switch-button:nth-child(5) {
+    grid-column: auto;
+    min-height: 48px;
+    padding-block: 3px;
+    gap: 2px;
+  }
+  .game-switch-button .game-icon {
+    width: 17px;
+    height: 17px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -2993,16 +3110,23 @@ button.battleship-cell:active {
   }
   .restart-confirmation {
     display: grid;
-    grid-template-columns: 1fr minmax(260px, 2fr) 1fr;
+    grid-template-columns: minmax(96px, 1fr) minmax(0, 2.5fr) minmax(96px, 1fr);
     align-items: center;
     width: min(100%, 760px);
-    gap: 24px;
+    gap: 12px;
   }
-  .restart-player.top {
-    transform: rotate(90deg);
+  .restart-side {
+    width: min(215px, calc(100dvh - 48px));
+    justify-self: center;
   }
-  .restart-player.bottom {
-    transform: rotate(-90deg);
+  .restart-side h2 {
+    font-size: 22px;
+  }
+  .restart-side.top {
+    rotate: 90deg;
+  }
+  .restart-side.bottom {
+    rotate: -90deg;
   }
   .restart-player {
     flex-direction: column;

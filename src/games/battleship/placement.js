@@ -4,7 +4,11 @@ export function restorePlacementDraft(game, value) {
   if (game?.phase !== 'placement' || !value) return null;
   const player = game.boards[0].fleet ? 1 : 0;
   if (value.player !== player || !validateFleet(game.options.size, value.fleet)) return null;
-  return { player, fleet: value.fleet.map(({ id, cells }) => ({ id, cells: cells.slice() })) };
+  return {
+    player,
+    fleet: value.fleet.map(({ id, cells }) => ({ id, cells: cells.slice() })),
+    changed: value.changed !== false,
+  };
 }
 
 export function cellPosition(size, cell) {

@@ -42,7 +42,7 @@ test('renders captured boxes below uniform player strokes and hides controls in 
   assert.match(html, /id="game-options-title">Game paused<\/h2>/);
   assert.match(html, /Move and box capture sounds: On/);
   assert.match(html, /Classroom ambience: Off/);
-  assert.match(html, /Restart match<\/button><\/div><dialog/);
+  assert.match(html, /<dialog[^>]*>[\s\S]*Restart match<\/button>/);
   assert.match(
     html,
     /<\/section><\/div>\s*<\/div>\s*<\/div>\s*<button type="button" class="game-options-exit" data-action="pause">Exit to menu<\/button>/,
@@ -61,14 +61,14 @@ test('configures the shared options menu for a specific game', () => {
     html,
     /<section class="settings-section game-options-section">[\s\S]*data-sound-setting="hangmanKeySound"[\s\S]*Classroom ambience: Off<\/button>\s*<\/section>/,
   );
-  assert.doesNotMatch(html, /data-action="pause"|Restart match|id="game-options-sound"/);
-  assert.match(html, /Resume game<\/button><section[^>]+><h3[^>]+>Switch game/);
+  assert.doesNotMatch(html, /data-action="pause"|id="game-options-sound"/);
+  assert.match(html, /Resume game<\/button>[\s\S]*Restart match<\/button>[\s\S]*Switch game/);
   assert.equal((html.match(/data-action="switch-game"/g) ?? []).length, 7);
   assert.match(html, /data-game="hangman"[^>]+aria-current="true" disabled/);
   assert.match(html, /data-game="hex" aria-label="Hex · Game in progress"/);
   const menuHtml = renderGameOptions({}, { fromMenu: true });
   assert.match(menuHtml, /id="game-options-title">Game options<\/h2>/);
-  assert.doesNotMatch(menuHtml, /Switch game/);
+  assert.doesNotMatch(menuHtml, /Switch game|Restart match/);
 });
 
 test('asks both named players to confirm a restart from their side', () => {
@@ -77,7 +77,7 @@ test('asks both named players to confirm a restart from their side', () => {
     { name: 'Linus', color: '#1d2b53' },
   ]);
 
-  const html = renderRestartConfirmation(game, new Set([0]));
+  const html = renderRestartConfirmation(game.players, new Set([0]));
 
   assert.match(html, /All lines and captured boxes will be lost/);
   assert.match(html, /&lt;Ada&gt;/);
@@ -85,19 +85,26 @@ test('asks both named players to confirm a restart from their side', () => {
   assert.match(html, /data-i="0" disabled/);
   assert.match(html, /data-i="1"/);
   assert.match(html, /Waiting for the other player/);
+  assert.match(html, /restart-side top"><h2[^>]*>Restart match\?<\/h2>[\s\S]*data-i="1"/);
+  assert.match(html, /restart-side bottom"><h2[^>]*>Restart match\?<\/h2>[\s\S]*data-i="0"/);
 });
 
-test('only offers a match restart after the first move', () => {
+test('keeps the same pause button and offers restart only in the dialog', () => {
   const game = new Game(3, [
     { name: 'Ada', color: '#ff004d' },
     { name: 'Linus', color: '#1d2b53' },
   ]);
 
-  assert.doesNotMatch(renderGame(game, { sound: true, ambient: true }), /Restart match/);
-
+  const initial = renderGame(game, { sound: true, ambient: true });
   game.play('h', 0, 0);
-
-  assert.match(renderGame(game, { sound: true, ambient: true }), /Restart match/);
+  const played = renderGame(game, { sound: true, ambient: true });
+  const trigger = /<div class="tools">.*?<\/div>/;
+  assert.equal(played.match(trigger)[0], initial.match(trigger)[0]);
+  for (const html of [initial, played]) {
+    const [board, dialog] = html.split('<dialog');
+    assert.doesNotMatch(board, /request-restart/);
+    assert.match(dialog, /class="danger-action" data-action="request-restart">Restart match/);
+  }
 });
 
 test('colors only the active player border with that player ink', () => {

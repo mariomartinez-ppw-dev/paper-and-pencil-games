@@ -154,9 +154,11 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     await assertCount(page.locator('.hex-cell.occupied'), 7, 'reload persisted keyboard move');
     await screenshot('desktop-light-7x7');
 
+    await page.getByRole('button', { name: 'Pause game' }).click();
     await page.getByRole('button', { name: 'Restart match' }).click();
     await page.getByRole('button', { name: 'Keep playing' }).click();
     await assertCount(page.locator('.hex-cell.occupied'), 7, 'cancelled restart preserved board');
+    await page.getByRole('button', { name: 'Pause game' }).click();
     await page.getByRole('button', { name: 'Restart match' }).click();
     await page.locator('[data-action="confirm-restart"][data-i="0"]').click();
     await assertCount(

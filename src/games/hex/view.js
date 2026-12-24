@@ -155,7 +155,6 @@ export function renderHexGame(
     game.done || game.replaying
       ? ''
       : renderGameOptionsControl(settings, {
-          hasMoves: game.firstMove !== null,
           gameId: gameIds.hex,
         });
   const replayControls = replayState ? renderReplayControls(replayState) : '';

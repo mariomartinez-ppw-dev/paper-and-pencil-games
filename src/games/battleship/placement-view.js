@@ -45,14 +45,14 @@ function renderPlacementBoard({ size, fleet, editing, selected, preview }) {
   );
 }
 
-export function renderBattleshipPlacement(view) {
+export function renderBattleshipPlacement(view, { concealed = false } = {}) {
   if (view.stage === 'pass') {
     return `<section class="center battleship-transition">
       <h1 tabindex="-1" id="battleship-heading">${t('battleship.passTitle')}</h1>
       ${action('pass', t('battleship.passButton'))}
     </section>`;
   }
-  const { editing, preview, selected } = view;
+  const { editing, preview, selected, size } = view;
   const player = view.players?.[view.player];
   const name = player
     ? escapeHtml(displayPlayerName(player))
@@ -66,21 +66,29 @@ export function renderBattleshipPlacement(view) {
       <span role="status"${preview ? ' class="invalid"' : ''}>${preview ? invalidHelp : editHelp}</span>
     </div>`
     : '';
-  return `<section class="battleship-placement${editing ? ' editing' : ''}" data-player-side="${view.player}">
+  const board = concealed ? renderPlacementBoard({ size, fleet: [] }) : renderPlacementBoard(view);
+  const ready = concealed
+    ? action('reveal', t('battleship.revealPlacement'), 'class="battleship-ready"')
+    : action(
+        'ready',
+        t('battleship.ready'),
+        `class="battleship-ready"${preview ? ' disabled' : ''}`,
+      );
+  return `<section class="battleship-placement${editing ? ' editing' : ''}" data-player-side="${view.player}"${concealed ? ' data-fleet-concealed' : ''}>
     <header class="battleship-heading">
       <span class="battleship-player">${name}</span>
       <h1 tabindex="-1" id="battleship-heading">${t('battleship.place')}</h1>
       <p class="note">${t('battleship.private')}</p>
     </header>
-    <div class="battleship-tools">
+    <div class="battleship-tools"${concealed ? ' inert' : ''}>
       ${action('random', t('battleship.random'))}
       ${editing ? action('rotate', t('battleship.rotate'), selected ? '' : 'hidden') : action('edit', t('battleship.edit'))}
     </div>
-    <div class="battleship-placement-board">${renderPlacementBoard(view)}</div>
+    <div class="battleship-placement-board">${board}</div>
     <footer class="battleship-placement-footer">
       ${help}
       <div class="battleship-placement-actions">
-        ${action('ready', t('battleship.ready'), `class="battleship-ready"${preview ? ' disabled' : ''}`)}
+        ${ready}
         ${renderGameOptionsTrigger({ compact: true })}
       </div>
     </footer>

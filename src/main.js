@@ -424,9 +424,9 @@ function renderBattleshipOptions(faceTop) {
   );
 }
 
-function showBattleshipPlacement(view = battleship.view()) {
+function showBattleshipPlacement(view = battleship.view(), concealed = false) {
   const options = view.stage === 'fleet' ? renderBattleshipOptions() : '';
-  show(renderBattleshipPlacement(view) + options);
+  show(renderBattleshipPlacement(view, { concealed }) + options);
 }
 
 function showBattleshipGameOver(view, focusSide = view.winner, focusAction = null) {
@@ -1196,7 +1196,6 @@ function showSproutsGameOver(currentGame, focusSide = 0, focusAction = null) {
 }
 
 function resetGameOptions(dialog) {
-  restartApprovals.clear();
   const gameId = dialog.dataset.optionsGame;
   const fromMenu = dialog.dataset.optionsMenu === 'true';
   const options =
@@ -1208,32 +1207,107 @@ function resetGameOptions(dialog) {
       : { gameId, fromMenu };
   dialog.innerHTML = renderGameOptions(store.settings, {
     ...options,
-    restartInPause: gameId === gameIds.paperSoccer && paperSoccerStore.active?.moves.length > 0,
     activeGames: fromMenu ? undefined : activeGamesFor(store),
   });
 }
 
+function restartDetails(gameId) {
+  switch (gameId) {
+    case gameIds.dotsAndBoxes:
+      return [game.players, Object.keys(game.edges).length > 0, 'game.restartWarning'];
+    case gameIds.ticTacToe:
+      return [
+        ticTacToeGame.players,
+        ticTacToeGame.board.some((cell) => cell !== null),
+        'ttt.restartWarning',
+      ];
+    case gameIds.hex:
+      return [hexGame.players, hexGame.firstMove !== null, 'hex.restartWarning'];
+    case gameIds.sprouts:
+      return [sproutsGame.players, sproutsGame.curves.length > 0, 'sprouts.restartWarning'];
+    case gameIds.paperSoccer:
+      return [
+        paperSoccerStore.active.players,
+        paperSoccerStore.active.moves.length > 0,
+        'soccer.restartWarning',
+      ];
+    case gameIds.hangman:
+      return [
+        hydrateHangmanGame(hangmanStore.active)?.players ?? hangmanStore.last,
+        Boolean(hangmanStore.active || app.querySelector('#hangman-word')?.value),
+        'hangman.restartWarning',
+      ];
+    case gameIds.battleship:
+      return [
+        battleshipStore.players ?? defaultBattleshipPlayers,
+        battleship.hasPlacementProgress,
+        'battleship.restartWarning',
+      ];
+  }
+}
+
 function showRestartConfirmation(dialog) {
-  const routeName = routeFromHash(location.hash).name;
-  const hex = routeName === 'hex-game';
-  const sprouts = routeName === 'sprouts-game';
-  const soccer = routeName === 'paper-soccer-game';
-  dialog.innerHTML = renderRestartConfirmation(
-    soccer ? paperSoccerStore.active : sprouts ? sproutsGame : hex ? hexGame : game,
-    restartApprovals,
-    soccer
-      ? 'soccer.restartWarning'
-      : sprouts
-        ? 'sprouts.restartWarning'
-        : hex
-          ? 'hex.restartWarning'
-          : 'game.restartWarning',
-  );
+  const [players, , warning] = restartDetails(dialog.dataset.optionsGame);
+  dialog.innerHTML = renderRestartConfirmation(players, restartApprovals, warning);
   const nextPlayer = [0, 1].find((index) => !restartApprovals.has(index));
   const target = restartApprovals.size
     ? dialog.querySelector(`[data-action="confirm-restart"][data-i="${nextPlayer}"]`)
     : dialog.querySelector('[data-action="cancel-restart"]');
   target?.focus();
+}
+
+function restartMatch(gameId) {
+  restartApprovals.clear();
+  clearFinishTimer();
+  switch (gameId) {
+    case gameIds.dotsAndBoxes:
+      game.restart();
+      dotsStore.active = game;
+      break;
+    case gameIds.ticTacToe:
+      ticTacToeGame.restart();
+      ticTacToeStore.active = ticTacToeGame;
+      break;
+    case gameIds.hex:
+      hexGame.restart();
+      hexStore.active = hexGame;
+      break;
+    case gameIds.sprouts:
+      sproutsGame.restart();
+      sproutsSelectedSpot = null;
+      sproutsFeedbackKey = null;
+      sproutsDrawing = null;
+      sproutsStore.active = sproutsGame;
+      break;
+    case gameIds.paperSoccer: {
+      const { players, first } = paperSoccerStore.active;
+      paperSoccerStore.active = { ...createPaperSoccerGame(first), players };
+      openPaperSoccerColorSelectors.clear();
+      break;
+    }
+    case gameIds.hangman: {
+      const active = hydrateHangmanGame(hangmanStore.active);
+      if (active) {
+        hangmanStore.proposer = active.proposer;
+        hangmanStore.last = active.players.map((player) => ({ ...player }));
+      }
+      delete hangmanStore.active;
+      hangmanGame = null;
+      save();
+      redirect('/games/hangman/enter');
+      return;
+    }
+    case gameIds.battleship:
+      battleshipBattle.leave();
+      battleship.start();
+      showBattleshipPlacement(battleship.view(), true);
+      break;
+  }
+  if (gameId !== gameIds.battleship) {
+    save();
+    renderRoute();
+  }
+  app.querySelector('[data-action="open-game-options"]')?.focus();
 }
 
 function startGame(size) {
@@ -1879,7 +1953,12 @@ app.addEventListener('change', (event) => {
 });
 
 app.addEventListener('keydown', (event) => {
-  if (event.target.dataset.hangmanReveal !== undefined && event.repeat && event.key === 'Enter') {
+  const { action, hangmanReveal } = event.target.dataset;
+  if (
+    event.key === 'Enter' &&
+    event.repeat &&
+    (action === 'confirm-restart' || hangmanReveal !== undefined)
+  ) {
     event.preventDefault();
     return;
   }
@@ -2107,21 +2186,42 @@ app.addEventListener('click', (event) => {
         showPlayerSetupFor(gameIds.sprouts) ? '/games/sprouts/setup/player-2' : '/games/sprouts',
       );
       break;
-    case 'open-game-options':
-    case 'request-restart': {
+    case 'open-game-options': {
       const dialog = document.querySelector('#game-options');
-      if (dialog.dataset.optionsGame === gameIds.battleship) battleshipBattle.endPeek();
-      if (dialog.dataset.optionsGame === gameIds.hangman) setHangmanWordRevealed(false);
-      if (data.action === 'request-restart') {
-        restartApprovals.clear();
-        showRestartConfirmation(dialog);
-        if (dialog.open) break;
-      } else {
-        resetGameOptions(dialog);
+      if (dialog.open) break;
+      if (dialog.dataset.optionsGame === gameIds.battleship) {
+        battleshipBattle.endPeek();
+        const placement = app.querySelector('.battleship-placement:not([data-fleet-concealed])');
+        if (placement) {
+          battleshipPlacementInput.clear();
+          placement.outerHTML = renderBattleshipPlacement(battleship.view(), { concealed: true });
+        }
       }
-      dialog.addEventListener('close', syncHangmanAudio, { once: true });
+      if (dialog.dataset.optionsGame === gameIds.hangman) setHangmanWordRevealed(false);
+      restartApprovals.clear();
+      resetGameOptions(dialog);
+      dialog.addEventListener(
+        'close',
+        () => {
+          if (dialog.open) return;
+          restartApprovals.clear();
+          syncHangmanAudio();
+          if (dialog.isConnected && app.querySelector('[data-fleet-concealed]')) {
+            app.querySelector('[data-battleship="reveal"]').focus();
+          }
+        },
+        { once: true },
+      );
       dialog.showModal();
       syncHangmanAudio();
+      break;
+    }
+    case 'request-restart': {
+      const dialog = element.closest('#game-options[open][data-options-menu="false"]');
+      if (!dialog) break;
+      const [, hasProgress] = restartDetails(dialog.dataset.optionsGame);
+      if (hasProgress) showRestartConfirmation(dialog);
+      else restartMatch(dialog.dataset.optionsGame);
       break;
     }
     case 'toggle-color': {
@@ -2209,43 +2309,14 @@ app.addEventListener('click', (event) => {
       dialog.querySelector(`[data-battleship-option="${option}"]`).focus({ preventScroll: true });
       break;
     }
-    case 'confirm-restart':
+    case 'confirm-restart': {
+      const dialog = element.closest('#game-options[open]');
+      if (!dialog) break;
       restartApprovals.add(+data.i);
-      if (restartApprovals.size < 2) {
-        showRestartConfirmation(document.querySelector('#game-options'));
-        break;
-      }
-      if (routeFromHash(location.hash).name === 'paper-soccer-game') {
-        const { players, first } = paperSoccerStore.active;
-        restartApprovals.clear();
-        beginPaperSoccerRound(players, first);
-        app.querySelector('[data-action="open-game-options"]')?.focus();
-        break;
-      }
-      if (routeFromHash(location.hash).name === 'hex-game') {
-        hexGame.restart();
-        hexStore.active = hexGame;
-      } else if (routeFromHash(location.hash).name === 'sprouts-game') {
-        sproutsGame.restart();
-        sproutsStore.active = sproutsGame;
-        sproutsSelectedSpot = null;
-        sproutsFeedbackKey = null;
-      } else {
-        game.restart();
-      }
-      restartApprovals.clear();
-      if (routeFromHash(location.hash).name === 'hex-game') {
-        save();
-        show(renderHexGame(hexGame, store.settings, false, openHexColorSelectors));
-      } else if (routeFromHash(location.hash).name === 'sprouts-game') {
-        save();
-        show(renderSproutsGame(sproutsGame, store.settings, openSproutsColorSelectors));
-      } else {
-        persistGame();
-        show(renderGame(game, store.settings, '', 0, openColorSelectors));
-      }
-      app.querySelector('[data-action="open-game-options"]').focus();
+      if (restartApprovals.size < 2) showRestartConfirmation(dialog);
+      else restartMatch(dialog.dataset.optionsGame);
       break;
+    }
     case 'replay-open':
       startReplay(+data.i);
       break;
@@ -2379,6 +2450,11 @@ app.addEventListener('click', (event) => {
       break;
     case 'battleship-placement': {
       const action = data.battleship;
+      if (action === 'reveal') {
+        showBattleshipPlacement();
+        app.querySelector('#battleship-heading').focus();
+        break;
+      }
       battleship.place(action, data.value);
       const view = battleship.view();
       if (!view) break;

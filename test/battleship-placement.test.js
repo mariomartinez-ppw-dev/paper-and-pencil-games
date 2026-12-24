@@ -29,6 +29,35 @@ const fleet = [
   { id: 'patrolBoat', cells: [24, 25] },
 ];
 
+test('distinguishes untouched and edited fleets for restart across reloads', () => {
+  const game = createGame({ size: 6, salvo: true, peek: false });
+  let savedDraft;
+  const save = (_state, draft) => {
+    savedDraft = draft;
+  };
+  let session = createBattleshipSession(game, save, { random: () => 0 });
+  session.view();
+  assert.equal(session.hasPlacementProgress, false);
+  assert.equal(savedDraft.changed, false);
+  session.place('random');
+  assert.equal(session.hasPlacementProgress, true);
+  assert.equal(savedDraft.changed, true);
+
+  const stored = normalizeStore({
+    games: { battleship: { active: game, draft: savedDraft } },
+  }).games.battleship;
+  session = createBattleshipSession(stored.active, save, { savedDraft: stored.draft });
+  assert.equal(session.hasPlacementProgress, true);
+  const before = session.view();
+  const concealed = renderBattleshipPlacement(before, { concealed: true });
+  assert.match(concealed, /data-battleship="reveal"/);
+  assert.doesNotMatch(concealed, /data-ship=|data-placement-ship=|data-value=/);
+  assert.deepEqual(session.view(), before);
+  session.start();
+  assert.equal(session.hasPlacementProgress, false);
+  assert.equal(session.view().player, 0);
+});
+
 test('draft movement clamps the whole ship to the board and marks conflicts', () => {
   const moved = previewDraftShip(6, fleet, 'cruiser', { row: 0, column: 3 });
   assert.equal(moved.valid, true);

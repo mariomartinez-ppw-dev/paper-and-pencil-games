@@ -142,7 +142,6 @@ export function renderGameOptions(
     fromMenu = false,
     matchSummary = '',
     matchSection,
-    restartInPause = false,
     activeGames,
   } = {},
 ) {
@@ -165,33 +164,29 @@ export function renderGameOptions(
     .map((section) => renderGameOptionsSection(section, sections.length > 1))
     .join('');
   const menuAction = gameId === gameIds.dotsAndBoxes ? 'pause' : `${gameId}-menu`;
-  const resume = fromMenu
+  const matchActions = fromMenu
     ? ''
-    : `<button data-action="close-game-options" autofocus>${t('menu.resume')}</button>`;
+    : `<div class="game-options-match-actions">
+      <button data-action="close-game-options" autofocus>${t('menu.resume')}</button>
+      <button type="button" class="danger-action" data-action="request-restart">${t('game.restart')}</button>
+    </div>`;
   const switcher = fromMenu ? '' : renderGameSwitcher(gameId, activeGames);
-  const restart =
-    !fromMenu && restartInPause
-      ? `<button type="button" class="danger-action" data-action="request-restart">${t('game.restart')}</button>`
-      : '';
   return `<div class="game-options-layout">
     <div class="game-options-scroll">
       <div class="game-options-card">
         <h2 id="game-options-title">${t(fromMenu ? 'game.options' : 'game.paused')}</h2>
-        <div class="game-options-actions">${resume}${switcher}${matchSummary}${controls}${restart}</div>
+        <div class="game-options-actions">${matchActions}${switcher}${matchSummary}${controls}</div>
       </div>
     </div>
     <button type="button" class="game-options-exit" data-action="${fromMenu ? 'close-game-options' : menuAction}"${fromMenu && !matchSection ? ' autofocus' : ''}>${t('game.exitToMenu')}</button>
   </div>`;
 }
 
-export function renderGameOptionsTrigger({ compact = false, hasMoves = false } = {}) {
+export function renderGameOptionsTrigger({ compact = false } = {}) {
   const label = t('game.pause');
   const stroke = 'M8 5Q7.6 11.5 8.1 19';
   const icon = `<svg class="game-options-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${stroke}"/><path d="${stroke}" transform="rotate(180 12 12)"/></svg>`;
-  const restart = hasMoves
-    ? `<button type="button" class="danger-action" data-action="request-restart" aria-haspopup="dialog" aria-controls="game-options">${t('game.restart')}</button>`
-    : '';
-  return `<div class="tools"><button type="button" class="game-options-trigger${compact ? ' compact' : ''}" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options"${compact ? ` aria-label="${label}"` : ''}>${icon}${compact ? '' : label}</button>${restart}</div>`;
+  return `<div class="tools"><button type="button" class="game-options-trigger${compact ? ' compact' : ''}" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options"${compact ? ` aria-label="${label}"` : ''}>${icon}${compact ? '' : label}</button></div>`;
 }
 
 export function renderGameOptionsDialog(settings, options = {}) {
@@ -205,17 +200,28 @@ export function renderGameOptionsControl(settings, options = {}) {
 
 function renderRestartPlayer(player, index, approvals) {
   const approved = approvals.has(index);
-  return `<button class="restart-player ${index ? 'top' : 'bottom'}" data-action="confirm-restart" data-i="${index}" ${approved ? 'disabled' : ''}><span><span class="chip" style="background:${player.color}"></span>${escapeHtml(displayPlayerName(player))}</span><small>${t(approved ? 'game.restartConfirmed' : 'game.confirmRestart')}</small></button>`;
+  const chip = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(player.color)
+    ? `<span class="chip" style="background:${player.color}"></span>`
+    : '';
+  return `<button class="restart-player" data-action="confirm-restart" aria-describedby="restart-status" data-i="${index}" ${approved ? 'disabled' : ''}><span>${chip}${escapeHtml(displayPlayerName(player))}</span><small>${t(approved ? 'game.restartConfirmed' : 'game.confirmRestart')}</small></button>`;
 }
 
 export function renderRestartConfirmation(
-  game,
+  players,
   approvals = new Set(),
   warningKey = 'game.restartWarning',
 ) {
-  const remaining = 2 - approvals.size;
-  const status = t(remaining === 2 ? 'game.bothConfirm' : 'game.waitingOther');
-  return `<div class="game-options-card restart-confirmation">${renderRestartPlayer(game.players[1], 1, approvals)}<div class="restart-confirmation-copy"><h2 id="game-options-title">${t('game.restartTitle')}</h2><p>${t(warningKey)}</p><p class="note" role="status" aria-live="polite">${status}</p><button data-action="cancel-restart" autofocus>${t('game.keepPlaying')}</button></div>${renderRestartPlayer(game.players[0], 0, approvals)}</div>`;
+  const status = t(approvals.size ? 'game.waitingOther' : 'game.bothConfirm');
+  const title = t('game.restartTitle');
+  return `<div class="game-options-card restart-confirmation">
+    <div class="restart-side top"><h2 aria-hidden="true">${title}</h2>${renderRestartPlayer(players[1], 1, approvals)}</div>
+    <div class="restart-confirmation-copy">
+      <p>${t(warningKey)} ${t('game.restartPreserved')}</p>
+      <p id="restart-status" class="note" role="status">${status}</p>
+      <button data-action="cancel-restart" autofocus>${t('game.keepPlaying')}</button>
+    </div>
+    <div class="restart-side bottom"><h2 id="game-options-title">${title}</h2>${renderRestartPlayer(players[0], 0, approvals)}</div>
+  </div>`;
 }
 
 export function renderGame(
@@ -227,10 +233,7 @@ export function renderGame(
   replayState = null,
 ) {
   const toast = renderCelebration(message, { orientation: player ? 'inverted' : 'normal' });
-  const options =
-    game.done || game.replaying
-      ? ''
-      : renderGameOptionsControl(settings, { hasMoves: Object.keys(game.edges).length > 0 });
+  const options = game.done || game.replaying ? '' : renderGameOptionsControl(settings);
   const replayControls = replayState ? renderReplayControls(replayState) : '';
   return `<div class="game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors)}<div class="boardwrap">${renderBoard(game)}${toast}${replayControls}</div>${renderPanel(game, 0, openColorSelectors)}${options}</div>`;
 }

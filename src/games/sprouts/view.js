@@ -121,7 +121,6 @@ export function renderSproutsGame(
     game.done || game.replaying
       ? ''
       : renderGameOptionsControl(settings, {
-          hasMoves: game.curves.length > 0,
           gameId: gameIds.sprouts,
         });
   const help =

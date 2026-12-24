@@ -31,13 +31,14 @@ export function createBattleshipSession(
   }
 
   function saveDraft() {
-    save(game, { player: draft.player, fleet: draft.fleet }, matchPlayers);
+    save(game, { player: draft.player, fleet: draft.fleet, changed: draft.changed }, matchPlayers);
   }
 
-  function resetDraft(player, size) {
+  function resetDraft(player, size, changed = false) {
     draft = {
       player,
       fleet: randomFleet(size, random),
+      changed,
       editing: draft?.editing ?? false,
       selected: null,
       preview: null,
@@ -57,6 +58,7 @@ export function createBattleshipSession(
     draft.preview = candidate.valid ? null : candidate;
     if (candidate.valid) {
       draft.fleet = draft.fleet.map((ship) => (ship.id === draft.selected ? candidate.ship : ship));
+      draft.changed = true;
       saveDraft();
     }
   }
@@ -85,6 +87,9 @@ export function createBattleshipSession(
     },
     get inProgress() {
       return game !== null && game.phase !== 'finished';
+    },
+    get hasPlacementProgress() {
+      return Boolean(game?.boards.some(({ fleet }) => fleet) || (draft && draft.changed !== false));
     },
     start(options = game?.options, players = matchPlayers) {
       game = createGame(options);
@@ -118,7 +123,7 @@ export function createBattleshipSession(
       const { player, size } = current;
       switch (action) {
         case 'random':
-          resetDraft(player, size);
+          resetDraft(player, size, true);
           break;
         case 'edit':
           draft.editing = true;

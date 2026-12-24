@@ -13,6 +13,10 @@ export default class TicTacToeGame {
   constructor(players, random = Math.random) {
     this.players = players;
     this.xPlayer = random() < 0.5 ? 0 : 1;
+    this.restart();
+  }
+
+  restart() {
     this.turn = this.xPlayer;
     this.board = Array(9).fill(null);
     this.moves = [];

@@ -136,7 +136,6 @@ export function renderPaperSoccerGame(
       : renderGameOptionsControl(settings, {
           gameId: gameIds.paperSoccer,
           faceTop: game.turn === 1,
-          restartInPause: game.moves.length > 0,
         });
   const replayControls = replay ? renderReplayControls(replay, { placement: 'center' }) : '';
   return `<div class="game soccer-game${replay ? ' soccer-replay' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap">${renderBoard(game, animate)}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${replay ? replayControls : options}${gameOver ? renderResult(game) : ''}</div>`;

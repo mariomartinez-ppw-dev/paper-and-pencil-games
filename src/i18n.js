@@ -28,7 +28,7 @@ const catalogs = {
     'soccer.bounce': 'Bounce! Go again',
     'soccer.result.goal': 'Won by goal',
     'soccer.result.blocked': 'Won by blocking',
-    'soccer.restartWarning': 'The lines will be erased. Both players must confirm.',
+    'soccer.restartWarning': 'The lines will be erased and the ball will return to the center.',
     'soccer.result.blocked.win': '{rival} ran out of moves',
     'soccer.result.blocked.loss': 'You ran out of moves',
     'soccer.result.goal.win': 'You scored!',
@@ -162,8 +162,7 @@ const catalogs = {
     'hex.swap.firstStone': "Take {player}'s first stone and swap sides",
     'hex.swap.announcement': '{player} must swap or keep sides.',
     'hex.winAnnouncement': '{player} connected their sides and won.',
-    'hex.restartWarning':
-      'All stones will be removed. Players, colors, board size, sides, and the starting player will stay the same.',
+    'hex.restartWarning': 'The stones will be removed and the original sides restored.',
     'hex.rules.tagline': 'Connect your sides before your rival!',
     'hex.rules.place.title': 'Place a stone',
     'hex.rules.place.body': 'Fill one empty cell.',
@@ -186,7 +185,7 @@ const catalogs = {
     'sprouts.error.bounds': 'Keep the line inside the board.',
     'sprouts.error.noPath': 'There is no valid curve between those spots.',
     'sprouts.curvesPlayed': 'Curves played',
-    'sprouts.restartWarning': 'The current curves will be erased. Both players must confirm.',
+    'sprouts.restartWarning': 'The curves and added spots will be erased.',
     'sprouts.setup.chooseSpots': 'Choose the starting spots',
     'sprouts.setup.safePlacement': 'They will be placed randomly in safe areas of the page.',
     'sprouts.rules.tagline': 'Draw curves, grow new spots, and leave no crossings!',
@@ -324,8 +323,15 @@ const catalogs = {
     'game.restartConfirmed': 'Restart confirmed',
     'game.confirmRestart': 'Confirm restart',
     'game.restartTitle': 'Restart match?',
-    'game.restartWarning':
-      'All lines and captured boxes will be lost. Players, colors, board size, and the starting player will stay the same.',
+    'game.restartWarning': 'All lines and captured boxes will be lost.',
+    'ttt.restartWarning': 'All X and O marks will be erased.',
+    'hangman.restartWarning':
+      'The word and guesses will be erased. The same player will enter the next word.',
+    'battleship.restartWarning':
+      'The fleets and shots will be erased. Both players will place their ships again.',
+    'battleship.revealPlacement': 'Show my fleet',
+    'game.restartPreserved':
+      'Players, colors, starting player, settings, and past results will stay the same.',
     'game.bothConfirm': 'Both players must confirm.',
     'game.waitingOther': 'Waiting for the other player.',
     'game.keepPlaying': 'Keep playing',
@@ -400,7 +406,7 @@ const catalogs = {
     'soccer.bounce': '¡Rebote! Sigue jugando',
     'soccer.result.goal': 'Victoria por gol',
     'soccer.result.blocked': 'Victoria por bloqueo',
-    'soccer.restartWarning': 'Se borrarán las líneas. Ambos jugadores deben confirmar.',
+    'soccer.restartWarning': 'Se borrarán las líneas y el balón volverá al centro.',
     'soccer.result.blocked.win': '{rival} se quedó sin movimientos',
     'soccer.result.blocked.loss': 'Te quedaste sin movimientos',
     'soccer.result.goal.win': '¡Metiste gol!',
@@ -537,8 +543,7 @@ const catalogs = {
     'hex.swap.firstStone': 'Toma la primera ficha de {player} e intercambia los lados',
     'hex.swap.announcement': '{player} debe intercambiar o mantener los lados.',
     'hex.winAnnouncement': '{player} conectó sus lados y ganó.',
-    'hex.restartWarning':
-      'Se quitarán todas las fichas. Los jugadores, colores, tamaño del tablero, lados y jugador inicial se mantendrán.',
+    'hex.restartWarning': 'Se quitarán las fichas y se recuperarán los lados iniciales.',
     'hex.rules.tagline': '¡Conecta tus lados antes que tu rival!',
     'hex.rules.place.title': 'Coloca una ficha',
     'hex.rules.place.body': 'Ocupa una casilla vacía con tu color.',
@@ -561,7 +566,7 @@ const catalogs = {
     'sprouts.error.bounds': 'Mantén la línea dentro del tablero.',
     'sprouts.error.noPath': 'No hay una curva válida entre esos puntos.',
     'sprouts.curvesPlayed': 'Curvas jugadas',
-    'sprouts.restartWarning': 'Se borrarán las curvas actuales. Ambos jugadores deben confirmar.',
+    'sprouts.restartWarning': 'Se borrarán las curvas y los puntos añadidos.',
     'sprouts.setup.chooseSpots': 'Elige los puntos iniciales',
     'sprouts.setup.safePlacement': 'Se colocarán al azar en zonas seguras de la página.',
     'sprouts.rules.tagline': '¡Traza curvas, crea puntos y evita los cruces!',
@@ -702,8 +707,15 @@ const catalogs = {
     'game.restartConfirmed': 'Reinicio confirmado',
     'game.confirmRestart': 'Confirmar reinicio',
     'game.restartTitle': '¿Reiniciar partida?',
-    'game.restartWarning':
-      'Se perderán todas las líneas y cajas capturadas. Los jugadores, colores, tamaño del tablero y jugador inicial se mantendrán.',
+    'game.restartWarning': 'Se perderán todas las líneas y cajas capturadas.',
+    'ttt.restartWarning': 'Se borrarán todas las X y las O.',
+    'hangman.restartWarning':
+      'Se borrarán la palabra y los intentos. El mismo jugador escribirá la siguiente palabra.',
+    'battleship.restartWarning':
+      'Se borrarán las flotas y los disparos. Ambos jugadores volverán a colocar sus barcos.',
+    'battleship.revealPlacement': 'Mostrar mi flota',
+    'game.restartPreserved':
+      'Se conservarán los jugadores, los colores, el jugador inicial, los ajustes y los resultados anteriores.',
     'game.bothConfirm': 'Ambos jugadores deben confirmar.',
     'game.waitingOther': 'Esperando al otro jugador.',
     'game.keepPlaying': 'Seguir jugando',
