@@ -34,6 +34,10 @@ function segment([x1, y1], [x2, y2], className, color = '') {
   return `<line class="${className}" pathLength="1" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${color ? ` stroke="${color}"` : ''}/>`;
 }
 
+function ballFill(color) {
+  return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) ? color : '#000';
+}
+
 function renderBoard(game, animate) {
   const last = game.moves.at(-1);
   const moves = game.moves
@@ -46,9 +50,10 @@ function renderBoard(game, animate) {
       return `<g class="soccer-line${current ? ' soccer-last' : ''}${current && animate ? ' soccer-drawing' : ''}">${outline}${stroke}</g>`;
     })
     .join('');
+  const ballColor = game.done || game.replaying ? '#000' : ballFill(game.players[game.turn].color);
   const ballMotion =
     animate && last
-      ? ` class="soccer-rolling" style="--ball-x:${last.from[0] - last.to[0]}px;--ball-y:${last.from[1] - last.to[1]}px"`
+      ? `--ball-x:${last.from[0] - last.to[0]}px;--ball-y:${last.from[1] - last.to[1]}px;--ball-from:${game.replaying ? ballColor : ballFill(game.players[last.player].color)}`
       : '';
   const options = game.replaying ? [] : legalMoves(game);
   const targets = options
@@ -78,7 +83,8 @@ function renderBoard(game, animate) {
     <svg viewBox="${svgBounds}" aria-hidden="true" focusable="false">
       ${goalShading}<path class="soccer-grid" d="${grid}"/><g class="soccer-dots">${dots}</g>
       <polyline class="soccer-wall" points="${perimeter}"/>
-      ${circle(kickoff, 'soccer-center', '.22')}${moves}<g${ballMotion}>${circle(game.ball, 'soccer-ball', '.17')}</g>
+      ${circle(kickoff, 'soccer-center', '.22')}${moves}
+      <g class="soccer-match-ball${ballMotion ? ' soccer-rolling' : ''}" style="--ball-color:${ballColor};${ballMotion}">${circle(game.ball, 'soccer-ball-halo', '.18')}${circle(game.ball, 'soccer-ball', '.18')}</g>
     </svg>${targets}</div>`;
 }
 

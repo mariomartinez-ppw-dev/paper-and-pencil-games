@@ -3948,10 +3948,6 @@ button.battleship-cell:active {
   animation: soccer-draw 150ms ease-out;
 }
 
-.soccer-rolling {
-  animation: soccer-roll 150ms ease-out;
-}
-
 @keyframes soccer-draw {
   from {
     stroke-dashoffset: 1;
@@ -3974,6 +3970,42 @@ button.battleship-cell:active {
   fill: var(--ink);
   stroke: var(--paper);
   stroke-width: 0.055;
+}
+
+.soccer-match-ball {
+  fill: var(--ball-color);
+}
+
+.soccer-match-ball.soccer-rolling {
+  animation-name: soccer-roll, soccer-ball-color;
+  animation-duration: 150ms;
+  animation-timing-function: ease-out, step-end;
+}
+
+@keyframes soccer-ball-color {
+  from {
+    fill: var(--ball-from);
+  }
+  to {
+    fill: var(--ball-color);
+  }
+}
+
+.soccer-match-ball .soccer-ball {
+  fill: inherit;
+  stroke: #171717;
+  stroke-width: 0.065;
+}
+
+.soccer-ball-halo {
+  display: none;
+}
+
+[data-theme='dark'] .soccer-ball-halo {
+  display: block;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.105;
 }
 
 .soccer-target {
