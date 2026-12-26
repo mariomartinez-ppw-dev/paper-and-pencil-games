@@ -8,6 +8,7 @@ export const gameIds = {
   hangman: 'hangman',
   battleship: 'battleship',
   paperSoccer: 'paper-soccer',
+  racetrack: 'racetrack',
 };
 
 // Enabling color shows the setup palette. The game must use that color to display it in play.
@@ -71,6 +72,14 @@ export const games = [
     descriptionKey: 'catalog.soccer.description',
     status: 'available',
     entryPath: '/games/paper-soccer',
+  },
+  {
+    id: gameIds.racetrack,
+    playerSetup: { name: true, color: true },
+    title: 'Racetrack',
+    descriptionKey: 'catalog.race.description',
+    status: 'available',
+    entryPath: '/games/racetrack',
   },
 ];
 

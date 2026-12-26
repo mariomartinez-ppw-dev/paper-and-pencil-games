@@ -53,6 +53,13 @@ const staticRoutes = new Map([
   ['/games/paper-soccer/game-over', 'paper-soccer-game-over'],
   ['/games/paper-soccer/players', 'paper-soccer-players'],
   ['/games/paper-soccer/how-to-play', 'paper-soccer-rules'],
+  ['/games/racetrack', 'racetrack-menu'],
+  ['/games/racetrack/setup/player-1', 'racetrack-setup-player-1'],
+  ['/games/racetrack/setup/player-2', 'racetrack-setup-player-2'],
+  ['/games/racetrack/play', 'racetrack-game'],
+  ['/games/racetrack/game-over', 'racetrack-game-over'],
+  ['/games/racetrack/players', 'racetrack-players'],
+  ['/games/racetrack/how-to-play', 'racetrack-rules'],
   ['/settings', 'settings'],
   ['/games/dots-and-boxes/how-to-play', 'rules'],
   ['/credits', 'credits'],
@@ -90,6 +97,19 @@ export function routeFromHash(hash) {
   const hangmanPlayerMatch = path.match(/^\/games\/hangman\/players\/([^/]+)$/);
 
   const battleshipPlayerMatch = path.match(/^\/games\/battleship\/players\/([^/]+)$/);
+
+  const racetrackPlayerMatch = path.match(/^\/games\/racetrack\/players\/([^/]+)$/);
+  if (racetrackPlayerMatch) {
+    try {
+      return {
+        name: 'racetrack-player-details',
+        path,
+        playerId: decodeURIComponent(racetrackPlayerMatch[1]),
+      };
+    } catch {
+      return { name: 'not-found', path };
+    }
+  }
 
   const paperSoccerPlayerMatch = path.match(/^\/games\/paper-soccer\/players\/([^/]+)$/);
 

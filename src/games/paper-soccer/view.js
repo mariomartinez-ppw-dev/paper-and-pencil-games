@@ -7,6 +7,7 @@ import { activeBorderStyle, renderGameOptionsControl } from '../../game/view.js'
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
 import { renderGameMenu } from '../../screens/menu.js';
 import { renderRankedPlayers } from '../../screens/players.js';
+import { renderIllustratedRules } from '../../screens/rules.js';
 import { matchPlayerStats, rankMatchPlayers } from '../../state/app-store.js';
 import { contrast, escapeHtml } from '../../utils.js';
 import { gameIds } from '../registry.js';
@@ -183,11 +184,13 @@ const diagrams = {
 };
 
 export function renderPaperSoccerRules() {
-  const steps = Object.entries(diagrams)
-    .map(
-      ([key, diagram]) =>
-        `<article class="rules-step"><div class="rules-illustration"><svg class="soccer-rule-diagram" viewBox="-.45 -.45 4.9 ${key === 'move' ? 4.9 : 2.9}" aria-hidden="true" focusable="false">${diagram}</svg></div><div class="rules-copy"><h3>${t(`soccer.rules.${key}.title`)}</h3><p>${t(`soccer.rules.${key}.body`)}</p></div></article>`,
-    )
-    .join('');
-  return `<section class="static-page rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('soccer.rules.objective')}</p></header><div class="rules-steps">${steps}</div><button data-action="paper-soccer-menu">${t('common.back')}</button></section>`;
+  return renderIllustratedRules({
+    objective: t('soccer.rules.objective'),
+    menuAction: 'paper-soccer-menu',
+    steps: Object.entries(diagrams).map(([key, diagram]) => ({
+      title: t(`soccer.rules.${key}.title`),
+      body: t(`soccer.rules.${key}.body`),
+      illustration: `<svg class="soccer-rule-diagram" viewBox="-.45 -.45 4.9 ${key === 'move' ? 4.9 : 2.9}" aria-hidden="true" focusable="false">${diagram}</svg>`,
+    })),
+  });
 }

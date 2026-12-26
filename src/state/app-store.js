@@ -7,6 +7,7 @@ import {
 import { battleshipSizes } from '../games/battleship/fleet.js';
 import { restorePlacementDraft } from '../games/battleship/placement.js';
 import { restoreGame as restorePaperSoccerGame } from '../games/paper-soccer/Game.js';
+import { restoreGame as restoreRacetrackGame } from '../games/racetrack/Game.js';
 import { displayPlayerName } from '../i18n.js';
 
 export const storageKey = 'paper-pencil-games-v1';
@@ -63,13 +64,13 @@ function defaultHangman() {
   };
 }
 
-function normalizePaperSoccer(saved) {
+function normalizeLoggedMatchStore(saved, restoreGame) {
   const last = [
     { name: '', color: palette[7] },
     { name: '', color: palette[11] },
   ];
   const restoreMatch = (value, done) => {
-    const game = restorePaperSoccerGame(value);
+    const game = restoreGame(value);
     return game?.done === done && Array.isArray(value.players) && value.players.length === 2
       ? { ...game, players: value.players }
       : null;
@@ -95,6 +96,7 @@ const defaultSettings = {
   sproutsMoveSound: true,
   battleshipMoveSound: true,
   paperSoccerMoveSound: true,
+  racetrackMoveSound: true,
   hangmanEffects: false,
   ambient: false,
   vibration: false,
@@ -274,7 +276,8 @@ export function normalizeStore(stored = {}) {
       hex: { ...hex, history: hexHistory, last: hexLast },
       sprouts: { ...sprouts, history: sproutsHistory, last: sproutsLast },
       hangman: { ...hangman, history: hangmanHistory, last: hangmanLast },
-      paperSoccer: normalizePaperSoccer(stored.games?.paperSoccer),
+      paperSoccer: normalizeLoggedMatchStore(stored.games?.paperSoccer, restorePaperSoccerGame),
+      racetrack: normalizeLoggedMatchStore(stored.games?.racetrack, restoreRacetrackGame),
       battleship: {
         active: activeBattleship,
         history: battleshipHistory,

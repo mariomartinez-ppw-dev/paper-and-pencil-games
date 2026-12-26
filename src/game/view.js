@@ -116,6 +116,7 @@ const gameSoundOptions = {
   [gameIds.hex]: [['hexMoveSound', 'game.moveAndWinSounds']],
   [gameIds.sprouts]: [['sproutsMoveSound', 'game.moveAndWinSounds']],
   [gameIds.battleship]: [['battleshipMoveSound', 'battleship.shotSounds']],
+  [gameIds.racetrack]: [['racetrackMoveSound', 'game.moveAndWinSounds']],
   [gameIds.paperSoccer]: [['paperSoccerMoveSound', 'game.moveAndWinSounds']],
   [gameIds.hangman]: [
     ['hangmanKeySound', 'hangman.keySound'],

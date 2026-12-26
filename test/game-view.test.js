@@ -63,7 +63,8 @@ test('configures the shared options menu for a specific game', () => {
   );
   assert.doesNotMatch(html, /data-action="pause"|id="game-options-sound"/);
   assert.match(html, /Resume game<\/button>[\s\S]*Restart match<\/button>[\s\S]*Switch game/);
-  assert.equal((html.match(/data-action="switch-game"/g) ?? []).length, 7);
+  assert.match(html, /data-game="racetrack"/);
+  assert.equal((html.match(/data-action="switch-game"/g) ?? []).length, 8);
   assert.match(html, /data-game="hangman"[^>]+aria-current="true" disabled/);
   assert.match(html, /data-game="hex" aria-label="Hex · Game in progress"/);
   const menuHtml = renderGameOptions({}, { fromMenu: true });

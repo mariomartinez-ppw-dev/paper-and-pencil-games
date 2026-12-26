@@ -1,5 +1,5 @@
 import { renderGameIcon, renderProgressDot } from '../game/game-picker.js';
-import { gameActionPrefix, gameById, gameIds, games } from '../games/registry.js';
+import { gameActionPrefix, gameById, games } from '../games/registry.js';
 import { displayPlayerName, formatNumber, t } from '../i18n.js';
 import { escapeHtml } from '../utils.js';
 import { renderPaperDetails } from './menu.js';
@@ -12,11 +12,7 @@ function renderGameCard(game, active) {
 
   const title = `<span class="game-card-title">${escapeHtml(game.title)}</span>`;
   const subtitle = `<span class="game-card-subtitle">${description}</span>`;
-  const compact = game.id === gameIds.paperSoccer;
-  const copy = compact
-    ? `<span class="game-card-copy">${title}${subtitle}</span>`
-    : title + subtitle;
-  return `<button class="game-card${compact ? ' game-card-compact' : ''}" data-action="open-game" data-game="${game.id}">${renderGameIcon(game.id)}${copy}${active ? renderProgressDot() : ''}</button>`;
+  return `<button class="game-card" data-action="open-game" data-game="${game.id}">${renderGameIcon(game.id)}${title}${subtitle}${active ? renderProgressDot() : ''}</button>`;
 }
 
 function continueDetail(game) {
@@ -38,5 +34,5 @@ export function renderCatalog(random = Math.random, { activeGames = new Map(), r
   const recent = activeGames.get(recentId);
   const continueCard = recent ? renderContinue(gameById(recentId), recent) : '';
   const cards = games.map((game) => renderGameCard(game, activeGames.has(game.id))).join('');
-  return `<div class="center catalog-page">${renderPaperDetails(random)}<header><h1>Paper &amp; Pencil Games</h1></header><div class="game-catalog">${continueCard}${cards}</div><nav class="catalog-links" aria-label="${t('catalog.more')}"><button data-action="settings">${t('settings.title')}</button><button data-action="credits">${t('credits.title')}</button></nav></div>`;
+  return `<div class="center catalog-page">${renderPaperDetails(random)}<header><h1>Paper &amp; Pencil Games</h1></header><div class="catalog-games">${continueCard}<div class="game-catalog">${cards}</div></div><nav class="catalog-links" aria-label="${t('catalog.more')}"><button data-action="settings">${t('settings.title')}</button><button data-action="credits">${t('credits.title')}</button></nav></div>`;
 }

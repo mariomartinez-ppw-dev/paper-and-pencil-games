@@ -76,6 +76,21 @@ import {
   renderPaperSoccerPlayers,
   renderPaperSoccerRules,
 } from './games/paper-soccer/view.js';
+import {
+  createGame as createRacetrackGame,
+  crash as crashRacetrack,
+  legalMoves as racetrackMoves,
+  playMove as playRacetrackMove,
+} from './games/racetrack/Game.js';
+import { requestTrack } from './games/racetrack/generation/request.js';
+import { bindRacetrackMoves } from './games/racetrack/input.js';
+import { trackForStarter } from './games/racetrack/track.js';
+import {
+  renderRacetrack,
+  renderRacetrackPlayerDetails,
+  renderRacetrackPlayers,
+  renderRacetrackRules,
+} from './games/racetrack/view.js';
 import { gameActionPrefix, gameById, gameIds, games } from './games/registry.js';
 import { activeGamesFor, mostRecentActiveGame, recordPlayedGame } from './state/game-navigation.js';
 import {
@@ -99,7 +114,7 @@ import {
   ticTacToePlayerPath,
 } from './router.js';
 import { renderCatalog } from './screens/catalog.js';
-import { renderMenu } from './screens/menu.js';
+import { renderGameMenu, renderMenu } from './screens/menu.js';
 import { renderPlayerDetails, renderPlayers } from './screens/players.js';
 import { renderBoardSetup, renderPlayerSetup, renderSproutsSpotSetup } from './screens/setup.js';
 import {
@@ -135,6 +150,8 @@ const hangmanStore = store.games.hangman;
 const battleshipStore = store.games.battleship;
 const paperSoccerStore = store.games.paperSoccer;
 const paperSoccerPath = gameById(gameIds.paperSoccer).entryPath;
+const racetrackStore = store.games.racetrack;
+const racetrackPath = gameById(gameIds.racetrack).entryPath;
 const battleship = createBattleshipSession(
   battleshipStore.active,
   (game, draft, players) => {
@@ -163,6 +180,7 @@ const battleshipPlacementInput = bindBattleshipPlacement(app, battleship, showBa
 const dotsStrokeDuration = 160;
 const dotsMoveSound = 'dotsMoveSound';
 const resultRevealDelay = 1000;
+const racetrackNoticeDuration = 4500;
 const hangmanTiltDuration = 350;
 const hexWinningStepDuration = 160;
 const replayStartDelay = 600;
@@ -189,7 +207,13 @@ let battleshipDraft = createPlayerDraft(
 let paperSoccerDraft = (paperSoccerStore.draft ?? paperSoccerStore.last).map((player) => ({
   ...player,
 }));
+let racetrackDraft = (racetrackStore.draft ?? racetrackStore.last).map((player) => ({ ...player }));
 const playerSetupFlows = {
+  [gameIds.racetrack]: {
+    getDraft: () => racetrackDraft,
+    gameStore: racetrackStore,
+    finish: startRacetrackGame,
+  },
   [gameIds.paperSoccer]: {
     getDraft: () => paperSoccerDraft,
     gameStore: paperSoccerStore,
@@ -250,7 +274,12 @@ const openHexColorSelectors = new Set();
 const openSproutsColorSelectors = new Set();
 const openPaperSoccerColorSelectors = new Set();
 let paperSoccerBounceTimer;
+const openRacetrackColorSelectors = new Set();
+let racetrackCrashTimer;
+let racetrackNotice;
+let racetrackGeneration;
 bindPaperSoccerMoves(app, movePaperSoccer);
+bindRacetrackMoves(app, moveRacetrack);
 
 function save() {
   saveStore(store);
@@ -293,6 +322,8 @@ function renderReplay(focusAction = null, animate = false) {
     show(renderTicTacToeGame(frame, ticTacToeStore.session, false, new Set(), viewState));
   } else if (replayState.kind === 'hex') {
     show(renderHexGame(frame, store.settings, false, new Set(), viewState));
+  } else if (replayState.kind === 'racetrack') {
+    show(renderRacetrack(frame, store.settings, new Set(), { replay: viewState }));
   } else if (replayState.kind === 'paper-soccer') {
     show(renderPaperSoccerGame(frame, store.settings, new Set(), { replay: viewState, animate }));
   } else if (replayState.kind === 'battleship') {
@@ -347,6 +378,7 @@ async function startReplay(viewerSide) {
     'sprouts-game-over': ['sprouts', sproutsGame],
     'battleship-game-over': ['battleship', battleshipStore.active],
     'paper-soccer-game-over': ['paper-soccer', paperSoccerStore.completed],
+    'racetrack-game-over': ['racetrack', racetrackStore.completed],
   };
   const [kind, savedGame] = contexts[routeName] ?? [];
   const source = kind === 'battleship' ? battleshipReplaySource(savedGame) : savedGame;
@@ -375,6 +407,7 @@ function returnToReplayResults() {
   else if (kind === 'tic-tac-toe') {
     showTicTacToeGameOver(source, viewerSide, 'replay-open');
   } else if (kind === 'hex') showHexGameOver(source, viewerSide, 'replay-open');
+  else if (kind === 'racetrack') showRacetrackGameOver(source, viewerSide, 'replay-open');
   else if (kind === 'paper-soccer') showPaperSoccerGameOver(source, viewerSide, 'replay-open');
   else if (kind === 'battleship') {
     showBattleshipGameOver(battleship.view(), viewerSide, 'replay-open');
@@ -410,6 +443,7 @@ function applyTheme() {
 
 function show(html) {
   clearTimeout(paperSoccerBounceTimer);
+  clearTimeout(racetrackCrashTimer);
   battleshipPlacementInput.clear();
   clearBoardStrokeEffects();
   app.innerHTML = html;
@@ -746,6 +780,7 @@ function redirect(path) {
 }
 
 function renderRoute() {
+  racetrackGeneration?.abort();
   const route = routeFromHash(location.hash);
   if (route.name !== 'battleship-placement') {
     battleshipBattle.leave();
@@ -754,6 +789,10 @@ function renderRoute() {
   if (route.name === 'redirect') {
     redirect(route.to);
     return;
+  }
+  if (route.name !== 'racetrack-game') {
+    openRacetrackColorSelectors.clear();
+    racetrackNotice = undefined;
   }
   if (route.name !== 'paper-soccer-game') openPaperSoccerColorSelectors.clear();
   const played = games.find(({ entryPath }) => route.path === `${entryPath}/play`);
@@ -772,6 +811,29 @@ function renderRoute() {
     case 'catalog': {
       const activeGames = activeGamesFor(store);
       show(renderCatalog(undefined, { activeGames, recentId: mostRecentActiveGame(activeGames) }));
+      break;
+    }
+    case 'racetrack-menu':
+      show(renderGameMenu(gameIds.racetrack, Boolean(racetrackStore.active), store.settings));
+      break;
+    case 'racetrack-game':
+      if (racetrackStore.active) showRacetrackGame(racetrackStore.active);
+      else redirect(racetrackStore.completed ? `${racetrackPath}/game-over` : racetrackPath);
+      break;
+    case 'racetrack-game-over':
+      if (racetrackStore.completed) showRacetrackGameOver(racetrackStore.completed);
+      else redirect(racetrackPath);
+      break;
+    case 'racetrack-rules':
+      show(renderRacetrackRules());
+      break;
+    case 'racetrack-players':
+      show(renderRacetrackPlayers(store));
+      break;
+    case 'racetrack-player-details': {
+      const html = renderRacetrackPlayerDetails(store, route.playerId);
+      if (html) show(html);
+      else redirect(`${racetrackPath}/players`);
       break;
     }
     case 'paper-soccer-menu':
@@ -1225,6 +1287,12 @@ function restartDetails(gameId) {
       return [hexGame.players, hexGame.firstMove !== null, 'hex.restartWarning'];
     case gameIds.sprouts:
       return [sproutsGame.players, sproutsGame.curves.length > 0, 'sprouts.restartWarning'];
+    case gameIds.racetrack:
+      return [
+        racetrackStore.active.players,
+        racetrackStore.active.moves.length > 0,
+        'race.restartWarning',
+      ];
     case gameIds.paperSoccer:
       return [
         paperSoccerStore.active.players,
@@ -1279,6 +1347,13 @@ function restartMatch(gameId) {
       sproutsDrawing = null;
       sproutsStore.active = sproutsGame;
       break;
+    case gameIds.racetrack: {
+      const { first, track, players } = racetrackStore.active;
+      racetrackStore.active = { ...createRacetrackGame(first, track), players };
+      racetrackNotice = undefined;
+      openRacetrackColorSelectors.clear();
+      break;
+    }
     case gameIds.paperSoccer: {
       const { players, first } = paperSoccerStore.active;
       paperSoccerStore.active = { ...createPaperSoccerGame(first), players };
@@ -1370,6 +1445,176 @@ function startSproutsGame(spotCount) {
   sproutsStore.active = sproutsGame;
   save();
   navigate('/games/sprouts/play');
+}
+
+async function findRacetrackTrack(first, previousTrack, button) {
+  if (racetrackGeneration || !button) return null;
+  const controller = new AbortController();
+  racetrackGeneration = controller;
+  const { signal } = controller;
+  const dialog = button.closest('#game-result');
+  const cancel = () => controller.abort();
+  dialog?.addEventListener('cancel', cancel);
+  dialog?.addEventListener('close', cancel);
+  const label = button.textContent;
+  const hash = location.hash;
+  button.disabled = true;
+  button.textContent = t('race.generating');
+  button.setAttribute('aria-busy', 'true');
+
+  try {
+    const requestSeed = Math.floor(Math.random() * 0x100000000);
+    const track = await requestTrack({ requestSeed, previousTrack, first }, signal);
+    return !signal.aborted && location.hash === hash && button.isConnected ? track : null;
+  } catch {
+    if (!signal.aborted && location.hash === hash && button.isConnected) {
+      alert(t('race.generationFailed'));
+    }
+    return null;
+  } finally {
+    racetrackGeneration = undefined;
+    dialog?.removeEventListener('cancel', cancel);
+    dialog?.removeEventListener('close', cancel);
+    button.removeAttribute('aria-busy');
+    button.textContent = label;
+    button.disabled = false;
+    if (dialog?.isConnected) {
+      resultActionPending = false;
+      dialog
+        .querySelectorAll('[data-result-action]')
+        .forEach((control) => (control.disabled = false));
+    }
+  }
+}
+
+async function startRacetrackGame() {
+  if (racetrackGeneration) return;
+  if (racetrackStore.active && !confirm(t('game.replaceUnfinished'))) return;
+  const draftPlayers = racetrackDraft.map((player) => ({ ...player }));
+  const first = Math.random() < 0.5 ? 0 : 1;
+  const previous = racetrackStore.active ?? racetrackStore.completed;
+  const button = app.querySelector(
+    '[data-action="continue"][data-i="1"], [data-action="racetrack-new"]',
+  );
+  const track = await findRacetrackTrack(first, previous?.track, button);
+  if (!track) return;
+
+  const players = playersForGame(gameIds.racetrack, draftPlayers, true);
+  racetrackStore.last = players.map((player) => ({ ...player }));
+  delete racetrackStore.draft;
+  beginRacetrackRound(players, first, track);
+}
+
+async function startRacetrackNewTrack(button) {
+  const previous = racetrackStore.completed;
+  if (!previous) return;
+  const first = 1 - previous.first;
+  const track = await findRacetrackTrack(first, previous.track, button);
+  if (track && racetrackStore.completed === previous) {
+    beginRacetrackRound(previous.players, first, track);
+  }
+}
+
+function beginRacetrackRound(players, first, track) {
+  const game = { ...createRacetrackGame(first, track), players };
+  clearFinishTimer();
+  racetrackNotice = undefined;
+  delete racetrackStore.completed;
+  racetrackStore.active = game;
+  openRacetrackColorSelectors.clear();
+  save();
+  navigate(`${racetrackPath}/play`);
+}
+
+function showRacetrackGame(game, keyboard = false, crashed = []) {
+  if (crashed.length) {
+    racetrackNotice = {
+      players: crashed,
+      next: game.done ? null : game.turn,
+      expires: performance.now() + racetrackNoticeDuration,
+    };
+  }
+  if (racetrackNotice?.expires <= performance.now()) racetrackNotice = undefined;
+  show(
+    renderRacetrack(game, store.settings, openRacetrackColorSelectors, {
+      notice: racetrackNotice,
+    }),
+  );
+  if (racetrackNotice) {
+    racetrackCrashTimer = setTimeout(() => {
+      racetrackNotice = undefined;
+      app.querySelectorAll('[data-race-notice]').forEach((notice) => notice.remove());
+    }, racetrackNotice.expires - performance.now());
+  }
+  if (keyboard) {
+    const target = app.querySelector('[data-race-target], .race-game .result-summary');
+    (target ?? app.querySelector('[data-action="open-game-options"]'))?.focus({
+      preventScroll: true,
+    });
+  }
+}
+
+function showRacetrackGameOver(game, focusSide = game.winner ?? game.first, focusAction = null) {
+  resultActionPending = false;
+  resultFocusSide = focusSide;
+  resultReturnFocus = null;
+  show(
+    renderRacetrack(game, store.settings, new Set(), {
+      gameOver: true,
+      history: racetrackStore.history,
+    }),
+  );
+  const dialog = prepareResultDialog(app.querySelector('#game-result'));
+  openResultDialog(
+    dialog,
+    focusAction
+      ? dialog.querySelector(`[data-action="${focusAction}"][data-i="${focusSide}"]`)
+      : dialog,
+  );
+}
+
+function moveRacetrack(destination, keyboard) {
+  const game = racetrackStore.active;
+  if (
+    !game ||
+    routeFromHash(location.hash).name !== 'racetrack-game' ||
+    app.querySelector('dialog[open]')
+  )
+    return;
+  let next = playRacetrackMove(game, destination);
+  if (!next) return;
+
+  const crashed = [];
+  while (!next.done && !racetrackMoves(next).length) {
+    crashed.push(next.turn);
+    next = crashRacetrack(next);
+  }
+  if (next.done) {
+    completeGameStore(racetrackStore, next, {
+      players: next.players.map((player) => ({ ...player })),
+      winnerId: next.winner === null ? null : next.players[next.winner].id,
+      date: new Date().toISOString(),
+    });
+  } else {
+    racetrackStore.active = next;
+  }
+  save();
+  audio.playMove(Number(next.done), 'racetrackMoveSound');
+  showRacetrackGame(next, keyboard, crashed);
+  if (!next.done) return;
+
+  clearFinishTimer();
+  finishTimer = setTimeout(
+    () => {
+      if (
+        routeFromHash(location.hash).name === 'racetrack-game' &&
+        racetrackStore.completed === next
+      ) {
+        redirect(`${racetrackPath}/game-over`);
+      }
+    },
+    crashed.length ? racetrackNoticeDuration : resultRevealDelay,
+  );
 }
 
 function startPaperSoccerGame() {
@@ -2006,7 +2251,7 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-battleship-player],[data-sprouts-player],[data-hangman-player],[data-paper-soccer-player],[data-soccer-color],[data-hangman-letter],[data-hangman-key],[data-hangman-reveal]',
+    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-battleship-player],[data-sprouts-player],[data-hangman-player],[data-paper-soccer-player],[data-soccer-color],[data-racetrack-player],[data-race-color],[data-hangman-letter],[data-hangman-key],[data-hangman-reveal]',
   );
   if (!element || element.disabled) return;
   const data = element.dataset;
@@ -2095,6 +2340,28 @@ app.addEventListener('click', (event) => {
   if (data.sproutsPlayer) return navigate(sproutsPlayerPath(data.sproutsPlayer));
   if (data.hangmanPlayer) return navigate(hangmanPlayerPath(data.hangmanPlayer));
   if (data.paperSoccerPlayer) return navigate(paperSoccerPlayerPath(data.paperSoccerPlayer));
+  if (data.racetrackPlayer)
+    return navigate(`${racetrackPath}/players/${encodeURIComponent(data.racetrackPlayer)}`);
+  if (data.raceColor) {
+    const game = racetrackStore.active;
+    const index = +data.i;
+    if (
+      syncPlayerColor({
+        store,
+        gameStore: racetrackStore,
+        draft: racetrackDraft,
+        game,
+        index,
+        color: data.raceColor,
+      })
+    ) {
+      openRacetrackColorSelectors.delete(index);
+      save();
+      showRacetrackGame(game);
+      app.querySelector(`[data-action="race-toggle-color"][data-i="${index}"]`)?.focus();
+    }
+    return;
+  }
   if (data.soccerColor) {
     const game = paperSoccerStore.active;
     const index = +data.i;
@@ -2259,6 +2526,14 @@ app.addEventListener('click', (event) => {
       document.querySelector(`[data-action="toggle-hex-color"][data-i="${index}"]`)?.focus();
       break;
     }
+    case 'race-toggle-color': {
+      const index = +data.i;
+      if (openRacetrackColorSelectors.has(index)) openRacetrackColorSelectors.delete(index);
+      else openRacetrackColorSelectors.add(index);
+      showRacetrackGame(racetrackStore.active);
+      app.querySelector(`[data-action="race-toggle-color"][data-i="${index}"]`)?.focus();
+      break;
+    }
     case 'soccer-toggle-color': {
       const index = +data.i;
       if (openPaperSoccerColorSelectors.has(index)) openPaperSoccerColorSelectors.delete(index);
@@ -2401,6 +2676,33 @@ app.addEventListener('click', (event) => {
       navigate(target.entryPath);
       break;
     }
+    case 'racetrack-new':
+      racetrackDraft = racetrackStore.last.map((player) => ({ ...player }));
+      beginPlayerSetup(gameIds.racetrack);
+      break;
+    case 'racetrack-resume':
+      if (racetrackStore.active) navigate(`${racetrackPath}/play`);
+      break;
+    case 'racetrack-rematch': {
+      const previous = racetrackStore.completed;
+      if (previous) {
+        const first = 1 - previous.first;
+        beginRacetrackRound(previous.players, first, trackForStarter(previous.track, first));
+      }
+      break;
+    }
+    case 'racetrack-new-track':
+      void startRacetrackNewTrack(element);
+      break;
+    case 'racetrack-menu':
+      navigate(racetrackPath);
+      break;
+    case 'racetrack-players':
+      navigate(`${racetrackPath}/players`);
+      break;
+    case 'racetrack-rules':
+      navigate(`${racetrackPath}/how-to-play`);
+      break;
     case 'paper-soccer-new':
       paperSoccerDraft = paperSoccerStore.last.map((player) => ({ ...player }));
       beginPlayerSetup(gameIds.paperSoccer);
@@ -2697,6 +2999,7 @@ window.addEventListener('hashchange', () => {
 });
 window.addEventListener('pagehide', audio.stopHangmanCue);
 window.addEventListener('pagehide', clearBoardStrokeEffects);
+window.addEventListener('pagehide', () => racetrackGeneration?.abort());
 window.addEventListener('pageshow', syncHangmanAudio);
 applyLanguage();
 applyTheme();

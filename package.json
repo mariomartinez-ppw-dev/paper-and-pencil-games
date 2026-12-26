@@ -16,7 +16,8 @@
     "qa:hex": "node scripts/run-hex-qa.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "qa:games": "node scripts/playwright/game-conventions.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

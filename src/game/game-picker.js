@@ -3,6 +3,8 @@ import { t } from '../i18n.js';
 import { escapeHtml } from '../utils.js';
 
 const drawings = {
+  [gameIds.racetrack]:
+    '<path d="M2.8 15.8v-2.5q0-1 1.1-1.3l3.1-.6 2.5-3.8q.6-.8 1.5-.8h4.9q.8 0 1.4.8l2.2 3.5 1.4.7q.7.4.7 1.2v2.8h-2.4m-4 0H9.1m-4 0H2.8M8 11.3h10.9m-5.6-4.4v4.4"/><circle cx="7.1" cy="15.8" r="2"/><circle cx="17.2" cy="15.8" r="2"/>',
   [gameIds.dotsAndBoxes]:
     '<path d="M5 6q7-.7 14-.2M5 6q-.5 6 0 12"/><g fill="currentColor" stroke="none"><circle cx="5" cy="6" r="1.65"/><circle cx="19" cy="5.8" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18.3" r="1.65"/></g>',
   [gameIds.ticTacToe]:
@@ -16,7 +18,7 @@ const drawings = {
   [gameIds.battleship]:
     '<path d="M3 12.1q9 .4 18-.2l-3.5 5.8-11.2-.1ZM8 12V8.4l7.8-.2 1 3.7M11 8.3V5.2l4-.1M3 20.2q1.5-1 3 0t3 0 3 0 3 0 3 0 3 0"/>',
   [gameIds.paperSoccer]:
-    '<path d="M12 2.9c5.2 0 9.1 4 9.1 9.1s-4 9.1-9.1 9.1S2.9 17.2 2.9 12 6.8 2.9 12 2.9Z"/><path d="m12 7.8 4.1 3-1.6 4.8h-5l-1.6-4.8Z" fill="currentColor"/><path d="M12 7.8V3.2m4.1 7.6 4.4-1.5m-6 6.3 2.7 3.6m-7.7-3.6-2.7 3.6m1.1-8.4L3.5 9.3"/>',
+    '<path d="M12 2.9c5.2 0 9.1 4 9.1 9.1s-4 9.1-9.1 9.1S2.9 17.2 2.9 12 6.8 2.9 12 2.9Z"/><path d="m12 7.8 4.1 3-1.6 4.8h-5l-1.6-4.8Z" fill="currentColor"/><path d="M12 3.1v1.7m8.5 4.5-1.6.5m-1.5 9.5-1-1.4m-9.6 1.4 1-1.4M3.5 9.3l1.6.5"/>',
 };
 
 export function renderGameIcon(id) {

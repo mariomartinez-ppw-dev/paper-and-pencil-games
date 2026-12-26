@@ -1,6 +1,7 @@
 import Game from './Game.js';
 import HexGame from '../games/hex/Game.js';
 import { restoreGame as restorePaperSoccerGame } from '../games/paper-soccer/Game.js';
+import { restoreGame as restoreRacetrackGame } from '../games/racetrack/Game.js';
 import SproutsGame from '../games/sprouts/Game.js';
 import TicTacToeGame from '../games/tic-tac-toe/Game.js';
 import { applyAction, fire, readBattle } from '../games/battleship/Game.js';
@@ -67,6 +68,10 @@ export function replayFrame(kind, source, moveIndex) {
       frame = result.state;
     }
     return frame;
+  }
+  if (kind === 'racetrack') {
+    const frame = restoreRacetrackGame(source, limit);
+    return frame && { ...frame, players: source.players, replaying: true };
   }
   if (kind === 'paper-soccer') {
     const frame = restorePaperSoccerGame({

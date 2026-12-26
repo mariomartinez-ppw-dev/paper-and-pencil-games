@@ -104,7 +104,10 @@ export function renderReplayControls(
   </section>`;
 }
 
-export function renderResultDialog(faces, { canReplay = false, rematchAction, menuAction }) {
+export function renderResultDialog(
+  faces,
+  { canReplay = false, rematchAction, extraExitAction, menuAction },
+) {
   const content = faces
     .map(({ index, resultKey, scores = [], message = '', dataAttribute = '' }) => {
       const scoreList = scores
@@ -115,7 +118,8 @@ export function renderResultDialog(faces, { canReplay = false, rematchAction, me
       const button = (action, label) =>
         `<button data-action="${action}" data-result-action data-i="${index}">${t(label)}</button>`;
       const replay = canReplay ? button('replay-open', 'replay.action') : '';
-      return `<section class="result-face ${index ? 'top' : 'bottom'}"${dataAttribute} aria-labelledby="game-result-title-${index}"><h2 id="game-result-title-${index}" class="result">${t(`game.result.${resultKey}`)}</h2>${scoresHtml}${messageHtml}<div class="game-result-actions"><div class="result-review-actions">${button('view-final-board', 'game.viewFinalBoard')}${replay}</div><div class="result-exit-actions">${button(rematchAction, 'game.rematch')}${button(menuAction, 'common.menu')}</div></div></section>`;
+      const extra = extraExitAction ? button(extraExitAction.action, extraExitAction.labelKey) : '';
+      return `<section class="result-face ${index ? 'top' : 'bottom'}"${dataAttribute} aria-labelledby="game-result-title-${index}"><h2 id="game-result-title-${index}" class="result">${t(`game.result.${resultKey}`)}</h2>${scoresHtml}${messageHtml}<div class="game-result-actions"><div class="result-review-actions">${button('view-final-board', 'game.viewFinalBoard')}${replay}</div><div class="result-exit-actions">${button(rematchAction, 'game.rematch')}${extra}${button(menuAction, 'common.menu')}</div></div></section>`;
     })
     .join('');
 
