@@ -92,9 +92,11 @@ import {
   renderRacetrackRules,
 } from './games/racetrack/view.js';
 import {
+  columns as fourColumns,
   createGame as createFourInARow,
   landingRow as fourLandingRow,
   playMove as playFourInARow,
+  rows as fourRows,
 } from './games/four-in-a-row/Game.js';
 import { bindFourInARowInput } from './games/four-in-a-row/input.js';
 import { mountFourInARowMenuIcon } from './games/four-in-a-row/menu-icon.js';
@@ -366,7 +368,35 @@ function renderReplay(focusAction = null, animate = false) {
   } else if (replayState.kind === 'tic-tac-toe') {
     show(renderTicTacToeGame(frame, ticTacToeStore.session, false, new Set(), viewState));
   } else if (replayState.kind === 'four-in-a-row') {
-    show(renderFourInARow(frame, fourStore.session, store.settings, { replay: viewState }));
+    const lastMove = animate ? frame.moves.at(-1) : null;
+    const replayDrop =
+      lastMove && !reducedMotion.matches
+        ? {
+            column: lastMove.column,
+            row: Math.floor(
+              frame.board.findIndex(
+                (player, cell) => player !== null && cell % fourColumns === lastMove.column,
+              ) / fourColumns,
+            ),
+          }
+        : null;
+    show(
+      renderFourInARow(frame, fourStore.session, store.settings, {
+        replay: viewState,
+        replayDrop,
+      }),
+    );
+    if (replayDrop) {
+      const board = app.querySelector('.four-board');
+      animateFourDrop(board, replayDrop.column, replayDrop.row, viewState.speed, () => {
+        board.querySelector('[data-four-release]').setAttribute('visibility', 'hidden');
+        board.querySelectorAll('[data-four-pending]').forEach((element) => {
+          element.removeAttribute('data-four-pending');
+          element.removeAttribute('visibility');
+        });
+        playFourWinningLine();
+      });
+    }
   } else if (replayState.kind === 'hex') {
     show(renderHexGame(frame, store.settings, false, new Set(), viewState));
   } else if (replayState.kind === 'racetrack') {
@@ -469,8 +499,10 @@ function stepReplay(moveIndex, focusAction) {
   clearTimeout(replayTimer);
   replayState.previewing = false;
   replayState.playing = false;
-  replayState.moveIndex = Math.max(0, Math.min(replayState.source.moves.length, moveIndex));
-  renderReplay(focusAction);
+  const nextIndex = Math.max(0, Math.min(replayState.source.moves.length, moveIndex));
+  const animate = replayState.kind === 'four-in-a-row' && nextIndex > replayState.moveIndex;
+  replayState.moveIndex = nextIndex;
+  renderReplay(focusAction, animate);
 }
 
 function applyLanguage() {
@@ -504,10 +536,9 @@ function show(html, mountMenuIcon) {
   clearTimeout(racetrackCrashTimer);
   battleshipPlacementInput.clear();
   clearBoardStrokeEffects();
-  const drop = fourDrop;
-  fourDrop = undefined;
-  drop?.animation.cancel();
+  cancelFourDrop();
   app.innerHTML = html;
+  if (app.firstElementChild?.classList.contains('four-game')) audio.prepareFourImpacts();
   unmountMenuIcon = mountMenuIcon?.(app, reducedMotion, entering);
   audio.ambience();
   syncHangmanAudio();
@@ -1790,6 +1821,44 @@ function showFourInARowResult(game, focusAction) {
   );
 }
 
+function cancelFourDrop() {
+  if (!fourDrop) return;
+  clearTimeout(fourDrop.impactTimer);
+  fourDrop.animation.cancel();
+  fourDrop = undefined;
+}
+
+function animateFourDrop(board, column, row, speed, onSettle) {
+  board.setAttribute('data-dropping', '');
+  positionDropPreview(board, column, row);
+  board.querySelector('[data-four-target]')?.setAttribute('visibility', 'hidden');
+  const height = landingY(row) - launchY;
+  const fall = (430 * Math.sqrt(height / (landingY(fourRows - 1) - launchY))) / speed;
+  const { frames, duration } = fallKeyframes(
+    height,
+    fall,
+    2 * fall * (Math.sqrt(0.1) + Math.sqrt(0.01)),
+  );
+  const animation = board
+    .querySelector('[data-four-falling-mark]')
+    .animate(frames, { duration, fill: 'forwards' });
+  let hit = false;
+  function impact() {
+    if (hit) return;
+    hit = true;
+    audio.playFourImpact(row === fourRows - 1);
+  }
+  function settle() {
+    if (fourDrop?.animation !== animation) return;
+    impact();
+    cancelFourDrop();
+    board.removeAttribute('data-dropping');
+    onSettle();
+  }
+  fourDrop = { animation, settle, impactTimer: setTimeout(impact, fall) };
+  animation.onfinish = settle;
+}
+
 function moveFourInARow(column, keyboard) {
   const game = fourStore.active;
   if (
@@ -1816,10 +1885,9 @@ function moveFourInARow(column, keyboard) {
   save();
 
   function settle() {
-    fourDrop?.animation.cancel();
-    fourDrop = undefined;
     if (routeFromHash(location.hash).name !== 'four-in-a-row-game') return;
-    audio.playMove(Number(next.winner !== null), 'fourInARowMoveSound');
+    audio.vibrate(next.winner === null ? 12 : 35);
+    if (next.winner !== null) audio.playScoreTone('fourInARowMoveSound');
     show(renderFourInARow(next, fourStore.session, store.settings, { changedTurn: !next.done }));
     if (keyboard && !next.done) {
       app.querySelector(`[data-four-column="${column}"]`)?.focus({ preventScroll: true });
@@ -1838,27 +1906,11 @@ function moveFourInARow(column, keyboard) {
   }
 
   if (reducedMotion.matches) {
+    audio.playFourImpact(row === fourRows - 1);
     settle();
     return;
   }
-  const board = app.querySelector('.four-board');
-  board.setAttribute('data-dropping', '');
-  positionDropPreview(board, column, row);
-  board.querySelector('[data-four-target]').setAttribute('visibility', 'hidden');
-  const height = landingY(row) - launchY;
-  const fall = 430 * Math.sqrt(height / (landingY(5) - launchY));
-  const { frames, duration } = fallKeyframes(
-    height,
-    fall,
-    2 * fall * (Math.sqrt(0.1) + Math.sqrt(0.01)),
-  );
-  const animation = board
-    .querySelector('[data-four-falling-mark]')
-    .animate(frames, { duration, fill: 'forwards' });
-  fourDrop = { animation, settle };
-  animation.onfinish = () => {
-    if (fourDrop?.animation === animation) settle();
-  };
+  animateFourDrop(app.querySelector('.four-board'), column, row, 1, settle);
 }
 
 function startPaperSoccerGame() {

@@ -34,6 +34,9 @@ export function createAudioService(settings) {
   let pencilBuffers;
   let pencilLoading;
   let lastPencilSample;
+  let fourImpactData;
+  let fourImpactsDecoding = false;
+  const fourImpactBuffers = {};
   let keyPressBuffer;
   let heartbeatBuffer;
   let lossBuffer;
@@ -227,6 +230,33 @@ export function createAudioService(settings) {
     });
   }
 
+  function prepareFourImpacts() {
+    fourImpactData ??= {
+      frame: fetchAudio('./assets/audio/four-in-a-row/frame.wav'),
+      disc: fetchAudio('./assets/audio/four-in-a-row/disc.wav'),
+    };
+    if (!context || fourImpactsDecoding) return;
+    fourImpactsDecoding = true;
+    for (const [key, sample] of Object.entries(fourImpactData)) {
+      sample
+        .then((data) => data && context.decodeAudioData(data))
+        .then((buffer) => {
+          fourImpactBuffers[key] = buffer;
+        })
+        .catch(() => {});
+    }
+  }
+
+  function playFourImpact(onFrame) {
+    const buffer = fourImpactBuffers[onFrame ? 'frame' : 'disc'];
+    if (!buffer || !strokeSoundEnabled('fourInARowMoveSound')) return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.onended = () => source.disconnect();
+    source.start();
+  }
+
   function strokeSoundEnabled(soundSetting) {
     return (
       settings.sound && settings[soundSetting] && !document.hidden && context?.state === 'running'
@@ -393,6 +423,7 @@ export function createAudioService(settings) {
     audioUnlocked = true;
     const current = audio();
     if (current) loadPencilBuffers(current);
+    if (fourImpactData) prepareFourImpacts();
     ambience();
   }
 
@@ -401,11 +432,13 @@ export function createAudioService(settings) {
   document.addEventListener('visibilitychange', ambience);
   return {
     ambience,
+    playFourImpact,
     playHangmanLoss,
     playKeyPress,
     playMove,
     playPencilStroke,
     playScoreTone,
+    prepareFourImpacts,
     stopHangmanCue,
     unlock,
     updateHangmanHeartbeat,

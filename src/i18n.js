@@ -38,7 +38,7 @@ const catalogs = {
     'four.rules.draw.body': 'Full board and no line of four? It’s a draw.',
     'four.rules.tip.title': 'Watch the center',
     'four.rules.tip.body':
-      'The center gives you more ways to line up four. Check which space your drop opens up for your opponent.',
+      'The center gives you more ways to line up four. Check what space you open above your mark.',
     'catalog.hex.description': 'Join opposite sides',
     'catalog.sprouts.description': 'Connect dots without crossing',
     'catalog.hangman.description': 'Guess before the drawing ends',
@@ -470,7 +470,7 @@ const catalogs = {
     'four.rules.draw.body': 'Si el tablero se llena y nadie alinea cuatro, hay empate.',
     'four.rules.tip.title': 'Mira el centro',
     'four.rules.tip.body':
-      'El centro da más oportunidades. Antes de jugar, mira qué casilla le abres a tu rival.',
+      'El centro te da más formas de alinear cuatro. Fíjate en qué espacio dejas libre encima de tu marca.',
     'catalog.hex.description': 'Une lados opuestos',
     'catalog.sprouts.description': 'Conecta puntos sin cruzar',
     'catalog.hangman.description': 'Adivina antes de completar el dibujo',

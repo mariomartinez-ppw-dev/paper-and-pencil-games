@@ -3,6 +3,10 @@ import { positionDropPreview } from './view.js';
 export function bindFourInARowInput(container, drop) {
   let gesture;
 
+  container.addEventListener('contextmenu', (event) => {
+    if (event.target.closest('.four-board')) event.preventDefault();
+  });
+
   function columnAt(board, event) {
     const box = board.getBoundingClientRect();
     if (

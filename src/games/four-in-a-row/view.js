@@ -29,7 +29,11 @@ const grid = `<path class="four-grid" d="${Array.from({ length: columns - 1 }, (
   return `M3 ${y}q114 -2 230 0t114 0`;
 }).join('')}"/>`;
 
-function relativeLuminance(channels) {
+// These luminance limits leave at least 3:1 contrast against the base colors of every paper.
+const lightInkLimit = 0.23;
+const darkInkLimit = 0.21;
+
+function luminance(channels) {
   const [red, green, blue] = channels.map((channel) => {
     const value = channel / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -37,50 +41,56 @@ function relativeLuminance(channels) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-function adjustedInk(channels, target, end) {
-  // These bounds keep strokes legible against the darkest light paper and lightest dark paper.
-  const usable = (values) =>
-    end ? relativeLuminance(values) >= target : relativeLuminance(values) <= target;
-  if (usable(channels)) return `rgb(${channels.join(' ')})`;
-  // Shift channels together to preserve the hue and channel differences before blending.
-  const offset = end ? 255 - Math.max(...channels) : -Math.min(...channels);
-  const shifted = channels.map((channel) => channel + offset);
-  const shiftIsEnough = usable(shifted);
-  const from = shiftIsEnough ? channels : shifted;
-  const to = shiftIsEnough ? shifted : [end, end, end];
-  let mixed = from;
-  for (let percent = 1; percent <= 100; percent++) {
-    mixed = from.map((channel, index) =>
-      Math.round(channel + ((to[index] - channel) * percent) / 100),
+function contrastingInk(color, channels, onDarkPaper) {
+  const enoughContrast = (value) => (onDarkPaper ? value >= darkInkLimit : value <= lightInkLimit);
+  if (enoughContrast(luminance(channels))) return color;
+
+  // Shift all channels together to retain their differences until a channel reaches its limit.
+  const shift = (offset) =>
+    channels.map((channel) =>
+      onDarkPaper ? Math.min(255, channel + offset) : Math.max(0, channel - offset),
     );
-    if (usable(mixed)) break;
+  let low = 0;
+  let high = 255;
+  while (high - low > 1) {
+    const offset = Math.floor((low + high) / 2);
+    if (enoughContrast(luminance(shift(offset)))) high = offset;
+    else low = offset;
   }
-  return `rgb(${mixed.join(' ')})`;
+  return `rgb(${shift(high).join(' ')})`;
 }
 
 function inkStyle(color, index) {
   const hex = color.slice(1);
   const pairs = hex.length === 3 ? [...hex].map((digit) => digit.repeat(2)) : hex.match(/../g);
-  const channels = pairs.map((pair) => Number.parseInt(pair, 16));
-  return `--four-light-ink-${index}:${adjustedInk(channels, 0.22, 0)};--four-dark-ink-${index}:${adjustedInk(channels, 0.26, 255)}`;
+  const channels = pairs.map((channel) => parseInt(channel, 16));
+  const light = contrastingInk(color, channels, false);
+  const dark = contrastingInk(color, channels, true);
+  return `--four-light-ink-${index}:${light};--four-dark-ink-${index}:${dark}`;
 }
+
+const circle =
+  '<path d="M-1-16C7-17 14-12 16-4C18 3 14 12 7 15C0 18-7 15-12 11C-17 7-18-2-14-9C-11-14-6-17-1-16Z"/>';
+const hatch =
+  '<path class="four-hatch" d="M-10-3q2-3 5-5t3-3M-11 5q4-5 9-9t7-7M-7 9q4-5 9-9t8-8M0 11q3-4 6-6t5-5"/>';
 
 function markShape(player) {
-  const circle = '<path d="M0-16C8-17 16-10 16 0S9 16 0 16-16 10-16 0-9-16 0-16Z"/>';
-  return player === 0
-    ? `${circle}<path class="four-hatch" d="m-10-3 8-8m-9 16L5-11M-7 9 10-8M0 11 11 0"/>`
-    : circle;
+  return player === 0 ? circle + hatch : circle;
 }
 
-function markAt(player, x, y) {
-  return `<g class="four-mark four-ink-${player}" transform="translate(${x} ${y})">${markShape(player)}</g>`;
+function markAt(player, x, y, pending = false) {
+  return `<g class="four-mark four-ink-${player}" transform="translate(${x} ${y})"${pending ? ' data-four-pending visibility="hidden"' : ''}>${markShape(player)}</g>`;
 }
 
-function lineFor(line, player) {
+function targetAt(player, attributes) {
+  return `<g class="four-target four-ink-${player}" ${attributes}>${circle}</g>`;
+}
+
+function lineFor(line, player, pending = false) {
   if (!line) return '';
   const first = line[0];
   const last = line.at(-1);
-  return `<path class="four-winning-line four-ink-${player}" d="M${columnX(first % columns)} ${landingY(Math.floor(first / columns))}L${columnX(last % columns)} ${landingY(Math.floor(last / columns))}"/>`;
+  return `<path class="four-winning-line four-ink-${player}" d="M${columnX(first % columns)} ${landingY(Math.floor(first / columns))}L${columnX(last % columns)} ${landingY(Math.floor(last / columns))}"${pending ? ' data-four-pending visibility="hidden"' : ''}/>`;
 }
 
 function renderColumn(game, column) {
@@ -97,13 +107,19 @@ function renderColumn(game, column) {
   return `<button type="button" class="four-column" data-four-column="${column}" data-row="${row}" aria-label="${escapeHtml(label)}" aria-disabled="${reviewing || row < 0}"${reviewing ? ' tabindex="-1"' : ''}></button>`;
 }
 
-function renderBoard(game) {
+function renderBoard(game, replayDrop) {
   const interactive = !game.done && !game.replaying;
+  const pendingCell = replayDrop ? replayDrop.row * columns + replayDrop.column : -1;
   const board = game.board
     .map((player, index) =>
       player === null
         ? ''
-        : markAt(player, columnX(index % columns), landingY(Math.floor(index / columns))),
+        : markAt(
+            player,
+            columnX(index % columns),
+            landingY(Math.floor(index / columns)),
+            index === pendingCell,
+          ),
     )
     .join('');
   const arrows = interactive
@@ -113,30 +129,38 @@ function renderBoard(game) {
         return `<path class="four-arrow${full}" d="M${x} 37v8m-4-4 4 4 4-4"/>`;
       }).join('')
     : '';
-  const preview = interactive
-    ? `<circle class="four-target four-ink-${game.turn}" data-four-target r="17" visibility="hidden"/><g data-four-release visibility="hidden"><g class="four-mark four-ink-${game.turn}" data-four-falling-mark>${markShape(game.turn)}</g></g>`
-    : '';
+  const target = interactive ? targetAt(game.turn, 'data-four-target visibility="hidden"') : '';
+  const player = pendingCell < 0 ? game.turn : game.board[pendingCell];
+  const falling =
+    interactive || replayDrop
+      ? `<g data-four-release visibility="hidden"><g class="four-mark four-ink-${player}" data-four-falling-mark>${markShape(player)}</g></g>`
+      : '';
   const buttons = Array.from({ length: columns }, (_, column) => renderColumn(game, column)).join(
     '',
   );
   return `<div class="four-board" role="group" aria-label="${t(game.done ? 'game.finalBoard' : 'four.board')}">
-    <svg viewBox="0 0 ${width} ${height}" aria-hidden="true">${grid}${outline}${arrows}${board}${lineFor(game.winningLine, game.winner)}${preview}</svg>
+    <svg viewBox="0 0 ${width} ${height}" aria-hidden="true">${grid}${outline}${arrows}${board}${lineFor(game.winningLine, game.winner, Boolean(replayDrop))}${target}${falling}</svg>
     <div class="four-columns">${buttons}</div>
   </div>`;
 }
 
 function panel(game, session, resultControl, changedTurn, openColorSelectors) {
-  const index = game.winner ?? game.turn;
+  const index =
+    game.replaying && game.moves.length > 0 && !game.done
+      ? 1 - game.turn
+      : (game.winner ?? game.turn);
   const player = game.players[index];
   const wins = session?.wins?.[session.playerIds.indexOf(player.id)] ?? 0;
-  const status = game.done
-    ? game.winner === null
-      ? 'game.result.draw'
-      : 'game.result.win'
-    : 'game.yourTurn';
+  const status = game.replaying
+    ? 'replay.reviewing'
+    : game.done
+      ? game.winner === null
+        ? 'game.result.draw'
+        : 'game.result.win'
+      : 'game.yourTurn';
   const result = resultControl
     ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
-    : '';
+    : `<small>${t(status)}</small>`;
   return renderPlayerPanel({
     game,
     index,
@@ -144,10 +168,10 @@ function panel(game, session, resultControl, changedTurn, openColorSelectors) {
     toggleAction: 'toggle-four-in-a-row-color',
     colorDataAttribute: 'data-four-game-color',
     selectorId: 'four-color-selector',
-    statusHtml: `<small>${t(status)}</small>`,
+    statusHtml: result,
     nameExtraHtml: `<svg class="four-panel-mark four-mark four-ink-${index}" viewBox="-20 -20 40 40" aria-hidden="true">${markShape(index)}</svg>`,
-    trailingHtml: `${result}<span class="four-score" aria-label="${plural('players.wins', wins)}"><strong>${formatNumber(wins)}</strong><small>${t('ticTacToe.winsLabel')}</small></span>`,
-    className: `four-player${changedTurn ? ' four-turn-change' : ''}`,
+    trailingHtml: `<span class="four-score" aria-label="${plural('players.wins', wins)}"><strong>${formatNumber(wins)}</strong><small>${t('ticTacToe.winsLabel')}</small></span>`,
+    className: `four-player four-ink-${index}${changedTurn ? ' four-turn-change' : ''}`,
     activeStyle: activeBorderStyle(player.color),
   });
 }
@@ -156,7 +180,7 @@ export function renderFourInARow(
   game,
   session,
   settings,
-  { gameOver = false, replay, changedTurn, openColorSelectors = new Set() } = {},
+  { gameOver = false, replay, replayDrop, changedTurn, openColorSelectors = new Set() } = {},
 ) {
   const result = gameOver
     ? renderResultDialog(
@@ -168,34 +192,56 @@ export function renderFourInARow(
           },
         ],
         {
-          canReplay: true,
+          canReplay: game.moves.length > 0,
           rematchAction: 'four-in-a-row-rematch',
           menuAction: 'four-in-a-row-menu',
         },
       )
     : '';
   const tools = replay
-    ? renderReplayControls(replay, { placement: 'center' })
+    ? renderReplayControls({ ...replay, viewerSide: 0 }, { placement: 'center' })
     : game.done
-      ? '<div class="four-tools-space" aria-hidden="true"></div>'
+      ? ''
       : renderGameOptionsControl(settings, { gameId: gameIds.fourInARow });
-  const playerPanel = replay ? '' : panel(game, session, gameOver, changedTurn, openColorSelectors);
+  const playerPanel = panel(game, session, gameOver, changedTurn, openColorSelectors);
   const inks = game.players.map((player, index) => inkStyle(player.color, index)).join(';');
-  return `<div class="game four-game" style="${inks}"><div class="boardwrap four-boardwrap">${renderBoard(game)}</div>${playerPanel}${tools}${result}</div>`;
+  const reviewClass = replay ? ' four-review four-replay' : gameOver ? ' four-review' : '';
+  return `<div class="game four-game${reviewClass}" style="${inks}"><div class="boardwrap four-boardwrap">${renderBoard(game, replayDrop)}</div>${replay ? tools + playerPanel : playerPanel + tools}${result}</div>`;
 }
 
 export function positionDropPreview(board, column, row) {
   const mark = board.querySelector('[data-four-release]');
   const target = board.querySelector('[data-four-target]');
-  if (!mark || !target) return;
+  if (!mark) return;
   const visible = row >= 0;
   mark.setAttribute('visibility', visible ? 'visible' : 'hidden');
-  target.setAttribute('visibility', visible ? 'visible' : 'hidden');
+  target?.setAttribute('visibility', visible ? 'visible' : 'hidden');
   if (!visible) return;
   const x = columnX(column);
   mark.setAttribute('transform', `translate(${x} ${launchY})`);
-  target.setAttribute('cx', x);
-  target.setAttribute('cy', landingY(row));
+  target?.setAttribute('transform', `translate(${x} ${landingY(row)})`);
+}
+
+function winningExamples() {
+  const examples = [
+    ['....', '....', '....', '0000'],
+    ['.0..', '.0..', '.0..', '.0..'],
+    ['...0', '..01', '.011', '0111'],
+  ];
+  return examples
+    .map((example, index) => {
+      const y = index === 0 ? 100 : 0;
+      const marks = example
+        .flatMap((row, rowIndex) =>
+          [...row].map((cell, column) =>
+            cell === '.' ? '' : markAt(Number(cell), columnX(column), (rowIndex + 0.5) * cellSize),
+          ),
+        )
+        .join('');
+      const lines = ['M25 175H175', 'M75 25V175', 'M25 175 175 25'];
+      return `<g transform="translate(${8 + index * 115} 7) scale(.52)"><path class="four-outline" d="M2 ${y}V199Q101 197 198 199V${y}"/><path class="four-grid" d="M50 ${y}V199M100 ${y}V199M150 ${y}V199M2 150H198${index ? 'M2 50H198M2 100H198' : ''}"/>${marks}<path class="four-winning-line four-ink-0" d="${lines[index]}"/></g>`;
+    })
+    .join('');
 }
 
 export function renderFourInARowRules() {
@@ -207,11 +253,11 @@ export function renderFourInARowRules() {
     return disc((row + Math.floor(column / 2)) % 2, column, row);
   }).join('');
   const diagrams = {
-    turn: `${bottom}${markAt(1, 125, launchY)}<path class="four-arrow" d="M148 20h91m-12-9 12 9-12 9"/>`,
-    drop: `${bottom}<path class="four-arrow" d="M125 29v191m-10-12 10 12 10-12"/>${disc(1, 2, 4)}`,
-    win: `${[1, 2, 3, 4].map((column) => disc(0, column, 5)).join('')}${disc(1, 1, 4)}${disc(1, 2, 4)}${disc(1, 1, 3)}${lineFor([36, 37, 38, 39], 0)}`,
+    turn: `${bottom}${markAt(1, 75, launchY)}<path class="four-arrow" d="M98 20h77m-12-9 12 9-12 9"/>`,
+    drop: `${bottom}<path class="four-arrow" d="M175 29v214m-10-12 10 12 10-12"/>${disc(1, 3, 4)}`,
+    win: winningExamples(),
     draw,
-    tip: `${bottom}${disc(1, 3, 4)}<path class="four-arrow" d="M175 34v150m-12-12 12 12 12-12"/><circle class="four-target four-ink-0" cx="175" cy="${landingY(3)}" r="17"/>`,
+    tip: `${bottom}${disc(1, 3, 4)}<path class="four-arrow" d="M175 34v150m-12-12 12 12 12-12"/>${targetAt(0, `transform="translate(175 ${landingY(3)})"`)}`,
   };
   return renderIllustratedRules({
     objective: t('four.rules.objective'),
@@ -219,7 +265,7 @@ export function renderFourInARowRules() {
     steps: Object.entries(diagrams).map(([key, diagram]) => ({
       title: t(`four.rules.${key}.title`),
       body: t(`four.rules.${key}.body`),
-      illustration: `<svg class="four-rule-diagram" viewBox="0 0 ${width} ${height}" aria-hidden="true">${grid}${outline}${diagram}</svg>`,
+      illustration: `<svg class="four-rule-diagram" viewBox="${key === 'win' ? '0 0 350 118' : `0 0 ${width} ${height}`}" aria-hidden="true">${key === 'win' ? '' : grid + outline}${diagram}</svg>`,
     })),
   });
 }

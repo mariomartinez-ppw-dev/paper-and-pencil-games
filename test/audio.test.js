@@ -92,6 +92,75 @@ test('a synchronized pencil stroke skips unloaded samples and never queues a lat
   assert.equal(played.length, 2);
 });
 
+test('Four in a Row only plays impact buffers ready at landing', async (t) => {
+  let finishFetch;
+  let finishDecode;
+  const fetchPending = new Promise((resolve) => {
+    finishFetch = resolve;
+  });
+  const decodePending = new Promise((resolve) => {
+    finishDecode = resolve;
+  });
+  const impactIds = [1, 2];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const sample = url.endsWith('frame.wav') ? 1 : url.endsWith('disc.wav') ? 2 : 0;
+    if (sample) await fetchPending;
+    return { ok: true, arrayBuffer: async () => new Uint8Array([sample]).buffer };
+  });
+  const played = [];
+  const decoded = [];
+  const context = {
+    state: 'running',
+    async decodeAudioData(sample) {
+      const id = new Uint8Array(sample)[0];
+      if (id) {
+        decoded.push(id);
+        await decodePending;
+      }
+      return { id };
+    },
+    createBufferSource: () => ({
+      connect() {},
+      start() {
+        played.push(this.buffer.id);
+      },
+    }),
+  };
+  globalThis.window = {
+    AudioContext: function () {
+      return context;
+    },
+  };
+  globalThis.document = { addEventListener() {} };
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.document;
+  });
+
+  const settings = { sound: true, fourInARowMoveSound: true };
+  const audio = createAudioService(settings);
+  audio.prepareFourImpacts();
+  audio.unlock();
+  audio.playFourImpact(true);
+  finishFetch();
+  await setImmediate();
+  assert.deepEqual(decoded, impactIds);
+
+  audio.playFourImpact(false);
+  finishDecode();
+  await setImmediate();
+  assert.deepEqual(played, []);
+
+  audio.playFourImpact(true);
+  audio.playFourImpact(false);
+  settings.fourInARowMoveSound = false;
+  audio.playFourImpact(true);
+  settings.fourInARowMoveSound = true;
+  context.state = 'suspended';
+  audio.playFourImpact(false);
+  assert.deepEqual(played, impactIds);
+});
+
 test('short pencil strokes end on time and continuous strokes use a full-length sample', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) => ({
     ok: true,

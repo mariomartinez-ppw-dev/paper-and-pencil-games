@@ -4602,18 +4602,39 @@ button.battleship-cell:active {
 }
 
 .four-game {
+  --four-gap: 8px;
+  --four-panel-height: 76px;
+  --four-replay-height: 124px;
   display: grid;
+  gap: var(--four-gap);
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) 76px 48px;
+  grid-template-rows: minmax(0, 1fr) var(--four-panel-height) 48px;
   align-items: stretch;
 }
 
+.four-game.four-review {
+  /* Reserve the replay row on the final board so opening replay cannot displace it. */
+  grid-template-rows: minmax(0, 1fr) var(--four-replay-height) var(--four-panel-height);
+}
+
+.four-review > .four-player {
+  grid-row: 3;
+}
+
 .four-game > .replay-controls-centered {
-  grid-row: 2 / 4;
+  grid-row: 2;
   align-self: end;
   width: min(100%, 460px);
   row-gap: 6px;
-  transform: none;
+}
+
+.four-game :is(.replay-header strong, .replay-results) {
+  white-space: nowrap;
+}
+
+.four-game .replay-header strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .four-game > .four-boardwrap,
@@ -4623,11 +4644,23 @@ button.battleship-cell:active {
 }
 
 .four-board {
+  --four-board-width: min(100cqw, calc(100cqh * 350 / 351), 420px);
   position: relative;
-  width: min(100cqw, calc(100cqh * 350 / 351), 420px);
+  width: var(--four-board-width);
   aspect-ratio: 350 / 351;
   touch-action: none;
   user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.four-review .four-board {
+  /* Keep the board centered over the player panel where the replay controls leave room. */
+  translate: 0
+    clamp(
+      0px,
+      calc((var(--four-replay-height) + var(--four-gap)) / 2),
+      calc((100cqh - var(--four-board-width) * 351 / 350) / 2)
+    );
 }
 
 .four-board > svg {
@@ -4716,16 +4749,30 @@ button.battleship-cell:active {
 }
 
 .four-mark {
-  stroke-width: 3.6;
+  stroke-width: 3;
 }
 
 .four-hatch {
-  stroke-width: 2.2;
+  stroke-width: 2;
 }
 
 .four-target {
-  stroke-width: 2.4;
-  stroke-dasharray: 1 4.5;
+  stroke-width: 2.2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .four-board .four-target[visibility='visible'] {
+    animation: four-target-pulse 1.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes four-target-pulse {
+  from {
+    stroke-width: 1.8;
+  }
+  to {
+    stroke-width: 2.6;
+  }
 }
 
 .four-winning-line {
@@ -4748,11 +4795,24 @@ button.battleship-cell:active {
   transform: none;
 }
 
-.four-player.active .player-details {
+.four-player .player-details,
+.four-game:has(> .game-result) > .four-player .player-details {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 24px;
-  column-gap: 7px;
+  gap: 0;
+  grid-template-rows: 25px 28px;
   align-items: center;
+  justify-items: start;
+}
+
+.four-player .player-name {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.four-player.active .player-details {
+  grid-template-columns: 44px minmax(0, 1fr) 24px;
+  grid-template-rows: 25px auto;
+  column-gap: 7px;
 }
 
 .four-player.active .player-name {
@@ -4760,7 +4820,7 @@ button.battleship-cell:active {
 }
 
 .four-player .color-trigger {
-  grid-row: 1 / span 2;
+  grid-row: span 2;
   min-height: 44px;
 }
 
@@ -4817,24 +4877,38 @@ button.battleship-cell:active {
   font-size: 32px;
 }
 
-.four-game .result-summary {
-  flex-shrink: 0;
+.four-game > .four-player .result-summary {
+  margin-block: 0;
 }
 
 .four-game .game-result-layout {
   grid-template-rows: minmax(0, 1fr);
-  padding: 0;
+  align-items: end;
+  padding-block: max(8px, env(safe-area-inset-top))
+    calc(
+      max(16px, env(safe-area-inset-bottom)) + var(--four-panel-height) + var(--four-gap) +
+        clamp(0px, (100dvh - 500px) / 3, 132px)
+    );
+}
+
+.four-game .result-review-actions {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.four-game .result-review-actions > button {
+  padding-inline: 6px;
+}
+
+[data-theme='dark'] .four-game .game-result::backdrop {
+  background: rgb(0 0 0 / 24%);
 }
 
 .four-game .result-face {
   grid-row: 1;
   --result-rotation: 0deg;
   --result-entry-y: 26dvh;
-  --result-settle-y: -7px;
-}
-
-.four-game .game-result {
-  height: min(100% - 24px, 285px);
+  --result-settle-y: 4px;
 }
 
 #game-options[data-options-game='four-in-a-row'] .restart-side {
@@ -4843,8 +4917,9 @@ button.battleship-cell:active {
 
 @media (max-height: 540px) and (orientation: landscape) {
   .four-game {
-    gap: 4px;
-    grid-template-rows: minmax(0, 1fr) 60px 48px;
+    --four-gap: 4px;
+    --four-panel-height: 68px;
+    --four-replay-height: 112px;
   }
 
   .four-game > .replay-controls-centered {
@@ -4853,5 +4928,49 @@ button.battleship-cell:active {
 
   .four-game .replay-controls button {
     min-height: 44px;
+  }
+}
+
+@media (min-width: 470px) and (max-height: 540px) and (orientation: landscape) {
+  .four-game {
+    --four-replay-height: 64px;
+  }
+
+  .four-game > .replay-controls-centered {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: center;
+  }
+
+  .four-game .replay-header strong {
+    font-size: 16px;
+  }
+
+  .four-game .replay-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .four-game .game-result {
+    width: min(calc(100% - 24px), 460px);
+  }
+
+  .four-game .result-face:has(.result-message) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+
+  .four-game .result-face:has(.result-message) .result {
+    justify-self: end;
+    margin-inline-end: 6px;
+  }
+
+  .four-game .result-message {
+    justify-self: start;
+  }
+
+  .four-game .game-result-actions {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
