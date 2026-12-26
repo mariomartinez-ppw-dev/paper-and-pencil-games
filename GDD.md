@@ -274,6 +274,97 @@ different flows. Prefer alternating between small, familiar additions and deeper
 releasing several complex geometry games back to back. Each release should improve shared
 infrastructure or prove that the infrastructure already handles the new rules cleanly.
 
+### Catalog management: hide and reorder games
+
+**Status:** Future idea, not implemented. **Priority:** Low.
+
+#### Goal and decision gates
+
+Let players choose which games appear in the catalog and in what order. With nine games, individual
+titles are easy to find, and **Continue** already covers the most common return path. Maintaining
+catalog preferences also adds work each time a game is introduced.
+
+Revisit the idea when any of the following applies:
+
+- The collection grows into the 12–15 game range.
+- Families or teachers use the app and want to show only selected games.
+- Players ask for the feature.
+
+#### Phased scope and access
+
+- **Phase 1:** Hide, show, and restore games. The **Games** row under **Settings → General** uses
+  the description “Show or hide games” and opens a dedicated screen.
+- **Phase 2:** Reorder games. Update the description to “Show, hide and reorder the catalog”.
+
+#### Games screen
+
+- Give each game a row with its icon, name, status, and a checkbox that controls visibility.
+  Hidden games stay in the list, appear dimmed, and show “Hidden”.
+- In Phase 2, drag from the dotted handle to reorder a game. Activating the handle reveals
+  **Move up** and **Move down** controls as an accessible alternative.
+- **Restore default list** shows every game in registry order. Ask for confirmation before
+  restoring, and disable the control when visibility and order already match the defaults.
+- Apply and save changes immediately.
+
+#### Behavior and persistence
+
+- Hiding a game preserves its matches, scores, and settings. If it has a match in progress,
+  tell the player that the match was saved and show “Hidden · game saved” in its row.
+- Keep at least one game visible.
+- **Continue** uses the most recently played unfinished match among visible games. If no visible
+  game has an unfinished match, omit the card.
+- Restoring the default list changes only visibility and order.
+- A game introduced in an update appears visible at the end of the list.
+- Include the preference in data exports and imports. Older data without the preference uses the
+  original catalog order with all games visible.
+
+#### Out of scope
+
+- Catalog search, categories, and filters.
+- Editing the list by long-pressing a catalog card.
+- Password protection or parental controls.
+
+#### Acceptance criteria
+
+- Visibility and order changes, including restoring defaults, survive closing and reopening the app.
+- Showing a hidden game again preserves its saved match and scores.
+- The full flow is usable with a keyboard and a screen reader.
+- The flow works in every supported language, theme, and paper style, including on narrow screens.
+
+#### Layout references
+
+These mockups guide layout. The final screen uses the app’s typography, icons, and borders.
+
+- [Settings with the Games row under General](docs/images/settings-games-row.png).
+- [Games screen with visibility checkboxes, reorder handles, and the restore control](docs/images/games-screen.png).
+
+#### Open questions
+
+- Should hidden games appear in collection-wide statistics or scores if those are added? The app
+  currently tracks scores by game.
+- Should the two phases ship together or separately?
+- Hiding is defined for the catalog and **Continue**. Should hidden games still appear in the
+  in-game **Switch game** picker and open through direct links? The picker currently lists all
+  available games, and direct links resolve independently of the catalog.
+- **Continue** currently uses a local play-recency list. With no matching recency entry, it uses
+  the first unfinished game in registry order. That recency list is separate from the exported data.
+  After an import or with no recorded recency for any visible unfinished match, should the app keep
+  that fallback or store recency with the backup to preserve “most recent” across devices?
+- Should the GDD’s current-state sections be refreshed when this idea is revisited? The shipped
+  matrix and expansion milestones still describe five games, and the GDD lists import as pending.
+  The registry now has nine games, and Settings already imports validated JSON after confirmation.
+
+#### Code areas affected
+
+- `src/screens/static.js`, `src/router.js`, and `src/main.js` for the Settings entry, the dedicated
+  screen, and its navigation and interactions. `src/i18n.js` and `style.css` cover localized copy
+  and the responsive controls across themes and paper styles.
+- `src/games/registry.js` provides game IDs and default order. `src/screens/catalog.js` renders
+  the resulting list, and `src/state/game-navigation.js` supplies active matches and play recency.
+  `src/game/game-picker.js` provides shared icons and owns the in-game picker.
+- `src/state/app-store.js` handles persisted settings and per-game data. `src/state/data-transfer.js`
+  handles JSON export, import validation, and compatibility with older backups.
+
 ## 9. Success measures
 
 The app does not currently use analytics, and it should not add tracking casually. Product
