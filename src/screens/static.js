@@ -86,6 +86,10 @@ export function renderSettings(settings, { vibrationSupported = false } = {}) {
       ${help('settings-data-description', 'settings.dataDescription')}
       <p id="import-status" role="status" tabindex="-1"></p>
     </section>
+    <section class="settings-section" aria-labelledby="settings-about">
+      <h3 id="settings-about">${t('settings.about')}</h3>
+      <button type="button" class="setting-row settings-credits" data-action="credits">${t('credits.title')}</button>
+    </section>
     <button data-action="catalog">${t('common.back')}</button>
   </section>`;
 }
@@ -149,6 +153,6 @@ export function renderCredits() {
       </header>
       <ul class="credits-attributions" role="list">${attributions}</ul>
     </div>
-    <button data-action="catalog">${t('common.back')}</button>
+    <button data-action="settings">${t('common.back')}</button>
   </section>`;
 }

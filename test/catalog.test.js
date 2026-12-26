@@ -12,7 +12,7 @@ test('renders all available games without progress labels', () => {
   assert.doesNotMatch(html, /<p class="note">|Pick a game\. Share the pencil\./);
   assert.match(html, /data-game="dots-and-boxes"/);
   assert.match(html, /Close boxes to claim them/);
-  assert.doesNotMatch(html, /Game in progress/);
+  assert.doesNotMatch(html, />In progress</);
   assert.match(html, /Tic-Tac-Toe/);
   assert.match(html, /data-game="tic-tac-toe"/);
   assert.match(html, /data-game="hex"/);
@@ -26,8 +26,8 @@ test('renders all available games without progress labels', () => {
   assert.equal((html.match(/class="game-icon"/g) ?? []).length, 8);
   assert.doesNotMatch(html, /game-card-continue/);
   assert.doesNotMatch(html, /Coming soon/);
-  assert.match(html, /data-action="settings"/);
-  assert.match(html, /data-action="credits"/);
+  assert.match(html, /data-action="settings" aria-label="Settings"/);
+  assert.doesNotMatch(html, /data-action="credits"/);
 });
 
 test('localizes catalog descriptions without a tagline', () => {
@@ -40,13 +40,13 @@ test('localizes catalog descriptions without a tagline', () => {
   assert.match(html, /Une lados opuestos/);
   assert.match(html, /Conecta puntos sin cruzar/);
   assert.match(html, /Adivina antes de completar el dibujo/);
-  assert.doesNotMatch(html, /Partida en curso/);
+  assert.doesNotMatch(html, />En curso</);
   assert.doesNotMatch(html, /Próximamente/);
 
   setLocale('en');
 });
 
-test('shows a direct resume action and dots for the active games', () => {
+test('shows a direct resume action and labels only for the active games', () => {
   setLocale('en');
   const html = renderCatalog(() => 0.5, {
     activeGames: new Map([
@@ -59,5 +59,18 @@ test('shows a direct resume action and dots for the active games', () => {
   assert.match(html, /game-card-continue" data-action="hex-resume" data-game="hex"/);
   assert.ok(html.indexOf('Continue · Hex') < html.indexOf('data-action="open-game"'));
   assert.match(html, /&lt;B&gt; to play/);
-  assert.equal((html.match(/class="game-progress-dot"/g) ?? []).length, 2);
+  const labels = [
+    ...html.matchAll(
+      /data-action="open-game" data-game="([^"]+)"[^]*?<span class="game-card-progress">([^<]*)/g,
+    ),
+  ];
+  assert.equal(labels.length, 8);
+  assert.deepEqual(
+    labels.filter(([, , label]) => label).map(([, id, label]) => [id, label]),
+    [
+      ['tic-tac-toe', 'In progress'],
+      ['hex', 'In progress'],
+    ],
+  );
+  assert.doesNotMatch(html, /game-progress-dot/);
 });

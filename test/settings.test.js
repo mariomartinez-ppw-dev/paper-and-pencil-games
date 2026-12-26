@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { setLocale } from '../src/i18n.js';
-import { renderSettings } from '../src/screens/static.js';
+import { renderCredits, renderSettings } from '../src/screens/static.js';
 
 const settings = {
   language: 'auto',
@@ -37,6 +37,11 @@ test('renders the three help texts in English and Spanish', () => {
   assert.match(english, /Soft sounds in the background/);
   assert.match(
     english,
+    /id="settings-about">About<\/h3>\s*<button[^>]*data-action="credits">Credits/,
+  );
+  assert.match(renderCredits(), /data-action="settings">Back/);
+  assert.match(
+    english,
     /<\/div>\s*<p class="setting-description" id="settings-data-description">Importing replaces your current data\./,
   );
   assert.match(
@@ -53,6 +58,10 @@ test('renders the three help texts in English and Spanish', () => {
   const spanish = renderSettings(settings);
   assert.match(spanish, /Reutiliza los últimos jugadores de cada juego/);
   assert.match(spanish, /Sonidos suaves de fondo/);
+  assert.match(
+    spanish,
+    /id="settings-about">Acerca de<\/h3>\s*<button[^>]*data-action="credits">Créditos/,
+  );
   assert.match(spanish, /Al importar se reemplazan tus datos actuales\./);
   setLocale('en');
 });

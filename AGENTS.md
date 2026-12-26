@@ -55,6 +55,7 @@ For ad hoc visual inspection, use Playwright with `npm run dev:qa`. Reuse the sa
 Firefox is the only browser installed locally. Use it for local browser checks and screenshots, and ask before installing Chrome, Chromium, or any other browser. If a test requires a browser that is unavailable, report that limitation.
 
 Before each independent flow, reset persisted game state so results are deterministic. Verify both board sizes, resume/rematch behavior, light and dark themes, keyboard interaction, and a mobile viewport.
+On the mobile viewport, also check the catalog at 200% text-only zoom. The title should wrap as needed, the Settings button should stay visible and operable, and the page should fit without horizontal scrolling.
 
 ## Commit & Pull Request Guidelines
 
