@@ -312,11 +312,16 @@ small,
 .battleship-placement,
 .battleship-battle {
   --coordinate-gutter: 26px;
+}
+
+.battleship-placement,
+.battleship-battle,
+.battleship-menu-hit {
   --shot-blue: color-mix(in srgb, var(--ink) 22%, #1876ac);
   --shot-rose: color-mix(in srgb, var(--ink) 25%, #b43463);
 }
 
-:root[data-theme='dark'] :is(.battleship-placement, .battleship-battle) {
+:root[data-theme='dark'] :is(.battleship-placement, .battleship-battle, .battleship-menu-hit) {
   --shot-blue: #79c6f4;
   --shot-rose: #ff92b5;
 }
@@ -973,6 +978,38 @@ button.battleship-cell:active {
 .menu-page .game-icon {
   width: 64px;
   height: 64px;
+}
+.menu-page .game-icon:has(> :is([data-soccer-menu-ball], [data-racetrack-wheels])) {
+  overflow: visible;
+}
+[data-racetrack-body] {
+  transform-origin: 12.15px 15.8px;
+}
+[data-soccer-menu-ball] {
+  transform-origin: center;
+}
+.menu-page [data-sprouts-icon-center] {
+  transform-origin: 11px 8.4px;
+}
+.battleship-menu-boat {
+  transform-origin: 12px 15px;
+}
+.battleship-menu-hit {
+  stroke: var(--shot-blue);
+}
+.menu-icon-replay {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.menu-icon-replay:active {
+  transform: none;
+}
+.menu-icon-replay[aria-disabled='true'] {
+  cursor: progress;
+}
+.menu-icon-replay:disabled {
+  cursor: default;
 }
 .menu-page h1 {
   transform: none;

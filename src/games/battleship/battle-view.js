@@ -4,7 +4,7 @@ import { renderGameOptionsTrigger } from '../../game/view.js';
 import { displayPlayerName, formatNumber, t } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
 import { gameById, gameIds } from '../registry.js';
-import { boardCoordinate, renderBoard, renderShip, shipDrawing } from './board-view.js';
+import { boardCoordinate, hitStrokes, renderBoard, renderShip, shipDrawing } from './board-view.js';
 
 const playerName = (view, side) =>
   view.players?.[side]
@@ -34,7 +34,7 @@ function shotMark(shot) {
   if (shot.result === 'miss') {
     return '<svg class="battleship-miss" aria-hidden="true" viewBox="0 0 100 100"><path d="M6 50C4 22 26 4 48 5C73 0 96 20 95 47C100 73 77 94 53 95C26 99 8 77 6 50Z"/></svg>';
   }
-  return `<svg class="battleship-hit" aria-hidden="true" viewBox="0 0 40 40" fill="none" ${pencilStrokeAttributes}><path data-shot-stroke d="M7 7 Q19 18 33 33"/><path data-shot-stroke d="M33 7 Q22 18 7 33"/></svg>`;
+  return `<svg class="battleship-hit" aria-hidden="true" viewBox="0 0 40 40" fill="none" ${pencilStrokeAttributes}>${hitStrokes.map((stroke) => `<path data-shot-stroke d="${stroke}"/>`).join('')}</svg>`;
 }
 
 export function renderBattleBoard(view, player, { peek, replaying, targetShot, drawing } = {}) {

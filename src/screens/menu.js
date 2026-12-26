@@ -1,9 +1,27 @@
 import { t } from '../i18n.js';
 import { gameActionPrefix, gameById, gameIds } from '../games/registry.js';
 import { renderGameIcon } from '../game/game-picker.js';
+import { renderBattleshipMenuIcon } from '../games/battleship/menu-icon.js';
+import { renderDotsMenuIcon } from '../games/dots-and-boxes/menu-icon.js';
+import { renderHangmanMenuIcon } from '../games/hangman/menu-icon.js';
+import { renderHexMenuIcon } from '../games/hex/menu-icon.js';
+import { renderPaperSoccerMenuIcon } from '../games/paper-soccer/menu-icon.js';
+import { renderRacetrackMenuIcon } from '../games/racetrack/menu-icon.js';
+import { renderTicTacToeMenuIcon } from '../games/tic-tac-toe/menu-icon.js';
 import { gameProgressDetail } from '../game/messages.js';
 import { renderGameOptionsDialog } from '../game/view.js';
 import { escapeHtml } from '../utils.js';
+
+const menuIcons = {
+  [gameIds.dotsAndBoxes]: renderDotsMenuIcon,
+  [gameIds.battleship]: renderBattleshipMenuIcon,
+  [gameIds.ticTacToe]: renderTicTacToeMenuIcon,
+  [gameIds.paperSoccer]: renderPaperSoccerMenuIcon,
+  [gameIds.racetrack]: renderRacetrackMenuIcon,
+  [gameIds.hex]: renderHexMenuIcon,
+  [gameIds.sprouts]: () => renderGameIcon(gameIds.sprouts),
+  [gameIds.hangman]: renderHangmanMenuIcon,
+};
 
 const paperPages = [
   {
@@ -112,6 +130,10 @@ export function renderGameMenu(
 ) {
   const game = gameById(gameId);
   const prefix = gameActionPrefix(gameId);
+  const renderIcon = menuIcons[gameId];
+  const icon = renderIcon
+    ? `<button type="button" class="menu-icon-replay" aria-label="${escapeHtml(t('menu.replayIconAnimation'))}">${renderIcon(activeGame)}</button>`
+    : renderGameIcon(gameId);
   const className = gameId === gameIds.hangman ? ' hangman-menu' : '';
   const button = (action, key) => `<button data-action="${prefix}${action}">${t(key)}</button>`;
   const detail = gameProgressDetail(activeGame);
@@ -132,7 +154,7 @@ export function renderGameMenu(
   const options = renderGameOptionsDialog(settings, { ...dialogOptions, gameId, fromMenu: true });
   return `<div class="center menu-page${className}">
     ${renderPaperDetails(random)}
-    <header>${renderGameIcon(game.id)}<h1>${escapeHtml(game.title)}</h1><p class="note">${t(game.descriptionKey)}</p></header>
+    <header>${icon}<h1>${escapeHtml(game.title)}</h1><p class="note">${t(game.descriptionKey)}</p></header>
     <div class="menu">${resume}${newGame}${trigger}${button('players', 'players.title')}${button('rules', 'menu.rules')}</div>
     <button data-action="catalog">${t('menu.catalog')}</button>
   </div>${options}`;

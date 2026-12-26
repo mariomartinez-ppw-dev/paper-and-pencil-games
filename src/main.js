@@ -118,6 +118,14 @@ import {
   sproutsPlayerPath,
   ticTacToePlayerPath,
 } from './router.js';
+import { mountBattleshipMenuIcon } from './games/battleship/menu-icon.js';
+import { mountDotsMenuIcon } from './games/dots-and-boxes/menu-icon.js';
+import { mountHangmanMenuIcon } from './games/hangman/menu-icon.js';
+import { mountHexMenuIcon } from './games/hex/menu-icon.js';
+import { mountPaperSoccerMenuIcon } from './games/paper-soccer/menu-icon.js';
+import { mountRacetrackMenuIcon } from './games/racetrack/menu-icon.js';
+import { mountSproutsMenuIcon } from './games/sprouts/menu-icon.js';
+import { mountTicTacToeMenuIcon } from './games/tic-tac-toe/menu-icon.js';
 import { renderCatalog } from './screens/catalog.js';
 import { renderGameMenu, renderMenu } from './screens/menu.js';
 import { renderPlayerDetails, renderPlayers } from './screens/players.js';
@@ -172,6 +180,8 @@ const battleship = createBattleshipSession(
 );
 const audio = createAudioService(store.settings);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let currentMenuIcon;
+let unmountMenuIcon;
 const battleshipBattle = bindBattleshipBattle(
   app,
   battleship,
@@ -446,12 +456,21 @@ function applyTheme() {
       : store.settings.theme;
 }
 
-function show(html) {
+function mountRacetrackCover(container, motion, entering) {
+  const ink = racetrackStore.active?.players?.[0]?.color ?? racetrackStore.last[0]?.color;
+  return mountRacetrackMenuIcon(container, motion, entering, ink);
+}
+
+function show(html, mountMenuIcon) {
+  const entering = mountMenuIcon !== currentMenuIcon;
+  unmountMenuIcon?.();
+  currentMenuIcon = mountMenuIcon;
   clearTimeout(paperSoccerBounceTimer);
   clearTimeout(racetrackCrashTimer);
   battleshipPlacementInput.clear();
   clearBoardStrokeEffects();
   app.innerHTML = html;
+  unmountMenuIcon = mountMenuIcon?.(app, reducedMotion, entering);
   audio.ambience();
   syncHangmanAudio();
 }
@@ -819,7 +838,10 @@ function renderRoute() {
       break;
     }
     case 'racetrack-menu':
-      show(renderGameMenu(gameIds.racetrack, racetrackStore.active, store.settings));
+      show(
+        renderGameMenu(gameIds.racetrack, racetrackStore.active, store.settings),
+        mountRacetrackCover,
+      );
       break;
     case 'racetrack-game':
       if (racetrackStore.active) showRacetrackGame(racetrackStore.active);
@@ -842,7 +864,10 @@ function renderRoute() {
       break;
     }
     case 'paper-soccer-menu':
-      show(renderPaperSoccerMenu(paperSoccerStore.active, store.settings));
+      show(
+        renderPaperSoccerMenu(paperSoccerStore.active, store.settings),
+        mountPaperSoccerMenuIcon,
+      );
       break;
     case 'paper-soccer-game':
       if (paperSoccerStore.active) showPaperSoccerGame(paperSoccerStore.active);
@@ -871,6 +896,7 @@ function renderRoute() {
           store.settings,
           battleshipStore.options,
         ),
+        mountBattleshipMenuIcon,
       );
       break;
     case 'battleship-players':
@@ -900,7 +926,7 @@ function renderRoute() {
       break;
     }
     case 'menu':
-      show(renderMenu(dotsStore.active, undefined, store.settings));
+      show(renderMenu(dotsStore.active, undefined, store.settings), mountDotsMenuIcon);
       break;
     case 'setup-board':
       show(renderBoardSetup({ showPlayerLabel: showPlayerSetupFor(gameIds.dotsAndBoxes) }));
@@ -927,7 +953,10 @@ function renderRoute() {
       break;
     }
     case 'tic-tac-toe-menu':
-      show(renderTicTacToeMenu(ticTacToeStore.active, undefined, store.settings));
+      show(
+        renderTicTacToeMenu(ticTacToeStore.active, undefined, store.settings),
+        mountTicTacToeMenuIcon,
+      );
       break;
     case 'tic-tac-toe-game':
       ticTacToeGame = ticTacToeGame?.done
@@ -968,7 +997,7 @@ function renderRoute() {
       show(renderTicTacToeRules());
       break;
     case 'hex-menu':
-      show(renderHexMenu(hexStore.active, undefined, store.settings));
+      show(renderHexMenu(hexStore.active, undefined, store.settings), mountHexMenuIcon);
       break;
     case 'hex-setup-board':
       show(
@@ -1002,7 +1031,7 @@ function renderRoute() {
       show(renderHexRules());
       break;
     case 'sprouts-menu':
-      show(renderSproutsMenu(sproutsStore.active, undefined, store.settings));
+      show(renderSproutsMenu(sproutsStore.active, undefined, store.settings), mountSproutsMenuIcon);
       break;
     case 'sprouts-setup-spots':
       show(renderSproutsSpotSetup({ showPlayerLabel: showPlayerSetupFor(gameIds.sprouts) }));
@@ -1043,7 +1072,7 @@ function renderRoute() {
       show(renderSproutsRules());
       break;
     case 'hangman-menu':
-      show(renderHangmanMenu(hangmanStore.active, store.settings));
+      show(renderHangmanMenu(hangmanStore.active, store.settings), mountHangmanMenuIcon);
       break;
     case 'hangman-enter':
       show(
@@ -3020,7 +3049,14 @@ window.addEventListener('hashchange', () => {
 window.addEventListener('pagehide', audio.stopHangmanCue);
 window.addEventListener('pagehide', clearBoardStrokeEffects);
 window.addEventListener('pagehide', () => racetrackGeneration?.abort());
-window.addEventListener('pageshow', syncHangmanAudio);
+window.addEventListener('pagehide', () => {
+  unmountMenuIcon?.();
+  unmountMenuIcon = undefined;
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) unmountMenuIcon = currentMenuIcon?.(app, reducedMotion, true);
+  syncHangmanAudio();
+});
 applyLanguage();
 applyTheme();
 document.documentElement.dataset.paper = store.settings.paper;

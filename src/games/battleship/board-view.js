@@ -1,5 +1,7 @@
 import { pencilStrokeAttributes } from '../../game/stroke.js';
 
+export const hitStrokes = ['M7 7 Q19 18 33 33', 'M33 7 Q22 18 7 33'];
+
 const hull =
   'M2 17C2 10 8 6 16 6Q49 5 72 7C82 8 92 13 98 17C89 22 81 26 72 27Q45 29 16 28C7 28 2 24 2 17Z';
 
