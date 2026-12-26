@@ -2184,7 +2184,10 @@ app.addEventListener('change', (event) => {
     return;
   }
   if (key === 'paper') {
-    document.documentElement.dataset.paper = store.settings.paper;
+    const paper = store.settings.paper;
+    document.documentElement.dataset.paper = paper;
+    app.querySelector('.paper-toggle .paper-swatch').dataset.paper = paper;
+    app.querySelector('#settings-paper-name').textContent = t(`settings.paper.${paper}`);
     return;
   }
   if (key === 'sound') {
@@ -2950,6 +2953,12 @@ app.addEventListener('click', (event) => {
       element.setAttribute('aria-pressed', enabled);
       if (key === 'ambient') audio.ambience();
       if (key === 'hangmanEffects') syncHangmanAudio();
+      break;
+    }
+    case 'toggle-paper': {
+      const choices = app.querySelector('#settings-paper-choices');
+      choices.hidden = !choices.hidden;
+      element.setAttribute('aria-expanded', String(!choices.hidden));
       break;
     }
     case 'export':

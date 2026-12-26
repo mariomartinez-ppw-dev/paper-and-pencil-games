@@ -1997,15 +1997,21 @@ button.battleship-cell:active {
   flex-shrink: 0;
 }
 .settings {
-  display: grid;
-  gap: 20px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+}
+.settings > [data-action='catalog'] {
+  flex-shrink: 0;
+  margin-top: auto;
 }
 .settings > h2 {
   margin: 0;
   font: 700 2.5rem/1 var(--app-font);
 }
 .settings-section h3 {
-  margin: 0 0 4px;
+  margin: 0 0 8px;
   color: var(--settings-heading);
   font: 700 1.5rem/1.15 var(--app-font);
 }
@@ -2016,13 +2022,16 @@ button.battleship-cell:active {
   gap: 12px;
   min-height: 44px;
 }
-.settings select {
+.settings select,
+.paper-toggle {
   inline-size: 100%;
   min-height: 44px;
+  background-color: var(--paper);
+  padding: 2px 28px 2px 6px;
+}
+.settings select {
   appearance: none;
   cursor: pointer;
-  background-color: var(--paper);
-  padding: 4px 23px 4px 6px;
 }
 .setting-row:has(.setting-select) {
   flex-wrap: wrap;
@@ -2030,7 +2039,7 @@ button.battleship-cell:active {
 }
 .setting-select {
   position: relative;
-  flex: 0 0 min(100%, clamp(12rem, 71%, 15rem));
+  flex: 0 0 66%;
   min-inline-size: 0;
   margin-inline-start: auto;
 }
@@ -2046,10 +2055,52 @@ button.battleship-cell:active {
   transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
+.setting-select:has(.paper-toggle[aria-expanded='true'])::after {
+  transform: translateY(-25%) rotate(225deg);
+}
+.paper-row {
+  margin-top: 8px;
+}
+.paper-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: start;
+  line-height: 1.15;
+}
+.paper-toggle > :last-child {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.paper-preview {
+  position: relative;
+  flex: 0 0 44px;
+  block-size: 28px;
+}
+.paper-preview .paper-swatch {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 88px;
+  block-size: 56px;
+  border-radius: 6px;
+  transform: scale(0.5);
+  transform-origin: top left;
+}
 @media (max-width: 360px) {
-  .settings select {
+  .setting-select {
+    flex-basis: 76%;
+  }
+  .settings select,
+  .paper-toggle {
     font-size: 1rem;
-    padding-inline: 4px 18px;
+    padding-inline: 4px 24px;
+  }
+  .paper-preview {
+    flex-basis: 37px;
+    block-size: 24px;
+  }
+  .paper-preview .paper-swatch {
+    transform: scale(0.42);
   }
   .setting-select::after {
     inset-inline-end: 11px;
@@ -2059,6 +2110,16 @@ button.battleship-cell:active {
   .setting-select {
     flex-basis: 100%;
   }
+}
+.setting-toggle-text {
+  display: grid;
+  min-inline-size: 0;
+  padding-block: 5px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.settings .setting-description {
+  color: color-mix(in srgb, var(--ink) 85%, var(--note));
 }
 .setting-row input[type='checkbox'] {
   appearance: none;
@@ -2090,6 +2151,9 @@ button.battleship-cell:active {
   flex-wrap: wrap;
   gap: 8px 12px;
 }
+.settings-data-actions + .setting-description {
+  margin-top: 8px;
+}
 #import-status {
   margin: 8px 0 0;
 }
@@ -2106,7 +2170,7 @@ button.battleship-cell:active {
     border-width: 1px;
     padding-inline: 6px;
   }
-  .setting-select::after,
+  .setting-select:has(select)::after,
   .setting-row input[type='checkbox']:checked::after {
     content: none;
   }
@@ -2116,12 +2180,6 @@ button.battleship-cell:active {
   margin: 8px 0 0;
   padding: 0;
   border: 0;
-}
-.paper-settings legend {
-  margin-bottom: 8px;
-  padding: 0;
-  font-family: var(--app-font);
-  font-weight: 600;
 }
 .paper-choices {
   display: grid;
@@ -2144,7 +2202,7 @@ button.battleship-cell:active {
   position: absolute;
   opacity: 0;
 }
-.paper-swatch {
+.paper-choices .paper-swatch {
   position: relative;
   min-height: 76px;
 }

@@ -19,8 +19,11 @@ export function renderSettings(settings, { vibrationSupported = false } = {}) {
     const isAmbient = key === 'ambient';
     const disabled = isAmbient && !settings.sound;
     const descriptions = isAmbient ? ambientDescriptionIds(settings.sound) : descriptionId;
-    const description = descriptionId ? help(descriptionId, `settings.${key}Description`) : '';
-    return `<label class="setting-row">${t(`settings.${key}`)}<input type="checkbox" data-setting="${key}"${settings[key] ? ' checked' : ''}${disabled ? ' disabled' : ''}${descriptions ? ` aria-describedby="${descriptions}"` : ''}></label>${description}`;
+    const title = t(`settings.${key}`);
+    const text = descriptionId
+      ? `<span class="setting-toggle-text"><span id="settings-${key}-label">${title}</span><span class="setting-description" id="${descriptionId}">${t(`settings.${key}Description`)}</span></span>`
+      : title;
+    return `<label class="setting-row">${text}<input type="checkbox" data-setting="${key}"${settings[key] ? ' checked' : ''}${disabled ? ' disabled' : ''}${descriptionId ? ` aria-labelledby="settings-${key}-label" aria-describedby="${descriptions}"` : ''}></label>`;
   };
   const mutedNote = `<p id="settings-sound-disabled" class="sound-disabled-note"${settings.sound ? ' hidden' : ''}>${t('game.soundDisabled')}</p>`;
 
@@ -53,8 +56,16 @@ export function renderSettings(settings, { vibrationSupported = false } = {}) {
     <section class="settings-section" aria-labelledby="settings-appearance">
       <h3 id="settings-appearance">${t('settings.appearance')}</h3>
       <label class="setting-row">${t('settings.theme')} <span class="setting-select"><select data-setting="theme">${themes}</select></span></label>
-      <fieldset class="paper-settings">
-        <legend>${t('settings.paper')}</legend>
+      <div class="setting-row paper-row">
+        <span id="settings-paper-label">${t('settings.paper')}</span>
+        <span class="setting-select">
+          <button class="paper-toggle" type="button" data-action="toggle-paper" aria-labelledby="settings-paper-label settings-paper-name" aria-expanded="false" aria-controls="settings-paper-choices">
+            <span class="paper-preview" aria-hidden="true"><span class="paper-swatch" data-paper="${settings.paper}"></span></span>
+            <span id="settings-paper-name">${t(`settings.paper.${settings.paper}`)}</span>
+          </button>
+        </span>
+      </div>
+      <fieldset class="paper-settings" id="settings-paper-choices" aria-labelledby="settings-paper-label" hidden>
         <div class="paper-choices">${papers}</div>
       </fieldset>
     </section>
@@ -67,12 +78,12 @@ export function renderSettings(settings, { vibrationSupported = false } = {}) {
     </section>
     <section class="settings-section" aria-labelledby="settings-data">
       <h3 id="settings-data">${t('settings.data')}</h3>
-      ${help('settings-data-description', 'settings.dataDescription')}
       <div class="settings-data-actions">
         <button data-action="export" aria-describedby="settings-data-description">${t('settings.export')}</button>
         <button data-action="import" aria-describedby="settings-data-description">${t('settings.import')}</button>
         <input type="file" id="import-file" accept=".json,application/json" hidden>
       </div>
+      ${help('settings-data-description', 'settings.dataDescription')}
       <p id="import-status" role="status" tabindex="-1"></p>
     </section>
     <button data-action="catalog">${t('common.back')}</button>
