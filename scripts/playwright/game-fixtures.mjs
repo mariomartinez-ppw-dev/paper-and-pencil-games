@@ -1,5 +1,6 @@
 import Game from '../../src/game/Game.js';
 import * as sea from '../../src/games/battleship/Game.js';
+import * as four from '../../src/games/four-in-a-row/Game.js';
 import HangmanGame from '../../src/games/hangman/Game.js';
 import HexGame from '../../src/games/hex/Game.js';
 import * as soccer from '../../src/games/paper-soccer/Game.js';
@@ -21,6 +22,7 @@ export const fixtureGameKeys = {
   battleship: 'battleship',
   'paper-soccer': 'paperSoccer',
   racetrack: 'racetrack',
+  'four-in-a-row': 'fourInARow',
 };
 const fleet = [
   { id: 'cruiser', cells: [0, 1, 2] },
@@ -81,6 +83,11 @@ export function makeFixture(game, side, phase, progress, { legacy = false } = {}
       active = race.createGame(first);
       if (progress) active = race.playMove(active, race.legalMoves(active)[0]);
       active.players = players;
+      break;
+    case 'four-in-a-row':
+      active = { ...four.createGame(first), players };
+      if (progress) active = four.playMove(active, 3);
+      entry.session = { playerIds: players.map(({ id }) => id), wins: [3, 2], draws: 4 };
       break;
     case 'hangman':
       entry.proposer = phase === 'play' ? 1 - side : side;

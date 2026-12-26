@@ -111,6 +111,7 @@ function renderPanel(game, index, openColorSelectors, showResultControl = false)
 }
 
 const gameSoundOptions = {
+  [gameIds.fourInARow]: [['fourInARowMoveSound', 'game.moveAndWinSounds']],
   [gameIds.dotsAndBoxes]: [['dotsMoveSound', 'dots.moveSounds']],
   [gameIds.ticTacToe]: [['ticTacToeMoveSound', 'game.moveAndWinSounds']],
   [gameIds.hex]: [['hexMoveSound', 'game.moveAndWinSounds']],

@@ -135,7 +135,7 @@ async function verify(page, { base, fixtures, portraitLimits, storageKey }) {
     const viewport = `${width}x${height}`;
     await page.setViewportSize({ width, height });
     for (const { id, entryPath, phase, opening, progressed } of fixtures) {
-      if (width > 390 && id !== 'racetrack') continue;
+      if (width > 390 && !['racetrack', 'four-in-a-row'].includes(id)) continue;
       const tag = `${id}/${phase}`;
       const live = phase === 'enter' ? 'enter' : 'play';
       const navigateFixture = async (fixture, name) => {

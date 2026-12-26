@@ -25,7 +25,9 @@ test('renders all available games without progress labels', () => {
   assert.match(html, /data-game="battleship"/);
   assert.match(html, /data-game="paper-soccer"/);
   assert.match(html, /data-game="racetrack"/);
-  assert.equal((html.match(/class="game-icon"/g) ?? []).length, 8);
+  assert.match(html, /Four in a Row/);
+  assert.match(html, /Drop marks to line up four/);
+  assert.equal((html.match(/class="game-icon"/g) ?? []).length, 9);
   assert.doesNotMatch(html, /game-card-continue/);
   assert.doesNotMatch(html, /Coming soon/);
   assert.match(html, /data-action="settings" aria-label="Settings"/);
@@ -39,6 +41,7 @@ test('localizes catalog descriptions without a tagline', () => {
   assert.doesNotMatch(html, /<p class="note">|Elige un juego\. Comparte el lápiz\./);
   assert.match(html, /Cierra cuadros para ganarlos/);
   assert.match(html, /Alinea tres marcas/);
+  assert.match(html, /Cuatro en línea/);
   assert.match(html, /Une lados opuestos/);
   assert.match(html, /Conecta puntos sin cruzar/);
   assert.match(html, /Adivina antes de completar el dibujo/);
@@ -66,7 +69,8 @@ test('shows a direct resume action and labels only for the active games', () => 
       /data-action="open-game" data-game="([^"]+)"[^]*?<span class="game-card-progress">([^<]*)/g,
     ),
   ];
-  assert.equal(labels.length, 8);
+  assert.equal(labels.length, 9);
+  assert.equal(labels.at(-1)[1], 'four-in-a-row');
   assert.deepEqual(
     labels.filter(([, , label]) => label).map(([, id, label]) => [id, label]),
     [

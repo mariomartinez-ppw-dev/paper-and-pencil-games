@@ -91,6 +91,25 @@ import {
   renderRacetrackPlayers,
   renderRacetrackRules,
 } from './games/racetrack/view.js';
+import {
+  createGame as createFourInARow,
+  landingRow as fourLandingRow,
+  playMove as playFourInARow,
+} from './games/four-in-a-row/Game.js';
+import { bindFourInARowInput } from './games/four-in-a-row/input.js';
+import { mountFourInARowMenuIcon } from './games/four-in-a-row/menu-icon.js';
+import { fallKeyframes } from './games/four-in-a-row/motion.js';
+import {
+  renderFourInARowPlayerDetails,
+  renderFourInARowPlayers,
+} from './games/four-in-a-row/scores.js';
+import {
+  landingY,
+  launchY,
+  positionDropPreview,
+  renderFourInARow,
+  renderFourInARowRules,
+} from './games/four-in-a-row/view.js';
 import { gameActionPrefix, gameById, gameIds, games } from './games/registry.js';
 import {
   activeGamesFor,
@@ -163,6 +182,8 @@ const hangmanStore = store.games.hangman;
 const battleshipStore = store.games.battleship;
 const paperSoccerStore = store.games.paperSoccer;
 const paperSoccerPath = gameById(gameIds.paperSoccer).entryPath;
+const fourStore = store.games.fourInARow;
+const fourPath = gameById(gameIds.fourInARow).entryPath;
 const racetrackStore = store.games.racetrack;
 const racetrackPath = gameById(gameIds.racetrack).entryPath;
 const battleship = createBattleshipSession(
@@ -223,7 +244,13 @@ let paperSoccerDraft = (paperSoccerStore.draft ?? paperSoccerStore.last).map((pl
   ...player,
 }));
 let racetrackDraft = (racetrackStore.draft ?? racetrackStore.last).map((player) => ({ ...player }));
+let fourDraft = (fourStore.draft ?? fourStore.last).map((player) => ({ ...player }));
 const playerSetupFlows = {
+  [gameIds.fourInARow]: {
+    getDraft: () => fourDraft,
+    gameStore: fourStore,
+    finish: startFourInARow,
+  },
   [gameIds.racetrack]: {
     getDraft: () => racetrackDraft,
     gameStore: racetrackStore,
@@ -293,6 +320,9 @@ const openRacetrackColorSelectors = new Set();
 let racetrackCrashTimer;
 let racetrackNotice;
 let racetrackGeneration;
+let fourDrop;
+let fourWinningStroke;
+bindFourInARowInput(app, moveFourInARow);
 bindPaperSoccerMoves(app, movePaperSoccer);
 bindRacetrackMoves(app, moveRacetrack);
 
@@ -335,6 +365,8 @@ function renderReplay(focusAction = null, animate = false) {
     show(renderGame(frame, store.settings, '', 0, new Set(), viewState));
   } else if (replayState.kind === 'tic-tac-toe') {
     show(renderTicTacToeGame(frame, ticTacToeStore.session, false, new Set(), viewState));
+  } else if (replayState.kind === 'four-in-a-row') {
+    show(renderFourInARow(frame, fourStore.session, store.settings, { replay: viewState }));
   } else if (replayState.kind === 'hex') {
     show(renderHexGame(frame, store.settings, false, new Set(), viewState));
   } else if (replayState.kind === 'racetrack') {
@@ -389,6 +421,7 @@ async function startReplay(viewerSide) {
   const contexts = {
     'game-over': ['dots', game],
     'tic-tac-toe-game-over': ['tic-tac-toe', ticTacToeGame],
+    'four-in-a-row-game-over': ['four-in-a-row', fourStore.completed],
     'hex-game-over': ['hex', hexGame],
     'sprouts-game-over': ['sprouts', sproutsGame],
     'battleship-game-over': ['battleship', battleshipStore.active],
@@ -421,6 +454,8 @@ function returnToReplayResults() {
   if (kind === 'dots') showGameOver(source, viewerSide, 'replay-open');
   else if (kind === 'tic-tac-toe') {
     showTicTacToeGameOver(source, viewerSide, 'replay-open');
+  } else if (kind === 'four-in-a-row') {
+    showFourInARowResult(source, 'replay-open');
   } else if (kind === 'hex') showHexGameOver(source, viewerSide, 'replay-open');
   else if (kind === 'racetrack') showRacetrackGameOver(source, viewerSide, 'replay-open');
   else if (kind === 'paper-soccer') showPaperSoccerGameOver(source, viewerSide, 'replay-open');
@@ -469,6 +504,9 @@ function show(html, mountMenuIcon) {
   clearTimeout(racetrackCrashTimer);
   battleshipPlacementInput.clear();
   clearBoardStrokeEffects();
+  const drop = fourDrop;
+  fourDrop = undefined;
+  drop?.animation.cancel();
   app.innerHTML = html;
   unmountMenuIcon = mountMenuIcon?.(app, reducedMotion, entering);
   audio.ambience();
@@ -616,7 +654,20 @@ function playHexWinningTrace() {
   });
 }
 
+function playFourWinningLine() {
+  const line = app.querySelector('.four-board .four-winning-line');
+  if (!line || reducedMotion.matches) return;
+  fourWinningStroke?.cancel();
+  fourWinningStroke = animateStroke(line, 450, undefined, {
+    onFinish() {
+      fourWinningStroke = undefined;
+    },
+  });
+}
+
 function clearBoardStrokeEffects() {
+  fourWinningStroke?.cancel();
+  fourWinningStroke = undefined;
   dotsStroke?.cancel();
   dotsStroke = undefined;
   stopDotsCapture?.();
@@ -837,6 +888,35 @@ function renderRoute() {
       show(renderCatalog(undefined, { activeGames, recentId: mostRecentActiveGame(activeGames) }));
       break;
     }
+    case 'four-in-a-row-menu':
+      show(
+        renderGameMenu(gameIds.fourInARow, fourStore.active, store.settings),
+        mountFourInARowMenuIcon,
+      );
+      break;
+    case 'four-in-a-row-game':
+      if (fourStore.active) {
+        show(renderFourInARow(fourStore.active, fourStore.session, store.settings));
+      } else {
+        redirect(fourStore.completed ? `${fourPath}/game-over` : fourPath);
+      }
+      break;
+    case 'four-in-a-row-game-over':
+      if (fourStore.completed) showFourInARowResult(fourStore.completed);
+      else redirect(fourPath);
+      break;
+    case 'four-in-a-row-players':
+      show(renderFourInARowPlayers(store));
+      break;
+    case 'four-in-a-row-player-details': {
+      const html = renderFourInARowPlayerDetails(store, route.playerId);
+      if (html) show(html);
+      else redirect(`${fourPath}/players`);
+      break;
+    }
+    case 'four-in-a-row-rules':
+      show(renderFourInARowRules());
+      break;
     case 'racetrack-menu':
       show(
         renderGameMenu(gameIds.racetrack, racetrackStore.active, store.settings),
@@ -1327,6 +1407,8 @@ function restartDetails(gameId) {
       return [hexGame.players, hexGame.firstMove !== null, 'hex.restartWarning'];
     case gameIds.sprouts:
       return [sproutsGame.players, sproutsGame.curves.length > 0, 'sprouts.restartWarning'];
+    case gameIds.fourInARow:
+      return [fourStore.active.players, fourStore.active.moves.length > 0, 'four.restartWarning'];
     case gameIds.racetrack:
       return [
         racetrackStore.active.players,
@@ -1387,6 +1469,11 @@ function restartMatch(gameId) {
       sproutsDrawing = null;
       sproutsStore.active = sproutsGame;
       break;
+    case gameIds.fourInARow: {
+      const { first, players } = fourStore.active;
+      fourStore.active = { ...createFourInARow(first), players };
+      break;
+    }
     case gameIds.racetrack: {
       const { first, track, players } = racetrackStore.active;
       racetrackStore.active = { ...createRacetrackGame(first, track), players };
@@ -1655,6 +1742,123 @@ function moveRacetrack(destination, keyboard) {
     },
     crashed.length ? racetrackNoticeDuration : resultRevealDelay,
   );
+}
+
+function startFourInARow() {
+  const previous = fourStore.active ?? fourStore.completed;
+  const first = previous ? 1 - previous.first : Number(Math.random() >= 0.5);
+  const players = playersForGame(gameIds.fourInARow, fourDraft, true);
+  fourStore.last = players.map((player) => ({ ...player }));
+  delete fourStore.draft;
+  beginFourInARowRound(players, first);
+}
+
+function beginFourInARowRound(players, first) {
+  clearFinishTimer();
+  fourStore.session = ticTacToeSessionForPlayers(fourStore.session, players);
+  fourStore.active = { ...createFourInARow(first), players };
+  delete fourStore.completed;
+  save();
+  navigate(`${fourPath}/play`);
+}
+
+function showFourInARowInk(game, open = false) {
+  const openColorSelectors = new Set(open ? [game.turn] : []);
+  show(renderFourInARow(game, fourStore.session, store.settings, { openColorSelectors }));
+  app.querySelector('.four-player .color-trigger')?.focus({ preventScroll: true });
+}
+
+function changeFourInARowColor(index, color) {
+  const game = fourStore.active;
+  if (!game || fourDrop || game.turn !== index) return;
+  if (!syncPlayerColor({ store, gameStore: fourStore, draft: fourDraft, game, index, color })) {
+    return;
+  }
+  save();
+  showFourInARowInk(game);
+}
+
+function showFourInARowResult(game, focusAction) {
+  resultActionPending = false;
+  resultFocusSide = game.winner ?? game.turn;
+  resultReturnFocus = null;
+  show(renderFourInARow(game, fourStore.session, store.settings, { gameOver: true }));
+  const dialog = prepareResultDialog(app.querySelector('#game-result'));
+  openResultDialog(
+    dialog,
+    focusAction ? dialog.querySelector(`[data-action="${focusAction}"]`) : dialog,
+  );
+}
+
+function moveFourInARow(column, keyboard) {
+  const game = fourStore.active;
+  if (
+    !game ||
+    fourDrop ||
+    routeFromHash(location.hash).name !== 'four-in-a-row-game' ||
+    app.querySelector('dialog[open]')
+  )
+    return;
+  const next = playFourInARow(game, column);
+  if (!next) return;
+  const row = fourLandingRow(game, column);
+  if (next.done) {
+    if (next.winner === null) fourStore.session.draws++;
+    else fourStore.session.wins[next.winner]++;
+    completeGameStore(fourStore, next, {
+      players: next.players.map((player) => ({ ...player })),
+      winnerId: next.winner === null ? null : next.players[next.winner].id,
+      date: new Date().toISOString(),
+    });
+  } else {
+    fourStore.active = next;
+  }
+  save();
+
+  function settle() {
+    fourDrop?.animation.cancel();
+    fourDrop = undefined;
+    if (routeFromHash(location.hash).name !== 'four-in-a-row-game') return;
+    audio.playMove(Number(next.winner !== null), 'fourInARowMoveSound');
+    show(renderFourInARow(next, fourStore.session, store.settings, { changedTurn: !next.done }));
+    if (keyboard && !next.done) {
+      app.querySelector(`[data-four-column="${column}"]`)?.focus({ preventScroll: true });
+    }
+    if (next.done) {
+      playFourWinningLine();
+      finishTimer = setTimeout(() => {
+        if (
+          routeFromHash(location.hash).name === 'four-in-a-row-game' &&
+          fourStore.completed === next
+        ) {
+          redirect(`${fourPath}/game-over`);
+        }
+      }, resultRevealDelay);
+    }
+  }
+
+  if (reducedMotion.matches) {
+    settle();
+    return;
+  }
+  const board = app.querySelector('.four-board');
+  board.setAttribute('data-dropping', '');
+  positionDropPreview(board, column, row);
+  board.querySelector('[data-four-target]').setAttribute('visibility', 'hidden');
+  const height = landingY(row) - launchY;
+  const fall = 430 * Math.sqrt(height / (landingY(5) - launchY));
+  const { frames, duration } = fallKeyframes(
+    height,
+    fall,
+    2 * fall * (Math.sqrt(0.1) + Math.sqrt(0.01)),
+  );
+  const animation = board
+    .querySelector('[data-four-falling-mark]')
+    .animate(frames, { duration, fill: 'forwards' });
+  fourDrop = { animation, settle };
+  animation.onfinish = () => {
+    if (fourDrop?.animation === animation) settle();
+  };
 }
 
 function startPaperSoccerGame() {
@@ -2250,6 +2454,17 @@ app.addEventListener('keydown', (event) => {
     event.preventDefault();
     return;
   }
+  if (
+    event.key === 'Escape' &&
+    fourStore.active &&
+    !fourDrop &&
+    !app.querySelector('dialog[open]') &&
+    app.querySelector('#four-color-selector')
+  ) {
+    event.preventDefault();
+    showFourInARowInk(fourStore.active);
+    return;
+  }
   if (event.key === 'Escape' && replayState && !document.querySelector('dialog[open]')) {
     event.preventDefault();
     returnToReplayResults();
@@ -2294,7 +2509,7 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-battleship-player],[data-sprouts-player],[data-hangman-player],[data-paper-soccer-player],[data-soccer-color],[data-racetrack-player],[data-race-color],[data-hangman-letter],[data-hangman-key],[data-hangman-reveal]',
+    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-four-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-battleship-player],[data-sprouts-player],[data-hangman-player],[data-paper-soccer-player],[data-soccer-color],[data-four-in-a-row-player],[data-racetrack-player],[data-race-color],[data-hangman-letter],[data-hangman-key],[data-hangman-reveal]',
   );
   if (!element || element.disabled) return;
   const data = element.dataset;
@@ -2383,6 +2598,9 @@ app.addEventListener('click', (event) => {
   if (data.sproutsPlayer) return navigate(sproutsPlayerPath(data.sproutsPlayer));
   if (data.hangmanPlayer) return navigate(hangmanPlayerPath(data.hangmanPlayer));
   if (data.paperSoccerPlayer) return navigate(paperSoccerPlayerPath(data.paperSoccerPlayer));
+  if (data.fourInARowPlayer) {
+    return navigate(`${fourPath}/players/${encodeURIComponent(data.fourInARowPlayer)}`);
+  }
   if (data.racetrackPlayer)
     return navigate(`${racetrackPath}/players/${encodeURIComponent(data.racetrackPlayer)}`);
   if (data.raceColor) {
@@ -2426,6 +2644,7 @@ app.addEventListener('click', (event) => {
     return;
   }
   if (data.gameColor) return changePlayerColor(+data.i, data.gameColor);
+  if (data.fourGameColor) return changeFourInARowColor(+data.i, data.fourGameColor);
   if (data.tttGameColor) return changeTicTacToePlayerColor(+data.i, data.tttGameColor);
   if (data.hexGameColor) return changeHexPlayerColor(+data.i, data.hexGameColor);
   if (data.sproutsGameColor) return changeSproutsPlayerColor(+data.i, data.sproutsGameColor);
@@ -2497,8 +2716,12 @@ app.addEventListener('click', (event) => {
       );
       break;
     case 'open-game-options': {
+      if (fourDrop) {
+        fourDrop.settle();
+        app.querySelector('.four-game [data-action="open-game-options"]')?.focus();
+      }
       const dialog = document.querySelector('#game-options');
-      if (dialog.open) break;
+      if (!dialog || dialog.open) break;
       if (dialog.dataset.optionsGame === gameIds.battleship) {
         battleshipBattle.endPeek();
         const placement = app.querySelector('.battleship-placement:not([data-fleet-concealed])');
@@ -2540,6 +2763,12 @@ app.addEventListener('click', (event) => {
       else openColorSelectors.add(index);
       show(renderGame(game, store.settings, '', 0, openColorSelectors));
       document.querySelector(`[data-action="toggle-color"][data-i="${index}"]`)?.focus();
+      break;
+    }
+    case 'toggle-four-in-a-row-color': {
+      const game = fourStore.active;
+      if (!game || fourDrop || game.turn !== +data.i) break;
+      showFourInARowInk(game, !app.querySelector('#four-color-selector'));
       break;
     }
     case 'toggle-tic-tac-toe-color': {
@@ -2679,6 +2908,7 @@ app.addEventListener('click', (event) => {
           : document.querySelector(`[data-action="show-result"][data-i="${resultFocusSide}"]`)
         )?.focus();
         playHexWinningTrace();
+        playFourWinningLine();
       });
       break;
     case 'show-result': {
@@ -2719,6 +2949,28 @@ app.addEventListener('click', (event) => {
       navigate(target.entryPath);
       break;
     }
+    case 'four-in-a-row-new':
+      if (fourStore.active && !confirm(t('game.replaceUnfinished'))) return;
+      fourDraft = fourStore.last.map((player) => ({ ...player }));
+      beginPlayerSetup(gameIds.fourInARow);
+      break;
+    case 'four-in-a-row-resume':
+      navigate(`${fourPath}/play`);
+      break;
+    case 'four-in-a-row-rematch': {
+      const previous = fourStore.completed;
+      if (previous) beginFourInARowRound(previous.players, 1 - previous.first);
+      break;
+    }
+    case 'four-in-a-row-menu':
+      navigate(fourPath);
+      break;
+    case 'four-in-a-row-players':
+      navigate(`${fourPath}/players`);
+      break;
+    case 'four-in-a-row-rules':
+      navigate(`${fourPath}/how-to-play`);
+      break;
     case 'racetrack-new':
       racetrackDraft = racetrackStore.last.map((player) => ({ ...player }));
       beginPlayerSetup(gameIds.racetrack);
@@ -3014,6 +3266,8 @@ app.addEventListener('click', (event) => {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 reducedMotion.addEventListener('change', () => {
   if (reducedMotion.matches) {
+    fourDrop?.settle();
+    fourWinningStroke?.finish();
     dotsStroke?.finish();
     ticTacToeStrokes?.reduceMotion();
     hangmanStrokes?.reduceMotion();

@@ -60,6 +60,13 @@ const staticRoutes = new Map([
   ['/games/racetrack/game-over', 'racetrack-game-over'],
   ['/games/racetrack/players', 'racetrack-players'],
   ['/games/racetrack/how-to-play', 'racetrack-rules'],
+  ['/games/four-in-a-row', 'four-in-a-row-menu'],
+  ['/games/four-in-a-row/setup/player-1', 'four-in-a-row-setup-player-1'],
+  ['/games/four-in-a-row/setup/player-2', 'four-in-a-row-setup-player-2'],
+  ['/games/four-in-a-row/play', 'four-in-a-row-game'],
+  ['/games/four-in-a-row/game-over', 'four-in-a-row-game-over'],
+  ['/games/four-in-a-row/players', 'four-in-a-row-players'],
+  ['/games/four-in-a-row/how-to-play', 'four-in-a-row-rules'],
   ['/settings', 'settings'],
   ['/games/dots-and-boxes/how-to-play', 'rules'],
   ['/credits', 'credits'],
@@ -97,6 +104,19 @@ export function routeFromHash(hash) {
   const hangmanPlayerMatch = path.match(/^\/games\/hangman\/players\/([^/]+)$/);
 
   const battleshipPlayerMatch = path.match(/^\/games\/battleship\/players\/([^/]+)$/);
+
+  const fourPlayerMatch = path.match(/^\/games\/four-in-a-row\/players\/([^/]+)$/);
+  if (fourPlayerMatch) {
+    try {
+      return {
+        name: 'four-in-a-row-player-details',
+        path,
+        playerId: decodeURIComponent(fourPlayerMatch[1]),
+      };
+    } catch {
+      return { name: 'not-found', path };
+    }
+  }
 
   const racetrackPlayerMatch = path.match(/^\/games\/racetrack\/players\/([^/]+)$/);
   if (racetrackPlayerMatch) {

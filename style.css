@@ -4596,3 +4596,262 @@ button.battleship-cell:active {
 .race-target:focus-visible {
   outline-offset: -1px;
 }
+
+#app:has(.four-game) {
+  height: 100dvh;
+}
+
+.four-game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 76px 48px;
+  align-items: stretch;
+}
+
+.four-game > .replay-controls-centered {
+  grid-row: 2 / 4;
+  align-self: end;
+  width: min(100%, 460px);
+  row-gap: 6px;
+  transform: none;
+}
+
+.four-game > .four-boardwrap,
+.four-game:has(> .game-result) > .four-boardwrap {
+  max-height: none;
+  container-type: size;
+}
+
+.four-board {
+  position: relative;
+  width: min(100cqw, calc(100cqh * 350 / 351), 420px);
+  aspect-ratio: 350 / 351;
+  touch-action: none;
+  user-select: none;
+}
+
+.four-board > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.four-columns {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.four-column {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.four-column:is(:hover, :active) {
+  background: transparent;
+  transform: none;
+}
+
+.four-column:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: -3px;
+}
+
+.four-column[aria-disabled='true'],
+.four-board[data-dropping] .four-column {
+  cursor: default;
+}
+
+.four-board,
+.four-panel-mark,
+.four-rule-diagram {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.four-ink-0 {
+  stroke: var(--four-light-ink-0, var(--rules-player-one));
+}
+
+.four-ink-1 {
+  stroke: var(--four-light-ink-1, var(--rules-player-two));
+}
+
+[data-theme='dark'] .four-game .four-ink-0 {
+  stroke: var(--four-dark-ink-0);
+}
+
+[data-theme='dark'] .four-game .four-ink-1 {
+  stroke: var(--four-dark-ink-1);
+}
+
+.four-outline,
+.four-arrow,
+.four-grid {
+  stroke: var(--ink);
+}
+
+.four-outline {
+  stroke-width: 2.7;
+}
+
+.four-grid {
+  stroke-width: 1.25;
+  opacity: 0.22;
+}
+
+.four-arrow {
+  stroke-width: 2.2;
+  opacity: 0.7;
+}
+
+.four-arrow-full {
+  opacity: 0.24;
+}
+
+.four-mark {
+  stroke-width: 3.6;
+}
+
+.four-hatch {
+  stroke-width: 2.2;
+}
+
+.four-target {
+  stroke-width: 2.4;
+  stroke-dasharray: 1 4.5;
+}
+
+.four-winning-line {
+  stroke-width: 4;
+}
+
+.four-rule-diagram {
+  --pencil-width: 1px;
+}
+
+.four-rule-diagram .four-grid {
+  --pencil-width: 0.6px;
+}
+
+.four-game > .four-player {
+  width: min(100%, 460px);
+  min-height: 0;
+  justify-self: center;
+  gap: 8px;
+  transform: none;
+}
+
+.four-player.active .player-details {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 24px;
+  column-gap: 7px;
+  align-items: center;
+}
+
+.four-player.active .player-name {
+  display: contents;
+}
+
+.four-player .color-trigger {
+  grid-row: 1 / span 2;
+  min-height: 44px;
+}
+
+.four-player.active .player-details > small {
+  grid-column: 2 / -1;
+}
+
+.four-panel-mark {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.four-player .color-option {
+  width: min(100%, 42px);
+}
+
+.four-player .player-name span:not(.chip) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.four-player .chip {
+  flex-shrink: 0;
+}
+
+.four-turn-change .player-details,
+.four-turn-change .four-score {
+  animation: four-turn-in 160ms ease-out both;
+}
+
+@keyframes four-turn-in {
+  from {
+    opacity: 0.45;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.four-score {
+  display: grid;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  text-align: center;
+  line-height: 1;
+}
+
+.four-score strong {
+  font-size: 32px;
+}
+
+.four-game .result-summary {
+  flex-shrink: 0;
+}
+
+.four-game .game-result-layout {
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0;
+}
+
+.four-game .result-face {
+  grid-row: 1;
+  --result-rotation: 0deg;
+  --result-entry-y: 26dvh;
+  --result-settle-y: -7px;
+}
+
+.four-game .game-result {
+  height: min(100% - 24px, 285px);
+}
+
+#game-options[data-options-game='four-in-a-row'] .restart-side {
+  rotate: none;
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .four-game {
+    gap: 4px;
+    grid-template-rows: minmax(0, 1fr) 60px 48px;
+  }
+
+  .four-game > .replay-controls-centered {
+    row-gap: 4px;
+  }
+
+  .four-game .replay-controls button {
+    min-height: 44px;
+  }
+}

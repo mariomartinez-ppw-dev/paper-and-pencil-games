@@ -3,6 +3,7 @@ import { gameActionPrefix, gameById, gameIds } from '../games/registry.js';
 import { renderGameIcon } from '../game/game-picker.js';
 import { renderBattleshipMenuIcon } from '../games/battleship/menu-icon.js';
 import { renderDotsMenuIcon } from '../games/dots-and-boxes/menu-icon.js';
+import { renderFourInARowMenuIcon } from '../games/four-in-a-row/menu-icon.js';
 import { renderHangmanMenuIcon } from '../games/hangman/menu-icon.js';
 import { renderHexMenuIcon } from '../games/hex/menu-icon.js';
 import { renderPaperSoccerMenuIcon } from '../games/paper-soccer/menu-icon.js';
@@ -13,6 +14,7 @@ import { renderGameOptionsDialog } from '../game/view.js';
 import { escapeHtml } from '../utils.js';
 
 const menuIcons = {
+  [gameIds.fourInARow]: renderFourInARowMenuIcon,
   [gameIds.dotsAndBoxes]: renderDotsMenuIcon,
   [gameIds.battleship]: renderBattleshipMenuIcon,
   [gameIds.ticTacToe]: renderTicTacToeMenuIcon,

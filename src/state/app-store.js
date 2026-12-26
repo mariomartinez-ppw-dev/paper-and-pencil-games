@@ -6,6 +6,7 @@ import {
 } from '../games/battleship/Game.js';
 import { battleshipSizes } from '../games/battleship/fleet.js';
 import { restorePlacementDraft } from '../games/battleship/placement.js';
+import { restoreGame as restoreFourInARow } from '../games/four-in-a-row/Game.js';
 import { restoreGame as restorePaperSoccerGame } from '../games/paper-soccer/Game.js';
 import { restoreGame as restoreRacetrackGame } from '../games/racetrack/Game.js';
 import { displayPlayerName } from '../i18n.js';
@@ -97,6 +98,7 @@ const defaultSettings = {
   battleshipMoveSound: true,
   paperSoccerMoveSound: true,
   racetrackMoveSound: true,
+  fourInARowMoveSound: true,
   hangmanEffects: false,
   ambient: false,
   vibration: false,
@@ -207,6 +209,24 @@ export function validBattleshipHistoryEntry(entry) {
   );
 }
 
+function normalizeFourInARowStore(saved) {
+  const section = normalizeLoggedMatchStore(saved, restoreFourInARow);
+  const players = (section.active ?? section.completed)?.players;
+  if (!players) return section;
+  const previous = saved?.session;
+  const validWins =
+    Array.isArray(previous?.wins) &&
+    previous.wins.length === 2 &&
+    previous.wins.every((wins) => Number.isSafeInteger(wins) && wins >= 0);
+  return {
+    ...section,
+    session: ticTacToeSessionForPlayers(
+      validWins && Array.isArray(previous.playerIds) ? previous : null,
+      players,
+    ),
+  };
+}
+
 export function normalizeStore(stored = {}) {
   const dots = { ...defaultDotsAndBoxes(), ...stored.games?.dotsAndBoxes };
   const history = Array.isArray(dots.history) ? dots.history : [];
@@ -278,6 +298,7 @@ export function normalizeStore(stored = {}) {
       hangman: { ...hangman, history: hangmanHistory, last: hangmanLast },
       paperSoccer: normalizeLoggedMatchStore(stored.games?.paperSoccer, restorePaperSoccerGame),
       racetrack: normalizeLoggedMatchStore(stored.games?.racetrack, restoreRacetrackGame),
+      fourInARow: normalizeFourInARowStore(stored.games?.fourInARow),
       battleship: {
         active: activeBattleship,
         history: battleshipHistory,
