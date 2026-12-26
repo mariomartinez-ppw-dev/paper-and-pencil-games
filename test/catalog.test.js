@@ -3,6 +3,8 @@ import test from 'node:test';
 
 import { setLocale } from '../src/i18n.js';
 import { renderCatalog } from '../src/screens/catalog.js';
+import { renderGameMenu } from '../src/screens/menu.js';
+import { activeGamesFor, battleshipProgress } from '../src/state/game-navigation.js';
 
 test('renders all available games without progress labels', () => {
   setLocale('en');
@@ -73,4 +75,20 @@ test('shows a direct resume action and labels only for the active games', () => 
     ],
   );
   assert.doesNotMatch(html, /game-progress-dot/);
+});
+
+test('Sea Battle uses the saved match roster in the catalog and the game menu', () => {
+  setLocale('en');
+  const battleship = {
+    active: { phase: 'battle', turn: 1 },
+    players: [{ name: 'Ana' }, { name: 'Luis & Co.' }],
+    last: [{ name: 'Other player' }, { name: 'Another player' }],
+  };
+  const activeGames = activeGamesFor({ games: { battleship } });
+  const catalog = renderCatalog(() => 0.5, { activeGames, recentId: 'battleship' });
+  const menu = renderGameMenu('battleship', battleshipProgress(battleship));
+
+  assert.match(catalog, /Luis &amp; Co\. to play/);
+  assert.match(menu, /Luis &amp; Co\. to play/);
+  assert.equal(battleship.active.players, undefined);
 });

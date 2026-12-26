@@ -25,11 +25,17 @@ export function recordPlayedGame(id) {
   }
 }
 
+export function battleshipProgress({ active, players }) {
+  return active && { ...active, players };
+}
+
 export function activeGamesFor(store) {
   return new Map(
     Object.entries(gameIds).flatMap(([key, id]) => {
-      const game = store.games[key]?.active;
-      return game && !game.done && game.phase !== 'finished' ? [[id, game]] : [];
+      const entry = store.games[key];
+      const game = entry?.active;
+      if (!game || game.done || game.phase === 'finished') return [];
+      return [[id, id === gameIds.battleship ? battleshipProgress(entry) : game]];
     }),
   );
 }

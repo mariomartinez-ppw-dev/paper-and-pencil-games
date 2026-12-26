@@ -92,7 +92,12 @@ import {
   renderRacetrackRules,
 } from './games/racetrack/view.js';
 import { gameActionPrefix, gameById, gameIds, games } from './games/registry.js';
-import { activeGamesFor, mostRecentActiveGame, recordPlayedGame } from './state/game-navigation.js';
+import {
+  activeGamesFor,
+  battleshipProgress,
+  mostRecentActiveGame,
+  recordPlayedGame,
+} from './state/game-navigation.js';
 import {
   completeGameStore,
   ensureRegisteredGamePlayers,
@@ -814,7 +819,7 @@ function renderRoute() {
       break;
     }
     case 'racetrack-menu':
-      show(renderGameMenu(gameIds.racetrack, Boolean(racetrackStore.active), store.settings));
+      show(renderGameMenu(gameIds.racetrack, racetrackStore.active, store.settings));
       break;
     case 'racetrack-game':
       if (racetrackStore.active) showRacetrackGame(racetrackStore.active);
@@ -837,7 +842,7 @@ function renderRoute() {
       break;
     }
     case 'paper-soccer-menu':
-      show(renderPaperSoccerMenu(Boolean(paperSoccerStore.active), store.settings));
+      show(renderPaperSoccerMenu(paperSoccerStore.active, store.settings));
       break;
     case 'paper-soccer-game':
       if (paperSoccerStore.active) showPaperSoccerGame(paperSoccerStore.active);
@@ -860,7 +865,13 @@ function renderRoute() {
       break;
     }
     case 'battleship-menu':
-      show(renderBattleshipMenu(battleship.inProgress, store.settings, battleshipStore.options));
+      show(
+        renderBattleshipMenu(
+          battleship.inProgress && battleshipProgress(battleshipStore),
+          store.settings,
+          battleshipStore.options,
+        ),
+      );
       break;
     case 'battleship-players':
       show(renderBattleshipPlayers(battleshipStore.history));
@@ -889,7 +900,7 @@ function renderRoute() {
       break;
     }
     case 'menu':
-      show(renderMenu(Boolean(dotsStore.active), undefined, store.settings));
+      show(renderMenu(dotsStore.active, undefined, store.settings));
       break;
     case 'setup-board':
       show(renderBoardSetup({ showPlayerLabel: showPlayerSetupFor(gameIds.dotsAndBoxes) }));
@@ -916,7 +927,7 @@ function renderRoute() {
       break;
     }
     case 'tic-tac-toe-menu':
-      show(renderTicTacToeMenu(Boolean(ticTacToeStore.active), undefined, store.settings));
+      show(renderTicTacToeMenu(ticTacToeStore.active, undefined, store.settings));
       break;
     case 'tic-tac-toe-game':
       ticTacToeGame = ticTacToeGame?.done
@@ -957,7 +968,7 @@ function renderRoute() {
       show(renderTicTacToeRules());
       break;
     case 'hex-menu':
-      show(renderHexMenu(Boolean(hexStore.active), undefined, store.settings));
+      show(renderHexMenu(hexStore.active, undefined, store.settings));
       break;
     case 'hex-setup-board':
       show(
@@ -991,7 +1002,7 @@ function renderRoute() {
       show(renderHexRules());
       break;
     case 'sprouts-menu':
-      show(renderSproutsMenu(Boolean(sproutsStore.active), undefined, store.settings));
+      show(renderSproutsMenu(sproutsStore.active, undefined, store.settings));
       break;
     case 'sprouts-setup-spots':
       show(renderSproutsSpotSetup({ showPlayerLabel: showPlayerSetupFor(gameIds.sprouts) }));
@@ -1032,7 +1043,7 @@ function renderRoute() {
       show(renderSproutsRules());
       break;
     case 'hangman-menu':
-      show(renderHangmanMenu(Boolean(hangmanStore.active), store.settings));
+      show(renderHangmanMenu(hangmanStore.active, store.settings));
       break;
     case 'hangman-enter':
       show(

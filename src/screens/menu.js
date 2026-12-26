@@ -1,5 +1,7 @@
 import { t } from '../i18n.js';
 import { gameActionPrefix, gameById, gameIds } from '../games/registry.js';
+import { renderGameIcon } from '../game/game-picker.js';
+import { gameProgressDetail } from '../game/messages.js';
 import { renderGameOptionsDialog } from '../game/view.js';
 import { escapeHtml } from '../utils.js';
 
@@ -103,7 +105,7 @@ export function renderPaperDetails(random = Math.random) {
 
 export function renderGameMenu(
   gameId,
-  hasActiveGame,
+  activeGame,
   settings,
   random = Math.random,
   dialogOptions = {},
@@ -112,12 +114,30 @@ export function renderGameMenu(
   const prefix = gameActionPrefix(gameId);
   const className = gameId === gameIds.hangman ? ' hangman-menu' : '';
   const button = (action, key) => `<button data-action="${prefix}${action}">${t(key)}</button>`;
-  const resume = hasActiveGame ? button('resume', 'menu.resume') : '';
+  const detail = gameProgressDetail(activeGame);
+  const resumeLabel = t('menu.resume');
+  const resumeCopy = detail
+    ? `<span id="menu-resume-label">${resumeLabel}</span><span id="menu-resume-detail" class="menu-resume-detail note">${escapeHtml(detail)}</span>`
+    : resumeLabel;
+  const resumeDescription = detail
+    ? ' aria-labelledby="menu-resume-label" aria-describedby="menu-resume-detail"'
+    : '';
+  const resume = activeGame
+    ? `<button class="menu-primary"${resumeDescription} data-action="${prefix}resume">${resumeCopy}</button>`
+    : '';
+  const newGame = activeGame
+    ? button('new', 'menu.new')
+    : `<button class="menu-primary" data-action="${prefix}new">${t('menu.new')}</button>`;
   const trigger = `<button data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options">${t('game.options')}</button>`;
   const options = renderGameOptionsDialog(settings, { ...dialogOptions, gameId, fromMenu: true });
-  return `<div class="center menu-page${className}">${renderPaperDetails(random)}<h1>${escapeHtml(game.title)}</h1><p class="note">${t(game.descriptionKey)}</p><div class="menu">${resume}${button('new', 'menu.new')}${trigger}${button('players', 'players.title')}${button('rules', 'menu.rules')}<button data-action="catalog">${t('menu.catalog')}</button></div></div>${options}`;
+  return `<div class="center menu-page${className}">
+    ${renderPaperDetails(random)}
+    <header>${renderGameIcon(game.id)}<h1>${escapeHtml(game.title)}</h1><p class="note">${t(game.descriptionKey)}</p></header>
+    <div class="menu">${resume}${newGame}${trigger}${button('players', 'players.title')}${button('rules', 'menu.rules')}</div>
+    <button data-action="catalog">${t('menu.catalog')}</button>
+  </div>${options}`;
 }
 
-export function renderMenu(hasActiveGame, random, settings) {
-  return renderGameMenu(gameIds.dotsAndBoxes, hasActiveGame, settings, random);
+export function renderMenu(activeGame, random, settings) {
+  return renderGameMenu(gameIds.dotsAndBoxes, activeGame, settings, random);
 }

@@ -1,6 +1,7 @@
 import { renderGameIcon } from '../game/game-picker.js';
+import { gameProgressDetail } from '../game/messages.js';
 import { gameActionPrefix, gameById, games } from '../games/registry.js';
-import { displayPlayerName, formatNumber, t } from '../i18n.js';
+import { t } from '../i18n.js';
 import { escapeHtml } from '../utils.js';
 import { renderPaperDetails } from './menu.js';
 
@@ -16,19 +17,10 @@ function renderGameCard(game, active) {
   return `<button class="game-card" data-action="open-game" data-game="${game.id}">${renderGameIcon(game.id)}${title}${subtitle}<span class="game-card-progress">${progress}</span></button>`;
 }
 
-function continueDetail(game) {
-  if (game.phase === 'placement') return t('battleship.place');
-  if (game.turn !== 0 && game.turn !== 1) return t('catalog.inProgress');
-  const player = game.players?.[game.turn];
-  const name = player
-    ? displayPlayerName(player)
-    : t('common.player', { number: formatNumber(game.turn + 1) });
-  return t('catalog.turn', { name });
-}
-
 function renderContinue(game, active) {
   const title = t('catalog.continue', { game: game.title });
-  return `<button class="game-card game-card-continue" data-action="${gameActionPrefix(game.id)}resume" data-game="${game.id}">${renderGameIcon(game.id)}<span class="game-card-continue-copy"><span class="game-card-title">${escapeHtml(title)}</span><span class="game-card-subtitle">${escapeHtml(continueDetail(active))}</span></span></button>`;
+  const detail = gameProgressDetail(active) || t('catalog.inProgress');
+  return `<button class="game-card game-card-continue" data-action="${gameActionPrefix(game.id)}resume" data-game="${game.id}">${renderGameIcon(game.id)}<span class="game-card-continue-copy"><span class="game-card-title">${escapeHtml(title)}</span><span class="game-card-subtitle">${escapeHtml(detail)}</span></span></button>`;
 }
 
 export function renderCatalog(random = Math.random, { activeGames = new Map(), recentId } = {}) {

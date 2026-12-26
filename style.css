@@ -954,11 +954,45 @@ button.battleship-cell:active {
   stroke-width: 1.7;
   transform: rotate(-7deg);
 }
-.menu-page > h1,
-.menu-page > p,
-.menu-page > .menu {
+.menu-page {
+  justify-content: flex-start;
+  gap: 24px;
+  padding-block-start: clamp(8px, 14dvh - 24px, 96px);
+  overflow-wrap: anywhere;
+}
+.menu-page > :is(header, .menu, button) {
   position: relative;
   z-index: 1;
+}
+.menu-page > header {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.menu-page .game-icon {
+  width: 64px;
+  height: 64px;
+}
+.menu-page h1 {
+  transform: none;
+}
+.menu-page header > :is(h1, p) {
+  margin: 0;
+}
+.menu-page .menu {
+  grid-template-columns: minmax(0, 1fr);
+}
+.menu-page [data-action='open-game-options'] {
+  margin-block-start: 16px;
+}
+.menu-primary {
+  font-weight: 700;
+}
+.menu-resume-detail {
+  display: block;
+  font-size: 0.875em;
+  font-weight: 400;
 }
 .catalog-page {
   container-type: inline-size;
@@ -1076,7 +1110,7 @@ button.battleship-cell:active {
 .game-catalog .game-icon :is(path, circle) {
   vector-effect: non-scaling-stroke;
 }
-.game-catalog .game-icon path[opacity] {
+:is(.game-catalog, .menu-page) .game-icon path[opacity] {
   opacity: 1;
 }
 .game-catalog [data-game='sprouts'] .game-icon {
@@ -1099,8 +1133,11 @@ button.battleship-cell:active {
   gap: 12px;
   padding-inline: 14px;
   border-image-source: var(--button-border);
-  background-color: color-mix(in srgb, var(--settings-accent) 9%, var(--paper));
   text-align: start;
+}
+.game-card-continue[data-game],
+.menu-primary {
+  background-color: color-mix(in srgb, var(--settings-accent) 9%, var(--paper));
 }
 .game-card-continue .game-icon {
   color: var(--settings-accent);
@@ -2048,7 +2085,8 @@ button.battleship-cell:active {
   flex-direction: column;
   gap: 24px;
 }
-.settings > [data-action='catalog'] {
+:is(.settings, .menu-page) > [data-action='catalog'] {
+  align-self: stretch;
   flex-shrink: 0;
   margin-top: auto;
 }
