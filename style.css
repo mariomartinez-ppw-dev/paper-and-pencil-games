@@ -306,6 +306,9 @@ small,
 .menu {
   display: grid;
   gap: 12px;
+}
+.menu,
+.menu-page > [data-action='catalog'] {
   width: min(100%, 290px);
 }
 
@@ -2123,9 +2126,11 @@ button.battleship-cell:active {
   gap: 24px;
 }
 :is(.settings, .menu-page) > [data-action='catalog'] {
-  align-self: stretch;
   flex-shrink: 0;
   margin-top: auto;
+}
+.settings > [data-action='catalog'] {
+  align-self: stretch;
 }
 .settings > h2 {
   margin: 0;
