@@ -8,9 +8,51 @@ import {
 } from '../../state/app-store.js';
 import { renderGameMenu } from '../../screens/menu.js';
 import { gameIds } from '../registry.js';
-import { fleetSpec } from './fleet.js';
+import { battleshipSizes, fleetSpec } from './fleet.js';
 import { shipLines } from './board-view.js';
 import { defaultOptions } from './Game.js';
+import { shipProfile } from './ship-profiles.js';
+
+const fleetSizes = battleshipSizes.map((size) => ({
+  size,
+  ships: fleetSpec(size).sort((a, b) => b.length - a.length),
+}));
+const maxFleetLength = Math.max(
+  ...fleetSizes.map(({ ships }) => ships.reduce((total, { length }) => total + length, 0)),
+);
+const maxFleetGaps = Math.max(...fleetSizes.map(({ ships }) => ships.length - 1));
+
+export function renderBattleshipFleetPreview(size) {
+  const { ships } = fleetSizes.find((fleet) => fleet.size === size);
+  const profiles = ships
+    .map(
+      ({ id, length }) =>
+        `<span style="--ship-length:${length}">${shipProfile(id, 'horizontal', { divisionCount: length - 1 })}</span>`,
+    )
+    .join('');
+  return `<div class="battleship-preview-ships" aria-hidden="true">${profiles}</div>
+    <p class="battleship-option-note">${t('battleship.shipsEach', { count: ships.length })}</p>`;
+}
+
+function renderBoardSizeOptions(selectedSize) {
+  const locale = getLocale();
+  const formatFleet = new Intl.ListFormat(locale === 'en' ? 'en-GB' : locale);
+  const choices = fleetSizes
+    .map(({ size, ships }) => {
+      const fleet = formatFleet.format(ships.map(({ length }) => String(length)));
+      const label = t('battleship.boardSizeDescription', { size, count: ships.length, fleet });
+      return `<label>
+        <input type="radio" name="battleship-board-size" value="${size}" aria-label="${label}"${selectedSize === size ? ' checked autofocus' : ''}>
+        <span>${size} × ${size}</span>
+      </label>`;
+    })
+    .join('');
+  return `<div class="battleship-size-option" style="--fleet-max-length:${maxFleetLength};--fleet-max-gaps:${maxFleetGaps}">
+    <p class="battleship-size-label" id="battleship-size-label">${t('battleship.boardSize')}</p>
+    <div class="battleship-size-choices" role="radiogroup" aria-labelledby="battleship-size-label">${choices}</div>
+    <div class="battleship-fleet-preview" data-battleship-fleet-preview>${renderBattleshipFleetPreview(selectedSize)}</div>
+  </div>`;
+}
 
 export function battleshipDialogOptions(options, { fromMenu = false, faceTop } = {}) {
   const { size, salvo, peek } = options;
@@ -25,9 +67,6 @@ export function battleshipDialogOptions(options, { fromMenu = false, faceTop } =
     };
   }
 
-  const lengths = fleetSpec(size).map(({ length }) => String(length));
-  const locale = getLocale() === 'en' ? 'en-GB' : getLocale();
-  const fleet = new Intl.ListFormat(locale).format(lengths);
   const control = (option, label, note, attributes) => {
     const noteId = `battleship-${option}-help`;
     return `<div class="battleship-option-with-note">
@@ -35,12 +74,6 @@ export function battleshipDialogOptions(options, { fromMenu = false, faceTop } =
       <p class="battleship-option-note" id="${noteId}">${note}</p>
     </div>`;
   };
-  const board = control(
-    'size',
-    t('battleship.boardSize', { size }),
-    t('battleship.fleetSize', { count: lengths.length, fleet }),
-    'autofocus',
-  );
   const salvoControl = control(
     'salvo',
     renderOptionStateLabel('battleship.salvoOption', salvo),
@@ -59,7 +92,7 @@ export function battleshipDialogOptions(options, { fromMenu = false, faceTop } =
     matchSection: {
       id: 'game-options-next',
       title: 'battleship.nextGame',
-      controls: board + salvoControl + peekControl,
+      controls: renderBoardSizeOptions(size) + salvoControl + peekControl,
     },
   };
 }

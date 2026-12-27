@@ -46,6 +46,7 @@ import {
 import { battleshipSizes } from './games/battleship/fleet.js';
 import {
   battleshipDialogOptions,
+  renderBattleshipFleetPreview,
   renderBattleshipMenu,
   renderBattleshipPlayerDetails,
   renderBattleshipPlayers,
@@ -2450,6 +2451,18 @@ app.addEventListener('submit', (event) => {
 });
 
 app.addEventListener('change', (event) => {
+  if (event.target.matches('input[name="battleship-board-size"]:checked')) {
+    const dialog = event.target.closest(
+      'dialog[data-options-game="battleship"][data-options-menu="true"][open]',
+    );
+    const size = Number(event.target.value);
+    if (!dialog || !battleshipSizes.includes(size)) return;
+    battleshipStore.options.size = size;
+    save();
+    dialog.querySelector('[data-battleship-fleet-preview]').innerHTML =
+      renderBattleshipFleetPreview(size);
+    return;
+  }
   if (event.target.id === 'import-file') {
     importData(event.target);
     return;
@@ -2889,14 +2902,8 @@ app.addEventListener('click', (event) => {
       if (!dialog?.open) break;
       const option = data.battleshipOption;
       const options = battleshipStore.options;
-      if (option === 'size') {
-        const index = battleshipSizes.indexOf(options.size);
-        options.size = battleshipSizes[(index + 1) % battleshipSizes.length];
-      } else if (option === 'salvo' || option === 'peek') {
-        options[option] = !options[option];
-      } else {
-        break;
-      }
+      if (option !== 'salvo' && option !== 'peek') break;
+      options[option] = !options[option];
       save();
       const scrollTop = dialog.querySelector('.game-options-scroll').scrollTop;
       resetGameOptions(dialog);

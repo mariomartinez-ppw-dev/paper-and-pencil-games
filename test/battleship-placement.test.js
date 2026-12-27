@@ -300,8 +300,19 @@ test('Battleship menu links to its illustrated rules and renders the saved optio
     menu,
     /data-action="battleship-new"[^>]*>New game<\/button>\s*<button[^>]*data-action="open-game-options"[\s\S]*data-action="battleship-players"/,
   );
-  assert.match(menu, /data-battleship-option="size"[^>]*>Board: 6 × 6</);
-  assert.match(menu, /3 ships: 3, 2 and 2 squares/);
+  assert.match(menu, /id="battleship-size-label">Board size</);
+  assert.match(menu, /role="radiogroup" aria-labelledby="battleship-size-label"/);
+  assert.equal((menu.match(/type="radio" name="battleship-board-size"/g) ?? []).length, 3);
+  assert.match(
+    menu,
+    /value="6" aria-label="6 by 6, 3 ships each: 3, 2 and 2 squares long" checked/,
+  );
+  assert.match(
+    menu,
+    /value="10" aria-label="10 by 10, 5 ships each: 5, 4, 3, 3 and 2 squares long"/,
+  );
+  assert.equal((menu.match(/<svg class="battleship-profile"/g) ?? []).length, 3);
+  assert.match(menu, /class="battleship-option-note">3 ships each</);
   assert.match(
     menu,
     /data-battleship-option="salvo" aria-pressed="true" aria-describedby="battleship-salvo-help">Salvo: On</,

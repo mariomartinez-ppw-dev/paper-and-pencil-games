@@ -25,11 +25,21 @@ const shipProfiles = {
 
 let nextProfileId = 0;
 
-export function shipProfile(id, variant) {
+export function shipProfile(id, variant, { divisionCount = 0 } = {}) {
   const svg = shipProfiles[variant][id === 'patrolBoat' ? 'destroyer' : id];
   const prefix = 'battleship-profile-' + ++nextProfileId + '-';
-  return svg
+  const profile = svg
     .replace('<svg ', '<svg class="battleship-profile" aria-hidden="true" ')
     .replace(/id="([^"]+)"/g, 'id="' + prefix + '$1"')
     .replace(/url\(#([^)]+)\)/g, 'url(#' + prefix + '$1)');
+  if (!divisionCount) return profile;
+
+  // The horizontal profiles start their final ink path with the cell divisions.
+  return profile.replace(/<path d="([^"]+)"\/><\/svg>$/, (outline, path) => {
+    const divisions = path.split('Z', divisionCount).join('Z') + 'Z';
+    return outline.replace(
+      '</svg>',
+      `<path class="battleship-profile-divisions" d="${divisions}"/></svg>`,
+    );
+  });
 }
