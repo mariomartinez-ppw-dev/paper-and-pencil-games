@@ -1,4 +1,5 @@
 import { pencilStrokeAttributes } from '../../game/stroke.js';
+import { shipProfile } from './ship-profiles.js';
 
 export const hitStrokes = ['M7 7 Q19 18 33 33', 'M33 7 Q22 18 7 33'];
 
@@ -71,17 +72,20 @@ export function shipLines(id, length, { context, sunk = false } = {}) {
   </g>`;
 }
 
-function sunkLine(id, context, horizontal, impact) {
-  const clipId = `battleship-strike-${context}-${id}`;
-  const origin = impact.toFixed(2);
-  const ends = impact <= 50 ? [97, 3] : [3, 97];
-  return `<svg class="battleship-sunk-line${horizontal ? '' : ' vertical'}" viewBox="0 0 100 100" preserveAspectRatio="none">
-    <clipPath id="${clipId}"><path d="M3 44C22 17 43 0 56 0S83 17 97 44V56C83 83 69 100 56 100S22 83 3 56Z"/></clipPath>
-    <g${horizontal ? '' : ' transform="translate(100 0) rotate(90)"'}>
-      <g data-sunk-stroke clip-path="url(#${clipId})">${ends
-        .map((end) => `<path d="M${origin} 50H${end}"/>`)
-        .join('')}</g>
-    </g>
+function sunkLine(length, horizontal, impact) {
+  const longSide = length * 100;
+  const cross = horizontal ? 69 : 31;
+  const ends = [14, longSide - 14];
+  if (impact <= longSide / 2) ends.reverse();
+  const point = (along, across) => (horizontal ? `${along} ${across}` : `${across} ${along}`);
+  const paths = ends
+    .map((end) => {
+      const middle = (impact + end) / 2;
+      return `<path d="M${point(impact, cross)}Q${point(middle, cross + 3)} ${point(end, cross)}"/>`;
+    })
+    .join('');
+  return `<svg class="battleship-sunk-line" viewBox="0 0 ${horizontal ? `${longSide} 100` : `100 ${longSide}`}" fill="none" ${pencilStrokeAttributes}>
+    <g data-sunk-stroke>${paths}</g>
   </svg>`;
 }
 
@@ -93,19 +97,24 @@ export function shipDrawing(id, length, horizontal, { sunk = false, context } = 
   </svg>`;
 }
 
+export function shipOrientation(size, cells) {
+  const first = Math.min(...cells);
+  const last = Math.max(...cells);
+  return Math.floor(first / size) === Math.floor(last / size) ? 'horizontal' : 'vertical';
+}
+
 export function renderShip(
   size,
   { id, cells },
-  { selected = false, sunkAt, preview = false, invalid = false, context = 'placement' } = {},
+  { selected = false, sunkAt, preview = false, invalid = false } = {},
 ) {
   const start = Math.min(...cells);
-  const horizontal = Math.floor(start / size) === Math.floor(Math.max(...cells) / size);
+  const orientation = shipOrientation(size, cells);
+  const horizontal = orientation === 'horizontal';
   const row = Math.floor(start / size) + 2;
   const col = (start % size) + 2;
   const sunk = sunkAt !== undefined;
-  const impact = sunk
-    ? (((sunkAt - start) / (horizontal ? 1 : size) + 0.5) * 100) / cells.length
-    : undefined;
+  const impact = sunk ? ((sunkAt - start) / (horizontal ? 1 : size) + 0.5) * 100 : undefined;
   const classes = [
     'battleship-ship',
     selected && 'selected',
@@ -116,7 +125,7 @@ export function renderShip(
     .filter(Boolean)
     .join(' ');
   return `<span aria-hidden="true" ${preview ? 'data-preview-ship' : 'data-ship'}="${id}" class="${classes}"
-    style="grid-area:${row}/${col}/span ${horizontal ? 1 : cells.length}/span ${horizontal ? cells.length : 1}">${shipDrawing(id, cells.length, horizontal, { context: preview ? 'preview' : context })}${sunk ? sunkLine(id, context, horizontal, impact) : ''}</span>`;
+    style="grid-area:${row}/${col}/span ${horizontal ? 1 : cells.length}/span ${horizontal ? cells.length : 1}">${shipProfile(id, orientation)}${sunk ? sunkLine(cells.length, horizontal, impact) : ''}</span>`;
 }
 
 export function boardCoordinate(size, cell) {

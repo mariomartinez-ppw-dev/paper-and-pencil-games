@@ -42,6 +42,7 @@ test('the shared battle renders only current targets and public results', () => 
   html = renderBattleshipBattle(session.view(), hit);
   assert.equal((html.match(/data-fire-player="1"/g) ?? []).length, 36);
   assert.doesNotMatch(html, /data-fire-player="0"|data-ship=/);
+  assert.doesNotMatch(html, /data-ship-orientation=/);
   assert.equal((html.match(/>Hit!<\/span>/g) ?? []).length, 2);
   assert.equal((html.match(/<path data-shot-stroke/g) ?? []).length, 2);
   assert.match(html, /data-shot-result="hit"/);
@@ -73,7 +74,7 @@ test('Peek reveals only the holder’s fleet and respects its option', () => {
   assert.doesNotMatch(renderBattleshipBattle(disabled.view()), /data-battleship-peek/);
 });
 
-test('victory reveals both fleets and rematch keeps the same options and players', () => {
+test('victory keeps intact ships hidden and rematch keeps the same options and players', () => {
   let saved = ready({ salvo: true });
   let savedPlayers;
   const players = [
@@ -104,7 +105,7 @@ test('victory reveals both fleets and rematch keeps the same options and players
   assert.doesNotMatch(drawing, /battleship-smoke/);
   assert.doesNotMatch(drawing, /data-action="show-result"|data-fire-cell|data-battleship-peek/);
   const html = renderBattleshipGameOver(session.view());
-  assert.equal((html.match(/data-ship=/g) ?? []).length, 6);
+  assert.equal((html.match(/data-ship=/g) ?? []).length, 3);
   for (const action of [
     'show-result',
     'view-final-board',
@@ -139,7 +140,12 @@ test('victory reveals both fleets and rematch keeps the same options and players
   });
   assert.equal((replayHtml.match(/data-ship=/g) ?? []).length, 1);
   assert.equal((replayHtml.match(/data-sunk-stroke/g) ?? []).length, 1);
-  assert.match(replayHtml, /d="M83\.33 50H3".*d="M83\.33 50H97"/);
+  assert.match(replayHtml, /d="M250 69Q132 72 14 69".*d="M250 69Q268 72 286 69"/);
+  const notice = renderBattleshipBattle(publicView(frame), frame.boards[1].shots.at(-1));
+  const masks = [...notice.matchAll(/<mask id="([^"]+)"/g)].map(([, id]) => id);
+  assert.equal(masks.length, 3);
+  assert.equal(new Set(masks).size, masks.length);
+  for (const id of masks) assert.ok(notice.includes(`mask="url(#${id})"`));
   assert.match(replayHtml, /replay-controls floating-window top replay-controls-centered/);
   assert.doesNotMatch(replayHtml, /data-fire-cell|data-battleship-peek|open-game-options/);
   assert.deepEqual(replayFrame('battleship', replay, replay.moves.length), saved);

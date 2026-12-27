@@ -507,8 +507,12 @@ button.battleship-cell:active {
   stroke: none;
 }
 
-.battleship-ship.selected .battleship-hull-fill {
-  fill: color-mix(in srgb, currentColor 22%, var(--paper));
+.battleship-profile {
+  --papel: var(--paper);
+}
+
+.battleship-ship:is(.selected, .preview) .battleship-profile {
+  filter: drop-shadow(0 0 1px currentColor);
 }
 
 .battleship-drawing :is(.battleship-hatching path, .battleship-divisions) {
@@ -546,10 +550,6 @@ button.battleship-cell:active {
 
 .battleship-ship.preview {
   z-index: 3;
-}
-
-.battleship-ship.preview .battleship-hull {
-  stroke-width: 2.5;
 }
 
 .battleship-ship.preview.invalid {
@@ -644,7 +644,7 @@ button.battleship-cell:active {
 }
 
 .battleship-waters {
-  width: 100%;
+  width: min(100%, var(--board-height));
 }
 
 .battleship-waters-label {
@@ -676,7 +676,6 @@ button.battleship-cell:active {
   --strike-ink: var(--own-ink);
   container-type: inline-size;
   width: 100%;
-  max-height: var(--board-height);
 }
 
 .battleship-half:has(.battleship-peek[aria-pressed='true']) .battleship-board {
@@ -687,32 +686,43 @@ button.battleship-cell:active {
 .battleship-half .battleship-cell {
   display: grid;
   place-items: center;
+  position: relative;
 }
 
-.battleship-half .battleship-board .battleship-ship,
-.battleship-cell > :is(.battleship-hit, .battleship-miss) {
+.battleship-cell > .battleship-miss {
   opacity: var(--board-visibility, 100%);
 }
 
-.battleship-half [data-shot-ink='0'] {
+.battleship-battle [data-shot-ink='0'] {
   --shot-ink: var(--shot-blue);
 }
 
-.battleship-half [data-shot-ink='1'] {
+.battleship-battle [data-shot-ink='1'] {
   --shot-ink: var(--shot-rose);
 }
 
 .battleship-hit {
-  width: 56%;
+  position: absolute;
+  z-index: 3;
+  width: 42%;
+  overflow: visible;
+  left: var(--hit-x, 50%);
+  top: var(--hit-y, 50%);
+  translate: -50% -50%;
   stroke: var(--shot-ink);
 }
 
-.battleship-cell > :is(.battleship-hit, .battleship-miss) {
-  position: relative;
-  z-index: 3;
+[data-ship-orientation='horizontal'] {
+  --hit-y: 69%;
+}
+
+[data-ship-orientation='vertical'] {
+  --hit-x: 31%;
 }
 
 .battleship-miss {
+  position: relative;
+  z-index: 3;
   width: 18%;
   fill: var(--ink);
 }
@@ -722,22 +732,12 @@ button.battleship-cell:active {
   stroke: var(--strike-ink, var(--rival-ink));
 }
 
-.battleship-ship .battleship-sunk-line {
-  align-self: center;
-  height: var(--pencil-regular);
+.battleship-ship.sunk > .battleship-profile {
+  opacity: 0.5;
 }
 
-.battleship-ship .battleship-sunk-line.vertical {
-  justify-self: center;
-  width: var(--pencil-regular);
-  height: 100%;
-}
-
-.battleship-sunk-line [data-sunk-stroke] {
-  fill: none;
+.battleship-sunk-line {
   stroke: var(--strike-ink);
-  /* The clipped SVG band sets the visible width in either orientation. */
-  stroke-width: 100;
 }
 
 .battleship-cell.replay-shot-target {
@@ -840,7 +840,7 @@ button.battleship-cell:active {
   font: 17px/1 var(--app-font);
 }
 
-.battleship-message span:not([data-notice]) {
+.battleship-message > span:not([data-notice]) {
   font-size: 14px;
   line-height: 12px;
 }
@@ -857,6 +857,19 @@ button.battleship-cell:active {
   color: var(--ink);
   font-size: 16px;
   font-weight: 700;
+}
+
+.battleship-notice-ship {
+  display: inline-block;
+  width: min(4em, 100%);
+  vertical-align: middle;
+  color: var(--shot-ink);
+}
+
+.battleship-notice-ship > svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .battleship-center > .tools {
@@ -2564,7 +2577,8 @@ button.battleship-cell:active {
 .hex-board :is(.hex-cell, .hex-border, .hex-stone),
 .hex-swap-indicator :is(circle, path),
 .battleship-drawing path,
-.battleship-hit path {
+.battleship-hit path,
+.battleship-sunk-line path {
   stroke-width: var(--pencil-width, var(--pencil-regular));
   vector-effect: non-scaling-stroke;
 }

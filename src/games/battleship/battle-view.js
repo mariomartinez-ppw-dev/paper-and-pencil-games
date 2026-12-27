@@ -4,7 +4,15 @@ import { renderGameOptionsTrigger } from '../../game/view.js';
 import { displayPlayerName, formatNumber, t } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
 import { gameById, gameIds } from '../registry.js';
-import { boardCoordinate, hitStrokes, renderBoard, renderShip, shipDrawing } from './board-view.js';
+import {
+  boardCoordinate,
+  hitStrokes,
+  renderBoard,
+  renderShip,
+  shipDrawing,
+  shipOrientation,
+} from './board-view.js';
+import { shipProfile } from './ship-profiles.js';
 
 const playerName = (view, side) =>
   view.players?.[side]
@@ -34,7 +42,7 @@ function shotMark(shot) {
   if (shot.result === 'miss') {
     return '<svg class="battleship-miss" aria-hidden="true" viewBox="0 0 100 100"><path d="M6 50C4 22 26 4 48 5C73 0 96 20 95 47C100 73 77 94 53 95C26 99 8 77 6 50Z"/></svg>';
   }
-  return `<svg class="battleship-hit" aria-hidden="true" viewBox="0 0 40 40" fill="none" ${pencilStrokeAttributes}>${hitStrokes.map((stroke) => `<path data-shot-stroke d="${stroke}"/>`).join('')}</svg>`;
+  return `<svg class="battleship-hit" aria-hidden="true" viewBox="6 6 28 28" fill="none" ${pencilStrokeAttributes}>${hitStrokes.map((stroke) => `<path data-shot-stroke d="${stroke}"/>`).join('')}</svg>`;
 }
 
 export function renderBattleBoard(view, player, { peek, replaying, targetShot, drawing } = {}) {
@@ -47,17 +55,18 @@ export function renderBattleBoard(view, player, { peek, replaying, targetShot, d
   const sunk = new Map(
     board.shots.filter(({ result }) => result === 'sunk').map(({ shipId, cell }) => [shipId, cell]),
   );
-  const struckCells = new Set(
-    board.revealedShips.filter(({ id }) => sunk.has(id)).flatMap(({ cells }) => cells),
-  );
-  const visibleShips =
-    drawing && view.phase === 'finished'
-      ? board.revealedShips.filter(({ id }) => sunk.has(id))
-      : board.revealedShips;
+  const visibleShips = peek
+    ? board.revealedShips
+    : board.revealedShips.filter(({ id }) => sunk.has(id));
+  const occupied = new Map();
   const ships = visibleShips
-    .map((ship) =>
-      renderShip(size, ship, { sunkAt: sunk.get(ship.id), context: `battle-${player}` }),
-    )
+    .map((ship) => {
+      const orientation = shipOrientation(size, ship.cells);
+      const sunkAt = sunk.get(ship.id);
+      for (const cell of ship.cells)
+        occupied.set(cell, { orientation, sunk: sunkAt !== undefined });
+      return renderShip(size, ship, { sunkAt });
+    })
     .join('');
   const label = t(peek ? 'battleship.ownWaters' : 'battleship.waters', {
     player: playerName(view, target),
@@ -68,13 +77,13 @@ export function renderBattleBoard(view, player, { peek, replaying, targetShot, d
     label,
     (cell, coord, area) => {
       const recorded = hits.get(cell);
-      const struck = struckCells.has(cell);
+      const ship = occupied.get(cell);
       const targeted = targetShot?.player === player && targetShot.cell === cell;
       const color = peek ? target : player;
       const attrs = `class="battleship-cell${targeted ? ' replay-shot-target' : ''}" style="${area}"
-      data-shot-ink="${color}"${recorded ? ` data-shot-result="${recorded.result}" data-shot-cell="${cell}"` : ''}`;
+      data-shot-ink="${color}"${ship ? ` data-ship-orientation="${ship.orientation}"` : ''}${recorded ? ` data-shot-result="${recorded.result}" data-shot-cell="${cell}"` : ''}`;
       const description =
-        struck && recorded?.result !== 'sunk'
+        ship?.sunk && recorded?.result !== 'sunk'
           ? `${coord}, ${t('battleship.shipSunk')}`
           : recorded
             ? `${coord}, ${shotMessage(recorded)}`
@@ -143,8 +152,12 @@ export function renderBattleshipBattle(view, shot = null, replay = null, drawing
   const finished = view.phase === 'finished';
   const opening = !view.boards.some((board) => board.shots.length);
   const message = shot ? shotMessage(shot) : opening ? t('battleship.tableNote') : '';
+  const noticeShip = () =>
+    shot?.result === 'sunk'
+      ? ` <span class="battleship-notice-ship" data-shot-ink="${1 - shot.player}" aria-hidden="true">${shipProfile(shot.shipId, 'detail')}</span>`
+      : '';
   const face = (player) => `<div class="battleship-message${player ? ' top' : ''}">
-    <span data-battleship-message${shot ? ` data-notice="${shot.result}"` : ''}${player ? ' aria-hidden="true"' : ' role="status"'}>${message}</span>
+    <span data-battleship-message${shot ? ` data-notice="${shot.result}"` : ''}${player ? ' aria-hidden="true"' : ' role="status"'}>${message}${noticeShip()}</span>
   </div>`;
   const center = replay
     ? renderReplayControls(replay, { placement: 'center' })

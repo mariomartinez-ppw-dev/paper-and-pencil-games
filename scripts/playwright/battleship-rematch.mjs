@@ -107,8 +107,8 @@ export const runBattleshipRematch = async (page, theme = 'light') => {
   await page.waitForURL('**/#/games/battleship/game-over');
   await finalBoard.click();
   await result.waitFor({ state: 'hidden' });
-  if ((await page.locator('[data-battle-board] [data-ship]').count()) !== 6) {
-    throw new Error('Both fleets should appear on the final board');
+  if ((await page.locator('[data-battle-board] [data-ship]').count()) !== 3) {
+    throw new Error('Only sunk ships should appear on the final board');
   }
   await button('Show result').first().click();
   await result.waitFor();
