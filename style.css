@@ -765,35 +765,51 @@ button.battleship-cell:active {
   position: absolute;
   inset: 0;
   color: var(--ink);
+  font-size: 18px;
   font-weight: 700;
   pointer-events: none;
 }
 
-.battleship-board[data-aim]::before,
-.battleship-board[data-aim]::after {
+.battleship-cell:is([data-aim-mark='guide'], [data-aim-mark='target'])::before {
   content: '';
-  background: color-mix(in srgb, var(--fleet-ink) 16%, transparent);
+  position: absolute;
+  inset: 8%;
+  background-color: var(--ink);
+  opacity: 0.28;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='none' stroke='black' stroke-width='1.35' stroke-linecap='round' d='M1 8Q5 4 9 1M1 15Q8 8 16 1M2 21Q11 11 22 1M1 27Q14 15 28 1M2 33Q18 16 34 1M1 39Q19 22 39 2M8 39Q23 23 39 8M14 39Q27 28 38 15M21 39Q30 29 39 21M28 39Q34 34 39 28M34 39L39 34'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
   pointer-events: none;
 }
 
-.battleship-board[data-aim]::before {
-  grid-area: var(--aim-row) / 2 / span 1 / -1;
+.battleship-cell[data-aim-mark='target'] {
   z-index: 1;
-}
-
-.battleship-board[data-aim]::after {
-  grid-area: 2 / var(--aim-column) / -1 / span 1;
-  z-index: 1;
-}
-
-.battleship-cell[data-aim-cell] {
-  z-index: 1;
-  outline: 2px solid var(--fleet-ink);
+  outline: 2px solid color-mix(in srgb, var(--ink) 78%, transparent);
   outline-offset: -2px;
 }
 
-.battleship-cell[data-aim-cell]:not(button) {
+.battleship-cell[data-aim-mark='target']::before {
+  opacity: 0.78;
+}
+
+.battleship-cell[data-aim-mark='target']:not(button) {
   outline-style: dashed;
+}
+
+.battleship-coordinate[data-aim-mark='label'] {
+  position: relative;
+}
+
+.battleship-coordinate[data-aim-mark='label']::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: max(1.2em, calc(100% + 0.28em));
+  height: 1.15em;
+  border: 1px solid color-mix(in srgb, var(--ink) 78%, transparent);
+  border-radius: 52% 48% 46% 54% / 47% 54% 46% 53%;
+  transform: translate(-50%, -50%) rotate(-7deg);
+  pointer-events: none;
 }
 
 .battleship-cell > .battleship-miss {

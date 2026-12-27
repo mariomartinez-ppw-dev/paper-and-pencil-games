@@ -141,13 +141,13 @@ export function renderBoard(size, label, renderCell, ships) {
   const columnLabels = coords
     .map(
       (letter, i) =>
-        `<span aria-hidden="true" class="battleship-coordinate" style="grid-area:1/${i + 2}">${letter}</span>`,
+        `<span aria-hidden="true" class="battleship-coordinate" data-board-column="${i}" style="grid-area:1/${i + 2}">${letter}</span>`,
     )
     .join('');
   const rowLabels = coords
     .map(
       (_, i) =>
-        `<span aria-hidden="true" class="battleship-coordinate" style="grid-area:${i + 2}/1">${i + 1}</span>`,
+        `<span aria-hidden="true" class="battleship-coordinate" data-board-row="${i}" style="grid-area:${i + 2}/1">${i + 1}</span>`,
     )
     .join('');
   const cells = Array.from({ length: size ** 2 }, (_, cell) => {

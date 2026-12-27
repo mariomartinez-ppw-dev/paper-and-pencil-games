@@ -271,10 +271,9 @@ export function bindBattleshipBattle(
     if (!aim?.cell) return;
     const board = aim.cell.closest('.battleship-board');
     const waters = board.closest('.battleship-waters');
-    aim.cell.removeAttribute('data-aim-cell');
-    board.removeAttribute('data-aim');
-    board.style.removeProperty('--aim-row');
-    board.style.removeProperty('--aim-column');
+    board.querySelectorAll('[data-aim-mark]').forEach((mark) => {
+      mark.removeAttribute('data-aim-mark');
+    });
     waters.classList.remove('aiming');
     waters.querySelector('[data-aim-coordinate]').textContent = '';
     aim.cell = null;
@@ -308,11 +307,19 @@ export function bindBattleshipBattle(
     if (!cell || !board.contains(cell)) return null;
 
     const index = Number(cell.dataset.battleCell);
+    const row = Math.floor(index / aim.size);
+    const column = index % aim.size;
     const waters = board.closest('.battleship-waters');
-    board.style.setProperty('--aim-row', Math.floor(index / aim.size) + 2);
-    board.style.setProperty('--aim-column', (index % aim.size) + 2);
-    board.setAttribute('data-aim', '');
-    cell.setAttribute('data-aim-cell', '');
+    const cells = board.querySelectorAll('[data-battle-cell]');
+    for (let guide = row * aim.size; guide < index; guide++) {
+      cells[guide].dataset.aimMark = 'guide';
+    }
+    for (let guide = column; guide < index; guide += aim.size) {
+      cells[guide].dataset.aimMark = 'guide';
+    }
+    board.querySelector(`[data-board-row="${row}"]`).dataset.aimMark = 'label';
+    board.querySelector(`[data-board-column="${column}"]`).dataset.aimMark = 'label';
+    cell.dataset.aimMark = 'target';
     waters.classList.add('aiming');
     waters.querySelector('[data-aim-coordinate]').textContent = boardCoordinate(aim.size, index);
     aim.cell = cell;
