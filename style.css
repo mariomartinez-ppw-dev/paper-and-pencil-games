@@ -320,6 +320,7 @@ small,
 
 .battleship-placement,
 .battleship-battle,
+.battleship-rules,
 .battleship-menu-hit,
 .battleship-size-option {
   --shot-blue: color-mix(in srgb, var(--ink) 22%, #1876ac);
@@ -327,7 +328,13 @@ small,
 }
 
 :root[data-theme='dark']
-  :is(.battleship-placement, .battleship-battle, .battleship-menu-hit, .battleship-size-option) {
+  :is(
+    .battleship-placement,
+    .battleship-battle,
+    .battleship-rules,
+    .battleship-menu-hit,
+    .battleship-size-option
+  ) {
   --shot-blue: #79c6f4;
   --shot-rose: #ff92b5;
 }
@@ -430,7 +437,10 @@ small,
   );
   display: grid;
   grid-template-columns: var(--coordinate-gutter) repeat(var(--board-size), minmax(0, 1fr));
-  grid-template-rows: var(--coordinate-gutter) repeat(var(--board-size), minmax(0, 1fr));
+  grid-template-rows: var(--coordinate-gutter) repeat(
+      var(--board-rows, var(--board-size)),
+      minmax(0, 1fr)
+    );
   width: min(100%, 440px);
   aspect-ratio: 1;
   isolation: isolate;
@@ -747,7 +757,7 @@ button.battleship-cell:active {
   --strike-ink: var(--rival-ink);
 }
 
-.battleship-half .battleship-cell {
+:is(.battleship-half, .battleship-rules) .battleship-cell {
   display: grid;
   place-items: center;
   position: relative;
@@ -791,7 +801,7 @@ button.battleship-cell:active {
   opacity: 0.78;
 }
 
-.battleship-cell[data-aim-mark='target']:not(button) {
+.battleship-cell[data-battle-cell][data-aim-mark='target']:not(button) {
   outline-style: dashed;
 }
 
@@ -820,7 +830,7 @@ button.battleship-cell:active {
   --shot-ink: var(--shot-blue);
 }
 
-.battleship-battle [data-shot-ink='1'] {
+:is(.battleship-battle, .battleship-rules) [data-shot-ink='1'] {
   --shot-ink: var(--shot-rose);
 }
 
@@ -1131,34 +1141,46 @@ button.battleship-cell:active {
   vector-effect: non-scaling-stroke;
 }
 
-.battleship-rules .rules-illustration svg {
-  fill: none;
-  background: transparent;
+#app:has(.battleship-rules) {
+  height: 100dvh;
 }
 
-.battleship-rule-grid {
-  --pencil-width: var(--pencil-fine);
-  fill: none;
-  stroke: var(--rules-pending);
-  opacity: 0.6;
+.battleship-rules {
+  --coordinate-gutter: 0px;
+  --fleet-ink: var(--shot-blue);
+  --strike-ink: var(--shot-rose);
+  --rules-illustration-height: calc(3 * var(--rules-cell) + 2 * var(--rules-illustration-inset));
 }
 
-.battleship-rule-ship {
-  --strike-ink: var(--rules-player-two);
-  color: var(--rules-player-one);
+.battleship-rules .rules-steps {
+  /* Keep the pane usable when large text pushes it below the fold. */
+  min-height: 7rem;
+  align-content: start;
+  overflow-y: auto;
 }
 
-.battleship-rule-miss {
-  fill: var(--rules-diagram-ink);
+@media (max-height: 25rem) {
+  #app:has(.battleship-rules) {
+    height: auto;
+  }
+
+  .battleship-rules .rules-steps {
+    overflow: visible;
+  }
 }
 
-.battleship-rules .battleship-rule-fire .accent,
-.battleship-rules .battleship-rule-hit .accent {
-  stroke: var(--rules-player-one);
+.battleship-rules .rules-step {
+  grid-template-columns: var(--rules-illustration-width) minmax(0, 1fr);
 }
 
-.battleship-rule-win .battleship-rule-ship {
-  --strike-ink: var(--rules-player-one);
+.battleship-rules .rules-copy {
+  overflow-wrap: anywhere;
+}
+
+.battleship-rules .battleship-board {
+  width: calc(4 * var(--rules-cell));
+  height: calc(3 * var(--rules-cell));
+  aspect-ratio: auto;
 }
 
 .doodle {
@@ -2785,7 +2807,7 @@ button.battleship-cell:active {
   width: calc(3 * var(--rules-cell));
   height: calc(3 * var(--rules-cell));
 }
-.rules-illustration svg :is(path, circle, rect, line, polygon, polyline),
+.rules-illustration > svg :is(path, circle, rect, line, polygon, polyline),
 .board-edge,
 .pencil-dot,
 .ttt-grid path,

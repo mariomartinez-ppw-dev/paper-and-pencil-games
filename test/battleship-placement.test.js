@@ -332,30 +332,39 @@ test('Battleship menu links to its illustrated rules and renders the saved optio
   assert.equal(routeFromHash('#/games/battleship/how-to-play').name, 'battleship-rules');
   const rules = renderBattleshipRules();
   assert.equal((rules.match(/class="rules-step"/g) ?? []).length, 4);
-  assert.match(rules, /<h2>How to play<\/h2>/);
+  assert.match(rules, /<h2[^>]*>How to play<\/h2>/);
   assert.match(rules, /Find and sink the hidden fleet!/);
   assert.match(rules, /Hide your fleet/);
   assert.match(
     rules,
     /Place your ships while your rival looks away\. Hold Peek to see them later\./,
   );
-  assert.match(rules, /Hit, miss, sink<\/h3>/);
-  assert.match(rules, /Each shot marks a hit or a miss\. Hit every square of a ship to sink it\./);
+  assert.match(rules, /Slide to adjust, lift to fire\. You get one shot per turn\./);
+  assert.match(rules, /Miss, hit, sink<\/h3>/);
+  assert.match(rules, /A dot is a miss\. An X is a hit\. Hit every square of a ship to sink it\./);
   assert.match(rules, /Sink your rival's whole fleet\u00a0first\./);
-  const hide = rules.match(/<svg class="battleship-rule-hide"[^>]*>[\s\S]*?<\/svg>/)[0];
-  const win = rules.match(/<svg class="battleship-rule-win"[^>]*>[\s\S]*?<\/svg>/)[0];
-  assert.match(win, /viewBox="0 0 112 92"/);
-  assert.match(win, /battleship-rule-grid/);
-  assert.equal((win.match(/battleship-strike/g) ?? []).length, 2);
-  assert.equal(
-    win
-      .replaceAll('battleship-rule-win', 'battleship-rule-hide')
-      .replaceAll('battleship-hatch-win-', 'battleship-hatch-hide-')
-      .replaceAll('battleship-rule-ship sunk', 'battleship-rule-ship')
-      .replace(/<path class="battleship-strike"[^>]*\/>/g, ''),
-    hide,
+  assert.match(rules, /data-action="battleship-menu">Back<\/button>/);
+  const steps = [...rules.matchAll(/<article class="rules-step">([\s\S]*?)<\/article>/g)].map(
+    ([, step]) => step,
   );
-  assert.doesNotMatch(renderBattleshipRules(options), /Hold Peek/);
+  for (const step of steps) {
+    assert.match(step, /class="rules-illustration" aria-hidden="true"/);
+    assert.match(step, /class="battleship-grid"[^>]*viewBox="0 0 4 3"/);
+    assert.equal((step.match(/class="battleship-cell"/g) ?? []).length, 12);
+  }
+  const [hide, aim, hit, win] = steps;
+  assert.equal((hide.match(/class="battleship-profile"/g) ?? []).length, 2);
+  assert.doesNotMatch(hide, /battleship-sunk-line|battleship-hit/);
+  assert.equal((aim.match(/data-aim-mark="guide"/g) ?? []).length, 2);
+  assert.equal((aim.match(/data-aim-mark="target"/g) ?? []).length, 1);
+  assert.equal((hit.match(/class="battleship-hit"/g) ?? []).length, 4);
+  assert.match(hit, /class="battleship-miss"/);
+  assert.match(hit, /class="battleship-sunk-line"/);
+  assert.equal((win.match(/class="battleship-sunk-line"/g) ?? []).length, 2);
+  assert.equal((win.match(/class="battleship-hit"/g) ?? []).length, 5);
+  const salvoRules = renderBattleshipRules(options);
+  assert.match(salvoRules, /You get one shot per ship still afloat\./);
+  assert.doesNotMatch(salvoRules, /Hold Peek|one shot per turn/);
 });
 
 test('Sea Battle scores survive export and show the opponent, outcome, board and variant', () => {

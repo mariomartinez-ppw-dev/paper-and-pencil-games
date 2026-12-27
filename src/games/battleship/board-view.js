@@ -3,6 +3,14 @@ import { shipProfile } from './ship-profiles.js';
 
 export const hitStrokes = ['M7 7 Q19 18 33 33', 'M33 7 Q22 18 7 33'];
 
+export function shotMark(result) {
+  if (!result) return '';
+  if (result === 'miss') {
+    return '<svg class="battleship-miss" aria-hidden="true" viewBox="0 0 100 100"><path d="M6 50C4 22 26 4 48 5C73 0 96 20 95 47C100 73 77 94 53 95C26 99 8 77 6 50Z"/></svg>';
+  }
+  return `<svg class="battleship-hit" aria-hidden="true" viewBox="6 6 28 28" fill="none" ${pencilStrokeAttributes}>${hitStrokes.map((stroke) => `<path data-shot-stroke d="${stroke}"/>`).join('')}</svg>`;
+}
+
 const hull =
   'M2 17C2 10 8 6 16 6Q49 5 72 7C82 8 92 13 98 17C89 22 81 26 72 27Q45 29 16 28C7 28 2 24 2 17Z';
 
@@ -132,34 +140,50 @@ export function boardCoordinate(size, cell) {
   return `${String.fromCharCode(65 + (cell % size))}${Math.floor(cell / size) + 1}`;
 }
 
-export function renderBoard(size, label, renderCell, ships) {
-  const coords = Array.from({ length: size }, (_, i) => String.fromCharCode(65 + i));
-  const divisions = coords
-    .slice(1)
-    .map((_, i) => `M${i + 1} 0V${size}M0 ${i + 1}H${size}`)
-    .join('');
-  const columnLabels = coords
-    .map(
-      (letter, i) =>
-        `<span aria-hidden="true" class="battleship-coordinate" data-board-column="${i}" style="grid-area:1/${i + 2}">${letter}</span>`,
-    )
-    .join('');
-  const rowLabels = coords
-    .map(
-      (_, i) =>
-        `<span aria-hidden="true" class="battleship-coordinate" data-board-row="${i}" style="grid-area:${i + 2}/1">${i + 1}</span>`,
-    )
-    .join('');
-  const cells = Array.from({ length: size ** 2 }, (_, cell) => {
-    const row = Math.floor(cell / size);
-    const col = cell % size;
-    return renderCell(cell, boardCoordinate(size, cell), `grid-area:${row + 2}/${col + 2}`);
+export function renderBoard(columns, label, renderCell, ships, { rows = columns } = {}) {
+  const coords = Array.from({ length: columns }, (_, i) => String.fromCharCode(65 + i));
+  const divisions = Array.from({ length: Math.max(columns, rows) - 1 }, (_, i) => {
+    const line = i + 1;
+    return (
+      (line < columns ? `M${line} 0V${rows}` : '') + (line < rows ? `M0 ${line}H${columns}` : '')
+    );
   }).join('');
-  return `<div class="battleship-board" role="group" aria-label="${label}" style="--board-size:${size}">
+  const columnLabels = label
+    ? coords
+        .map(
+          (letter, i) =>
+            `<span aria-hidden="true" class="battleship-coordinate" data-board-column="${i}" style="grid-area:1/${i + 2}">${letter}</span>`,
+        )
+        .join('')
+    : '';
+  const rowLabels = label
+    ? Array.from(
+        { length: rows },
+        (_, i) =>
+          `<span aria-hidden="true" class="battleship-coordinate" data-board-row="${i}" style="grid-area:${i + 2}/1">${i + 1}</span>`,
+      ).join('')
+    : '';
+  const cells = Array.from({ length: columns * rows }, (_, cell) => {
+    const row = Math.floor(cell / columns);
+    const col = cell % columns;
+    return renderCell(cell, boardCoordinate(columns, cell), `grid-area:${row + 2}/${col + 2}`);
+  }).join('');
+  const accessibility = label ? `role="group" aria-label="${label}"` : 'aria-hidden="true"';
+  const dimensions = `--board-size:${columns}${rows !== columns ? `;--board-rows:${rows}` : ''}`;
+  return `<div class="battleship-board" ${accessibility} style="${dimensions}">
     ${columnLabels}${rowLabels}${cells}
-    <svg class="battleship-grid" aria-hidden="true" viewBox="0 0 ${size} ${size}" preserveAspectRatio="none">
-      <path d="M0 0H${size}V${size}H0Z${divisions}"/>
+    <svg class="battleship-grid" aria-hidden="true" viewBox="0 0 ${columns} ${rows}" preserveAspectRatio="none">
+      <path d="M0 0H${columns}V${rows}H0Z${divisions}"/>
     </svg>
     ${ships}
   </div>`;
+}
+
+export function aimGuideCells(columns, target) {
+  const row = Math.floor(target / columns);
+  const column = target % columns;
+  const guides = [];
+  for (let cell = row * columns; cell < target; cell++) guides.push(cell);
+  for (let cell = column; cell < target; cell += columns) guides.push(cell);
+  return guides;
 }

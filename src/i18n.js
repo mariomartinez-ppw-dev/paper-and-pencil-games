@@ -144,10 +144,13 @@ const catalogs = {
     'battleship.rules.hide.body': 'Place your ships while your rival looks away.',
     'battleship.rules.hide.peek': 'Hold Peek to see them later.',
     'battleship.rules.fire.title': 'Fire',
-    'battleship.rules.fire.body': 'On your turn, tap a square in your rival’s waters.',
-    'battleship.rules.hit.title': 'Hit, miss, sink',
+    'battleship.rules.fire.body':
+      "Touch a square in your rival's waters. Slide to adjust, lift to fire.",
+    'battleship.rules.fire.salvo': 'You get one shot per ship still afloat.',
+    'battleship.rules.fire.single': 'You get one shot per turn.',
+    'battleship.rules.hit.title': 'Miss, hit, sink',
     'battleship.rules.hit.body':
-      'Each shot marks a hit or a miss. Hit every square of a ship to sink it.',
+      'A dot is a miss. An X is a hit. Hit every square of a ship to sink it.',
     'battleship.rules.win.title': 'Win',
     'battleship.rules.win.body': "Sink your rival's whole fleet\u00a0first.",
     'battleship.ship.carrier': 'Carrier',
@@ -582,10 +585,13 @@ const catalogs = {
     'battleship.rules.hide.body': 'Coloca tus barcos mientras tu rival mira a otro lado.',
     'battleship.rules.hide.peek': 'Mantén pulsado Mirar para verlos más tarde.',
     'battleship.rules.fire.title': 'Dispara',
-    'battleship.rules.fire.body': 'En tu turno, toca una casilla en las aguas de tu rival.',
-    'battleship.rules.hit.title': 'Tocado, agua, hundido',
+    'battleship.rules.fire.body':
+      'Toca una casilla en las aguas de tu rival. Desliza para ajustar la puntería y levanta el dedo para disparar.',
+    'battleship.rules.fire.salvo': 'Tienes un disparo por cada barco propio a flote.',
+    'battleship.rules.fire.single': 'Tienes un disparo por turno.',
+    'battleship.rules.hit.title': 'Agua, tocado, hundido',
     'battleship.rules.hit.body':
-      'Cada disparo marca un acierto o agua. Acierta en todas las casillas de un barco para hundirlo.',
+      'Un punto es agua. Una X es un acierto. Acierta en todas las casillas de un barco para hundirlo.',
     'battleship.rules.win.title': 'Gana',
     'battleship.rules.win.body': 'Hunde toda la flota de tu rival antes de que hunda la tuya.',
     'battleship.ship.carrier': 'Portaaviones',

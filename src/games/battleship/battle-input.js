@@ -1,7 +1,7 @@
 import { animateStrokeSequence } from '../../game/stroke.js';
 import { routeFromHash } from '../../router.js';
 import { describePeekFleet, renderBattleBoard, renderBattleshipBattle } from './battle-view.js';
-import { boardCoordinate } from './board-view.js';
+import { aimGuideCells, boardCoordinate } from './board-view.js';
 
 const noticeDuration = 1100;
 const sunkNoticeDuration = 1800;
@@ -311,10 +311,7 @@ export function bindBattleshipBattle(
     const column = index % aim.size;
     const waters = board.closest('.battleship-waters');
     const cells = board.querySelectorAll('[data-battle-cell]');
-    for (let guide = row * aim.size; guide < index; guide++) {
-      cells[guide].dataset.aimMark = 'guide';
-    }
-    for (let guide = column; guide < index; guide += aim.size) {
+    for (const guide of aimGuideCells(aim.size, index)) {
       cells[guide].dataset.aimMark = 'guide';
     }
     board.querySelector(`[data-board-row="${row}"]`).dataset.aimMark = 'label';

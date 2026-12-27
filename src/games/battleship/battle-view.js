@@ -1,16 +1,15 @@
 import { renderReplayControls, renderResultDialog } from '../../game/shared-view.js';
-import { pencilStrokeAttributes } from '../../game/stroke.js';
 import { renderGameOptionsTrigger } from '../../game/view.js';
 import { displayPlayerName, formatNumber, t } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
 import { gameById, gameIds } from '../registry.js';
 import {
   boardCoordinate,
-  hitStrokes,
   renderBoard,
   renderShip,
   shipDrawing,
   shipOrientation,
+  shotMark,
 } from './board-view.js';
 import { shipProfile } from './ship-profiles.js';
 
@@ -35,14 +34,6 @@ function shotMessage(shot) {
   return t(`battleship.shot.${shot.result}`, {
     ship: shot.shipId ? t(`battleship.ship.${shot.shipId}`) : '',
   });
-}
-
-function shotMark(shot) {
-  if (!shot) return '';
-  if (shot.result === 'miss') {
-    return '<svg class="battleship-miss" aria-hidden="true" viewBox="0 0 100 100"><path d="M6 50C4 22 26 4 48 5C73 0 96 20 95 47C100 73 77 94 53 95C26 99 8 77 6 50Z"/></svg>';
-  }
-  return `<svg class="battleship-hit" aria-hidden="true" viewBox="6 6 28 28" fill="none" ${pencilStrokeAttributes}>${hitStrokes.map((stroke) => `<path data-shot-stroke d="${stroke}"/>`).join('')}</svg>`;
 }
 
 export function renderBattleBoard(view, player, { peek, replaying, targetShot, drawing } = {}) {
@@ -88,7 +79,7 @@ export function renderBattleBoard(view, player, { peek, replaying, targetShot, d
           : recorded
             ? `${coord}, ${shotMessage(recorded)}`
             : coord;
-      const mark = shotMark(recorded);
+      const mark = shotMark(recorded?.result);
       if (active && !recorded && !drawing?.queuedCells?.has(cell)) {
         return `<button type="button" ${attrs} data-fire-player="${player}" data-fire-cell="${cell}" aria-label="${description}">${mark}</button>`;
       }

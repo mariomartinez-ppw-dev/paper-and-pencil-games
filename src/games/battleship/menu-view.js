@@ -9,7 +9,7 @@ import {
 import { renderGameMenu } from '../../screens/menu.js';
 import { gameIds } from '../registry.js';
 import { battleshipSizes, fleetSpec } from './fleet.js';
-import { shipLines } from './board-view.js';
+import { aimGuideCells, renderBoard, renderShip, shotMark } from './board-view.js';
 import { defaultOptions } from './Game.js';
 import { shipProfile } from './ship-profiles.js';
 
@@ -144,50 +144,62 @@ export function renderBattleshipPlayerDetails(history, id) {
   );
 }
 
-const sea =
-  '<path class="battleship-rule-grid" d="M10 10Q48 9 101 10l-1 72q-43 1-90 0Z M10 34Q59 33 101 34M10 58Q59 57 100 58M33 10l-1 72M55 10v72M78 10l-1 72"/>';
-const hit = '<path class="rules-stroke accent" d="M39 16l11 12m0-12L39 28"/>';
+const rulesColumns = 4;
+const rulesFleet = [
+  { id: 'cruiser', cells: [0, 1, 2] },
+  { id: 'destroyer', cells: [10, 11] },
+];
 
-function ruleShip(context, id, row, column, length, sunk = false) {
-  const cellWidth = 22.5;
-  const cellHeight = 24;
-  const x = 10 + column * cellWidth;
-  const y = 10 + row * cellHeight;
-  const width = length * cellWidth;
-  return `<g class="battleship-rule-ship${sunk ? ' sunk' : ''}" transform="translate(${x} ${y}) scale(${width / 100} .7)">${shipLines(id, length, { context, sunk })}</g>`;
-}
-
-function ruleFleet(context, sunk) {
-  return (
-    ruleShip(context, 'cruiser', 0, 0, 3, sunk) + ruleShip(context, 'destroyer', 2, 2, 2, sunk)
+function ruleDiagram({ fleet = [], sunk = false, shots = {}, aim } = {}) {
+  const guides = aim === undefined ? [] : aimGuideCells(rulesColumns, aim);
+  const ships = fleet
+    .map((ship) => renderShip(rulesColumns, ship, { sunkAt: sunk ? ship.cells.at(-1) : undefined }))
+    .join('');
+  return renderBoard(
+    rulesColumns,
+    null,
+    (cell, _coord, area) => {
+      const onSunkShip = sunk && fleet.some((ship) => ship.cells.includes(cell));
+      const orientation = onSunkShip ? ' data-ship-orientation="horizontal"' : '';
+      const mark = cell === aim ? 'target' : guides.includes(cell) ? 'guide' : '';
+      const guide = mark ? ` data-aim-mark="${mark}"` : '';
+      return `<span class="battleship-cell" style="${area}"${orientation}${guide}>${shotMark(onSunkShip ? 'hit' : shots[cell])}</span>`;
+    },
+    ships,
+    { rows: 3 },
   );
 }
 
-export function renderBattleshipRules({ peek } = defaultOptions) {
+export function renderBattleshipRules({ peek, salvo } = defaultOptions) {
   const diagrams = [
-    ['hide', `${sea}${ruleFleet('hide', false)}`],
+    ['hide', ruleDiagram({ fleet: rulesFleet }), peek ? 'battleship.rules.hide.peek' : ''],
     [
       'fire',
-      `${sea}<path class="rules-stroke accent" d="M45 35q9 0 10 11-1 10-10 11-10-1-11-11 0-10 11-11Z M44 40v12m-5-6h12"/><path class="rules-stroke" d="M59 71l-6-14q-1-4 3-5l9 8q1-5 5-3l14 9 5 12"/>`,
+      ruleDiagram({ aim: 5 }),
+      salvo ? 'battleship.rules.fire.salvo' : 'battleship.rules.fire.single',
     ],
     [
       'hit',
-      `${sea}${ruleShip('hit', 'cruiser', 0, 1, 3)}${hit}<circle class="battleship-rule-miss" cx="22" cy="22" r="2.6"/>${ruleShip('hit-sunk', 'cruiser', 2, 1, 3, true)}`,
+      ruleDiagram({
+        fleet: [{ id: 'cruiser', cells: [9, 10, 11] }],
+        sunk: true,
+        shots: { 0: 'miss', 2: 'hit' },
+      }),
     ],
-    ['win', `${sea}${ruleFleet('win', true)}`],
+    ['win', ruleDiagram({ fleet: rulesFleet, sunk: true })],
   ];
   const steps = diagrams
     .map(
-      ([key, diagram], index) =>
+      ([key, diagram, extra], index) =>
         `<article class="rules-step">
-      <div class="rules-illustration"><svg class="battleship-rule-${key}" viewBox="0 0 112 92" aria-hidden="true" focusable="false">${diagram}</svg></div>
-      <div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`battleship.rules.${key}.title`)}</h3><p>${t(`battleship.rules.${key}.body`)}${key === 'hide' && peek ? ` ${t('battleship.rules.hide.peek')}` : ''}</p></div>
+      <div class="rules-illustration" aria-hidden="true" data-shot-ink="1">${diagram}</div>
+      <div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`battleship.rules.${key}.title`)}</h3><p>${t(`battleship.rules.${key}.body`)}${extra ? ` ${t(extra)}` : ''}</p></div>
     </article>`,
     )
     .join('');
   return `<section class="static-page rules-page battleship-rules">
-    <header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('battleship.rules.tagline')}</p></header>
-    <div class="rules-steps">${steps}</div>
+    <header><h2 id="battleship-rules-title">${t('menu.rules')}</h2><p class="rules-tagline">${t('battleship.rules.tagline')}</p></header>
+    <div class="rules-steps" role="region" aria-labelledby="battleship-rules-title" tabindex="0">${steps}</div>
     <button type="button" data-action="battleship-menu">${t('common.back')}</button>
   </section>`;
 }
