@@ -17,15 +17,16 @@ export function mountFourInARowMenuIcon(container, reducedMotion, entering) {
   if (!mark || !line) return;
 
   return bindMenuIconAnimation(mark.ownerSVGElement, reducedMotion, entering, () => {
-    const { frames, duration } = fallKeyframes(14.2, 450, 400);
+    const dropDelay = 500;
+    const { frames, duration } = fallKeyframes(14.2, 450);
     return [
-      mark.animate(frames, { delay: 500, duration, fill: 'forwards' }),
+      mark.animate(frames, { delay: dropDelay, duration, fill: 'forwards' }),
       line.animate(
         [
           { opacity: 1, strokeDashoffset: 1 },
           { opacity: 1, strokeDashoffset: 0 },
         ],
-        { delay: 1350, duration: 500, fill: 'forwards' },
+        { delay: dropDelay + duration, duration: 500, fill: 'forwards' },
       ),
       line.animate([{ opacity: 1 }, { opacity: 0 }], {
         delay: 2650,

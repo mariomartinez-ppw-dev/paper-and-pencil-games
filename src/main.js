@@ -1834,11 +1834,7 @@ function animateFourDrop(board, column, row, speed, onSettle) {
   board.querySelector('[data-four-target]')?.setAttribute('visibility', 'hidden');
   const height = landingY(row) - launchY;
   const fall = (430 * Math.sqrt(height / (landingY(fourRows - 1) - launchY))) / speed;
-  const { frames, duration } = fallKeyframes(
-    height,
-    fall,
-    2 * fall * (Math.sqrt(0.1) + Math.sqrt(0.01)),
-  );
+  const { frames, duration } = fallKeyframes(height, fall);
   const animation = board
     .querySelector('[data-four-falling-mark]')
     .animate(frames, { duration, fill: 'forwards' });
