@@ -125,6 +125,10 @@ export function boardCoordinate(size, cell) {
 
 export function renderBoard(size, label, renderCell, ships) {
   const coords = Array.from({ length: size }, (_, i) => String.fromCharCode(65 + i));
+  const divisions = coords
+    .slice(1)
+    .map((_, i) => `M${i + 1} 0V${size}M0 ${i + 1}H${size}`)
+    .join('');
   const columnLabels = coords
     .map(
       (letter, i) =>
@@ -143,6 +147,10 @@ export function renderBoard(size, label, renderCell, ships) {
     return renderCell(cell, boardCoordinate(size, cell), `grid-area:${row + 2}/${col + 2}`);
   }).join('');
   return `<div class="battleship-board" role="group" aria-label="${label}" style="--board-size:${size}">
-    ${columnLabels}${rowLabels}${cells}${ships}
+    ${columnLabels}${rowLabels}${cells}
+    <svg class="battleship-grid" aria-hidden="true" viewBox="0 0 ${size} ${size}" preserveAspectRatio="none">
+      <path d="M0 0H${size}V${size}H0Z${divisions}"/>
+    </svg>
+    ${ships}
   </div>`;
 }

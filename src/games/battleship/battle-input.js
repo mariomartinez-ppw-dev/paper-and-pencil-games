@@ -145,11 +145,14 @@ export function bindBattleshipBattle(
   }
 
   function shotStrokes(shot) {
+    if (shot.result === 'miss') {
+      return [{ duration: 80, sound: () => audio.playPencilTap('battleshipMoveSound') }];
+    }
+
     const pencil =
       (duration, continuous = true) =>
       () =>
         audio.playPencilStroke('battleshipMoveSound', { duration, continuous });
-    if (shot.result === 'miss') return [{ duration: 80, sound: pencil(80) }];
 
     const half = app.querySelector(`[data-battle-side="${shot.player}"]`);
     const mark = half.querySelectorAll(`[data-shot-cell="${shot.cell}"] [data-shot-stroke]`);

@@ -37,7 +37,7 @@ export function createAudioService(settings) {
   let fourImpactData;
   let fourImpactsDecoding = false;
   const fourImpactBuffers = {};
-  let keyPressBuffer;
+  let tapBuffer;
   let heartbeatBuffer;
   let lossBuffer;
   let hangmanCue;
@@ -319,19 +319,14 @@ export function createAudioService(settings) {
     if (settings.vibration && navigator.vibrate) navigator.vibrate(duration);
   }
 
-  function playKeyPress() {
-    vibrate(12);
-    if (!settings.sound || !settings.hangmanKeySound) return;
-    const current = audio();
-    if (!current) return;
-
-    if (!keyPressBuffer) {
-      keyPressBuffer = current.createBuffer(
+  function playTap(current) {
+    if (!tapBuffer) {
+      tapBuffer = current.createBuffer(
         1,
         Math.ceil(current.sampleRate * 0.035),
         current.sampleRate,
       );
-      const samples = keyPressBuffer.getChannelData(0);
+      const samples = tapBuffer.getChannelData(0);
       for (let index = 0; index < samples.length; index++) {
         const time = index / current.sampleRate;
         const attack = Math.min(time / 0.001, 1);
@@ -342,12 +337,23 @@ export function createAudioService(settings) {
 
     const source = current.createBufferSource();
     const filter = current.createBiquadFilter();
-    source.buffer = keyPressBuffer;
+    source.buffer = tapBuffer;
     filter.type = 'lowpass';
     filter.frequency.value = 1800;
     source.connect(filter).connect(current.destination);
     source.onended = () => filter.disconnect();
     source.start();
+  }
+
+  function playKeyPress() {
+    vibrate(12);
+    if (!settings.sound || !settings.hangmanKeySound) return;
+    const current = audio();
+    if (current) playTap(current);
+  }
+
+  function playPencilTap(soundSetting) {
+    if (strokeSoundEnabled(soundSetting)) playTap(context);
   }
 
   function stopHangmanCue() {
@@ -437,6 +443,7 @@ export function createAudioService(settings) {
     playKeyPress,
     playMove,
     playPencilStroke,
+    playPencilTap,
     playScoreTone,
     prepareFourImpacts,
     stopHangmanCue,
