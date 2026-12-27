@@ -1,4 +1,8 @@
 import { applyAction, createGame, fire, placeFleet } from '../../src/games/battleship/Game.js';
+import {
+  createGame as createPaperSoccerGame,
+  playMove as playPaperSoccerMove,
+} from '../../src/games/paper-soccer/Game.js';
 
 const players = [
   { id: 'qa-alice', name: 'Alice', color: '#FF004D' },
@@ -188,8 +192,17 @@ function finishedBattleshipStore() {
   return fixture;
 }
 
+function finishedPaperSoccerStore() {
+  const fixture = store({ language: 'es', theme: 'light' });
+  const ownGoal = [4, 3, 2, 1, 0, -1].map((y) => [4, y]);
+  const completed = ownGoal.reduce(playPaperSoccerMove, createPaperSoccerGame(0));
+  fixture.games.paperSoccer = { completed: { ...completed, players: fixture.players } };
+  return fixture;
+}
+
 export const hexFixtures = {
   battleshipCompleted: finishedBattleshipStore(),
+  paperSoccerCompleted: finishedPaperSoccerStore(),
   desktop7: store({ language: 'en', theme: 'light', active: active7 }),
   mobile9: store({ language: 'es', theme: 'dark', active: active9 }),
   swapPending: store({ language: 'en', theme: 'light', active: swapPending }),

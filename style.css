@@ -2913,7 +2913,7 @@ button.battleship-cell:active {
   .result-scores dd {
     font-size: 16px;
   }
-  .game-result:not(.battleship-battle + .game-result) .result-review-actions {
+  .race-game .result-review-actions {
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
   }
@@ -2944,9 +2944,23 @@ button.battleship-cell:active {
     font-size: 13px;
   }
 }
+@media (max-height: 600px) {
+  /* The outcome message needs room above the two action rows. */
+  .soccer-game .result-review-actions {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 540px) {
+  /* Keep full-size touch targets visible on both cards in short viewports. */
+  .result-review-actions {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
 @media (orientation: portrait) {
   .game-result-layout {
-    padding-block: clamp(0px, calc((700px - 100dvh) / 2), 68px);
+    padding-block: min(clamp(0px, calc((700px - 100dvh) / 2), 68px), max(0px, 50dvh - 220px));
   }
 }
 @media (max-height: 760px) and (orientation: portrait) {
@@ -2987,12 +3001,6 @@ button.battleship-cell:active {
     --result-inset: min(48px, 10dvh);
   }
 }
-@media (max-height: 480px) and (orientation: landscape) {
-  .battleship-battle + .game-result .result-review-actions {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
-}
 @media (max-height: 400px) and (orientation: landscape) {
   .hangman-game .game-result {
     width: min(calc(100% - 24px), 290px);
@@ -3007,6 +3015,11 @@ button.battleship-cell:active {
 }
 .battleship-battle + .game-result .game-result-layout {
   padding-block: 0;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .battleship-battle + .game-result {
+    width: min(calc(100% - 24px), 320px);
+  }
 }
 @keyframes result-card-deal {
   from {
@@ -4888,21 +4901,7 @@ button.battleship-cell:active {
 
 .four-game .game-result-layout {
   grid-template-rows: minmax(0, 1fr);
-  align-items: end;
-  padding-block: max(8px, env(safe-area-inset-top))
-    calc(
-      max(16px, env(safe-area-inset-bottom)) + var(--four-panel-height) + var(--four-gap) +
-        clamp(0px, (100dvh - 500px) / 3, 132px)
-    );
-}
-
-.four-game .result-review-actions {
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-}
-
-.four-game .result-review-actions > button {
-  padding-inline: 6px;
+  padding-block: max(8px, env(safe-area-inset-top), env(safe-area-inset-bottom));
 }
 
 [data-theme='dark'] .four-game .game-result::backdrop {
@@ -4914,6 +4913,10 @@ button.battleship-cell:active {
   --result-rotation: 0deg;
   --result-entry-y: 26dvh;
   --result-settle-y: 4px;
+}
+
+.four-game .result-face .result {
+  overflow-wrap: anywhere;
 }
 
 #game-options[data-options-game='four-in-a-row'] .restart-side {
@@ -4958,24 +4961,5 @@ button.battleship-cell:active {
 
   .four-game .game-result {
     width: min(calc(100% - 24px), 460px);
-  }
-
-  .four-game .result-face:has(.result-message) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-  }
-
-  .four-game .result-face:has(.result-message) .result {
-    justify-self: end;
-    margin-inline-end: 6px;
-  }
-
-  .four-game .result-message {
-    justify-self: start;
-  }
-
-  .four-game .game-result-actions {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

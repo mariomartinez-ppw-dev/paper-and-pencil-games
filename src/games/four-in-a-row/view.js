@@ -187,8 +187,12 @@ export function renderFourInARow(
         [
           {
             index: game.winner ?? game.turn,
-            resultKey: game.winner === null ? 'draw' : 'win',
-            message: game.winner === null ? '' : displayPlayerName(game.players[game.winner]),
+            title:
+              game.winner === null
+                ? t('game.result.draw')
+                : t('game.result.playerWins', {
+                    player: displayPlayerName(game.players[game.winner]),
+                  }),
           },
         ],
         {

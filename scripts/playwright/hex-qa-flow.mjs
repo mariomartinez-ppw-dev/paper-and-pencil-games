@@ -587,6 +587,29 @@ export async function runHexQa(page, fixtures, baseUrl, artifactDirectory) {
     }
     summary.push({ flow: 'shared-result-dialog-reopen', assertions: 29 });
 
+    await loadFixture(fixtures.paperSoccerCompleted, '/games/paper-soccer/game-over', {
+      width: 360,
+      height: 560,
+    });
+    await page.locator('#game-result[open]').waitFor();
+    assert(await resultCardsFit(), 'Paper Soccer shows all result actions at 360 × 560');
+    await screenshot('paper-soccer-short-portrait-results');
+    await page.setViewportSize({ width: 405, height: 871 });
+    assert(
+      await page.locator('.result-review-actions').evaluateAll((rows) =>
+        rows.every((row) => {
+          const [board, replay] = [...row.querySelectorAll('button')].map((button) =>
+            button.getBoundingClientRect(),
+          );
+          return (
+            Math.abs(board.top - replay.top) >= 48 && Math.abs(board.width - row.clientWidth) < 1
+          );
+        }),
+      ),
+      'Paper Soccer stacks full-width review actions in tall portrait',
+    );
+    summary.push({ flow: 'paper-soccer-portrait-results', assertions: 2 });
+
     await loadFixture(fixtures.battleshipCompleted, '/games/battleship/game-over', {
       width: 740,
       height: 360,
