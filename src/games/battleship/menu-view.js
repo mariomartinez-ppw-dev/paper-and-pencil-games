@@ -150,6 +150,15 @@ const rulesFleet = [
   { id: 'destroyer', cells: [10, 11] },
 ];
 
+function ruleHand(area) {
+  return `<svg class="battleship-rule-hand" style="${area}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 175 178" width="175" height="178" aria-hidden="true" focusable="false">
+    <g transform="translate(14 -4) rotate(-24)" stroke="currentColor" stroke-width="8.5" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d="M16 180Q-6 166 -19 147L-37 121Q-45 108 -35 101Q-26 96 -17 107L-13 112L-13 27Q-13 13 0 13Q13 13 13 27L13 66Q14 53 26 53Q39 53 39 67L39 71Q41 59 52 59Q65 60 65 74L65 80Q67 68 77 69Q90 71 90 86L89 132Q88 158 76 178" style="fill:var(--papel,transparent)"/>
+      <path d="M13 66L13 92M39 70L39 94M65 78L65 96"/>
+    </g>
+  </svg>`;
+}
+
 function ruleDiagram({ fleet = [], sunk = false, shots = {}, aim } = {}) {
   const guides = aim === undefined ? [] : aimGuideCells(rulesColumns, aim);
   const ships = fleet
@@ -163,7 +172,8 @@ function ruleDiagram({ fleet = [], sunk = false, shots = {}, aim } = {}) {
       const orientation = onSunkShip ? ' data-ship-orientation="horizontal"' : '';
       const mark = cell === aim ? 'target' : guides.includes(cell) ? 'guide' : '';
       const guide = mark ? ` data-aim-mark="${mark}"` : '';
-      return `<span class="battleship-cell" style="${area}"${orientation}${guide}>${shotMark(onSunkShip ? 'hit' : shots[cell])}</span>`;
+      const hand = cell === aim ? ruleHand(area) : '';
+      return `<span class="battleship-cell" style="${area}"${orientation}${guide}>${shotMark(onSunkShip ? 'hit' : shots[cell])}</span>${hand}`;
     },
     ships,
     { rows: 3 },

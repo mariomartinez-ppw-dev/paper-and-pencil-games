@@ -1183,6 +1183,21 @@ button.battleship-cell:active {
   aspect-ratio: auto;
 }
 
+.battleship-rule-hand {
+  --papel: var(--paper);
+  z-index: 4;
+  align-self: start;
+  justify-self: start;
+  height: 48px;
+  width: auto;
+  /* Align the fingertip in the SVG with the center of the target cell. */
+  margin-inline-start: calc(var(--rules-cell) / 2 - 5px);
+  margin-block-start: calc(var(--rules-cell) / 2 - 2px);
+  overflow: visible;
+  color: var(--ink);
+  pointer-events: none;
+}
+
 .doodle {
   position: absolute;
   pointer-events: none;
