@@ -107,6 +107,7 @@ const catalogs = {
     'battleship.rotate': 'Rotate',
     'battleship.ready': 'Ready',
     'battleship.board': 'Fleet placement board',
+    'battleship.placementHelp': 'Tap Edit to move your ships.',
     'battleship.editHelp':
       'Tap a ship to select it. Tap it again to rotate. Drag it or tap an empty square to move it.',
     'battleship.invalid': 'Keep ships inside the board and leave a gap, even diagonally.',
@@ -542,6 +543,7 @@ const catalogs = {
     'battleship.rotate': 'Girar',
     'battleship.ready': 'Listo',
     'battleship.board': 'Tablero de colocación',
+    'battleship.placementHelp': 'Toca Editar para mover tus barcos.',
     'battleship.editHelp':
       'Toca un barco para seleccionarlo y vuelve a tocarlo para girarlo. Arrástralo o toca una casilla vacía para moverlo.',
     'battleship.invalid':

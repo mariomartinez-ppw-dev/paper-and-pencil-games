@@ -1,6 +1,7 @@
 import { animateStrokeSequence } from '../../game/stroke.js';
 import { routeFromHash } from '../../router.js';
 import { describePeekFleet, renderBattleBoard, renderBattleshipBattle } from './battle-view.js';
+import { boardCoordinate } from './board-view.js';
 
 const noticeDuration = 1100;
 const sunkNoticeDuration = 1800;
@@ -18,6 +19,8 @@ export function bindBattleshipBattle(
   onFinish,
 ) {
   let hold = null;
+  let aim = null;
+  let touchShotPointer;
   let noticeTimer;
   let currentShot;
   let sequence;
@@ -56,6 +59,7 @@ export function bindBattleshipBattle(
     const player = Number(button.dataset.battleshipPeek);
     const peek = session.peek(player);
     if (!peek) return false;
+    cancelAim();
     const half = button.closest('[data-battle-side]');
     const rival = app.querySelector(`[data-battle-side="${1 - player}"]`);
     hold = { button, player, half, rival, ...input };
@@ -86,7 +90,7 @@ export function bindBattleshipBattle(
   }
 
   function leave() {
-    endPeek();
+    cancelInteractions();
     cancelDrawings();
     clearTimeout(noticeTimer);
     focusShots = false;
@@ -119,6 +123,7 @@ export function bindBattleshipBattle(
         }
       : null;
     battlefield.outerHTML = renderBattleshipBattle(view, shot, null, drawing);
+    if (aim) updateAim();
     orientOptions();
     if (optionsFocused) app.querySelector('[data-action="open-game-options"]')?.focus();
     else if (focusShots && !app.querySelector('#game-options')?.open) {
@@ -225,13 +230,12 @@ export function bindBattleshipBattle(
     });
   }
 
-  app.addEventListener('click', (event) => {
-    const control = event.target.closest('[data-fire-cell]');
-    if (!control || control.disabled || hold) return;
+  function fire(control, keyboard = false) {
+    if (!control?.matches('[data-fire-cell]:enabled') || hold) return;
     const shot = session.fire(Number(control.dataset.firePlayer), Number(control.dataset.fireCell));
     if (!shot) return;
     const view = session.view();
-    focusShots = event.detail === 0;
+    focusShots = keyboard;
     audio.vibrate(shot.result === 'miss' ? 12 : 35);
     if (reducedMotion.matches) cancelDrawings();
     queuedShots.push({ view, shot });
@@ -244,7 +248,76 @@ export function bindBattleshipBattle(
         app.querySelector('[data-fire-cell]:not(:disabled)')?.focus({ preventScroll: true });
       }
     }
+  }
+
+  app.addEventListener('click', (event) => {
+    if (event.pointerType === 'touch') return;
+    fire(event.target.closest('[data-fire-cell]'), event.detail === 0);
   });
+
+  app.addEventListener(
+    'click',
+    (event) => {
+      // A touch can still produce a click after the gesture was handled or canceled.
+      if (event.pointerType !== 'touch' || event.pointerId !== touchShotPointer) return;
+      touchShotPointer = undefined;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
+
+  function clearAimPreview() {
+    if (!aim?.cell) return;
+    const board = aim.cell.closest('.battleship-board');
+    const waters = board.closest('.battleship-waters');
+    aim.cell.removeAttribute('data-aim-cell');
+    board.removeAttribute('data-aim');
+    board.style.removeProperty('--aim-row');
+    board.style.removeProperty('--aim-column');
+    waters.classList.remove('aiming');
+    waters.querySelector('[data-aim-coordinate]').textContent = '';
+    aim.cell = null;
+  }
+
+  function cancelAim() {
+    clearAimPreview();
+    aim = null;
+  }
+
+  function cancelInteractions() {
+    cancelAim();
+    endPeek();
+  }
+
+  function updateAim(event) {
+    if (event) {
+      aim.x = event.clientX;
+      aim.y = event.clientY;
+    }
+    const half = app.querySelector(`[data-battle-side="${aim.player}"]`);
+    const board = half?.querySelector('.battleship-board');
+    if (!board?.querySelector('[data-fire-cell]:enabled')) {
+      cancelAim();
+      return null;
+    }
+    // Hit-test the visible board so capture and the upper board's rotation don't affect aiming.
+    const cell = document.elementFromPoint(aim.x, aim.y)?.closest('[data-battle-cell]');
+    if (cell && cell === aim.cell) return cell;
+    clearAimPreview();
+    if (!cell || !board.contains(cell)) return null;
+
+    const index = Number(cell.dataset.battleCell);
+    const waters = board.closest('.battleship-waters');
+    board.style.setProperty('--aim-row', Math.floor(index / aim.size) + 2);
+    board.style.setProperty('--aim-column', (index % aim.size) + 2);
+    board.setAttribute('data-aim', '');
+    cell.setAttribute('data-aim-cell', '');
+    waters.classList.add('aiming');
+    waters.querySelector('[data-aim-coordinate]').textContent = boardCoordinate(aim.size, index);
+    aim.cell = cell;
+    return cell;
+  }
 
   function revealSavedBattle() {
     if (routeFromHash(location.hash).name !== 'battleship-placement') return;
@@ -266,21 +339,52 @@ export function bindBattleshipBattle(
   });
 
   app.addEventListener('pointerdown', (event) => {
-    const button = event.target.closest('[data-battleship-peek]');
-    if (!button || !event.isPrimary || event.button !== 0) return;
-    if (startPeek(button, { pointerId: event.pointerId }))
-      button.setPointerCapture(event.pointerId);
+    if (event.pointerId === touchShotPointer) touchShotPointer = undefined;
+    if (!event.isPrimary || event.button !== 0) return;
+    const peek = event.target.closest('[data-battleship-peek]');
+    if (peek) {
+      if (startPeek(peek, { pointerId: event.pointerId })) peek.setPointerCapture(event.pointerId);
+      return;
+    }
+
+    const cell = event.target.closest('[data-battle-cell]');
+    if (event.pointerType !== 'touch' || !cell || aim || hold) return;
+    if (!cell.closest('.battleship-board').querySelector('[data-fire-cell]:enabled')) return;
+    touchShotPointer = event.pointerId;
+    aim = {
+      pointerId: event.pointerId,
+      player: Number(cell.closest('[data-battle-side]').dataset.battleSide),
+      size: session.view().options.size,
+    };
+    event.preventDefault();
+    // Capture on the app because the board can be replaced while salvo shots animate.
+    app.setPointerCapture(event.pointerId);
+    updateAim(event);
   });
 
-  function endPointer(event) {
+  function cancelPointer(event) {
+    if (aim?.pointerId === event.pointerId) cancelAim();
     if (hold?.pointerId === event.pointerId) endPeek();
   }
 
-  window.addEventListener('pointerup', endPointer);
-  window.addEventListener('pointercancel', endPointer);
-  app.addEventListener('lostpointercapture', endPointer);
+  window.addEventListener('pointermove', (event) => {
+    if (aim?.pointerId === event.pointerId) updateAim(event);
+  });
+  window.addEventListener('pointerup', (event) => {
+    if (aim?.pointerId === event.pointerId) {
+      const cell = updateAim(event);
+      cancelAim();
+      fire(cell);
+    }
+    if (hold?.pointerId === event.pointerId) endPeek();
+  });
+  window.addEventListener('pointercancel', cancelPointer);
+  app.addEventListener('lostpointercapture', (event) => {
+    // Ignore the cell's implicit capture loss when the app takes over.
+    if (event.target === app || event.target === hold?.button) cancelPointer(event);
+  });
   app.addEventListener('contextmenu', (event) => {
-    if (event.target.closest('[data-battleship-peek]')) event.preventDefault();
+    if (aim || event.target.closest('[data-battleship-peek]')) event.preventDefault();
   });
 
   app.addEventListener('keydown', (event) => {
@@ -298,7 +402,7 @@ export function bindBattleshipBattle(
   app.addEventListener('focusout', (event) => {
     if (hold?.button === event.target) endPeek();
   });
-  window.addEventListener('blur', endPeek);
+  window.addEventListener('blur', cancelInteractions);
   window.addEventListener('pagehide', () => {
     refreshOnReturn = isDrawing();
     leave();
@@ -310,11 +414,11 @@ export function bindBattleshipBattle(
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
-    endPeek();
+    cancelInteractions();
     if (!isDrawing()) return;
     cancelDrawings();
     revealSavedBattle();
   });
 
-  return { render, leave, endPeek };
+  return { render, leave, cancelInteractions };
 }

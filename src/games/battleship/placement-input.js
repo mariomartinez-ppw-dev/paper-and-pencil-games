@@ -45,18 +45,27 @@ export function bindBattleshipPlacement(app, session, render) {
       board,
       id: ship.id,
       pointerId: event.pointerId,
+      size: view.size,
       x: event.clientX,
       y: event.clientY,
       rowOffset: grabbed.row - start.row,
       columnOffset: grabbed.column - start.column,
-      first: board.querySelector('[data-value="0"]').getBoundingClientRect(),
+      grid: board.querySelector('.battleship-grid'),
     };
   });
 
   function position(event) {
+    const { clientX, clientY } = event;
+    const hit = document.elementFromPoint(clientX, clientY)?.closest('[data-battleship="cell"]');
+    if (hit && drag.board.contains(hit)) {
+      const { row, column } = cellPosition(drag.size, Number(hit.dataset.value));
+      return { row: row - drag.rowOffset, column: column - drag.columnOffset };
+    }
+
+    const { top, left, width, height } = drag.grid.getBoundingClientRect();
     return {
-      row: Math.floor((event.clientY - drag.first.top) / drag.first.height) - drag.rowOffset,
-      column: Math.floor((event.clientX - drag.first.left) / drag.first.width) - drag.columnOffset,
+      row: Math.floor(((clientY - top) * drag.size) / height) - drag.rowOffset,
+      column: Math.floor(((clientX - left) * drag.size) / width) - drag.columnOffset,
     };
   }
 
@@ -72,21 +81,27 @@ export function bindBattleshipPlacement(app, session, render) {
       drag.moving = true;
     }
     const destination = position(event);
-    if (drag.last?.row === destination.row && drag.last.column === destination.column) return;
-    drag.last = destination;
-    redrawPreview(drag.board, session.view(), session.preview(destination));
+    const previous = drag.last;
+    drag.last = { ...destination, x: event.clientX, y: event.clientY };
+    if (previous?.row !== destination.row || previous.column !== destination.column) {
+      redrawPreview(drag.board, session.view(), session.preview(destination));
+    }
   });
 
   window.addEventListener('pointerup', (event) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    const destination = position(event);
-    const { moving, board } = drag;
-    drag = null;
-    if (moving && board.isConnected) {
-      event.preventDefault();
-      session.place('move', destination);
-      render();
+    if (!drag.moving || !drag.board.isConnected) {
+      drag = null;
+      return;
     }
+    // If the pointer stayed still, commit the position shown in the preview.
+    const { last } = drag;
+    const destination =
+      last.x === event.clientX && last.y === event.clientY ? last : position(event);
+    drag = null;
+    event.preventDefault();
+    session.place('move', destination);
+    render();
   });
   const cancelPointer = (event) => {
     if (drag?.pointerId === event.pointerId) cancel();

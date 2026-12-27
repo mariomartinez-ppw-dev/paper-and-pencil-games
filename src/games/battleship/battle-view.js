@@ -81,7 +81,7 @@ export function renderBattleBoard(view, player, { peek, replaying, targetShot, d
       const targeted = targetShot?.player === player && targetShot.cell === cell;
       const color = peek ? target : player;
       const attrs = `class="battleship-cell${targeted ? ' replay-shot-target' : ''}" style="${area}"
-      data-shot-ink="${color}"${ship ? ` data-ship-orientation="${ship.orientation}"` : ''}${recorded ? ` data-shot-result="${recorded.result}" data-shot-cell="${cell}"` : ''}`;
+      data-battle-cell="${cell}" data-shot-ink="${color}"${ship ? ` data-ship-orientation="${ship.orientation}"` : ''}${recorded ? ` data-shot-result="${recorded.result}" data-shot-cell="${cell}"` : ''}`;
       const description =
         ship?.sunk && recorded?.result !== 'sunk'
           ? `${coord}, ${t('battleship.shipSunk')}`
@@ -133,6 +133,7 @@ function renderHalf(view, player, replay, drawing) {
         <span data-battle-waters>${t('battleship.waters', { player: playerName(view, 1 - player) })}</span>
         <span data-battle-private hidden>${t('battleship.ownWaters')}</span>
         <span data-battle-rival hidden>${t('battleship.rivalView')}</span>
+        <span data-aim-coordinate aria-hidden="true"></span>
       </p>
       <div data-battle-board>${renderBattleBoard(view, player, { replaying, drawing, targetShot: replay?.targetShot })}</div>
     </div>

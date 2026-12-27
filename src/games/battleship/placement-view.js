@@ -59,13 +59,14 @@ export function renderBattleshipPlacement(view, { concealed = false } = {}) {
     : t('battleship.player', { number: view.player + 1 });
   const editHelp = t('battleship.editHelp');
   const invalidHelp = t('battleship.invalid');
-  const help = editing
-    ? `<div class="battleship-help">
+  const randomLabel = t('battleship.random');
+  const editLabel = t('battleship.edit');
+  const rotateLabel = t('battleship.rotate');
+  const help = `<div class="battleship-help">
       <span aria-hidden="true">${editHelp}</span>
       <span aria-hidden="true">${invalidHelp}</span>
-      <span role="status"${preview ? ' class="invalid"' : ''}>${preview ? invalidHelp : editHelp}</span>
-    </div>`
-    : '';
+      ${editing ? `<span role="status"${preview ? ' class="invalid"' : ''}>${preview ? invalidHelp : editHelp}</span>` : `<span>${t('battleship.placementHelp')}</span>`}
+    </div>`;
   const board = concealed ? renderPlacementBoard({ size, fleet: [] }) : renderPlacementBoard(view);
   const ready = concealed
     ? action('reveal', t('battleship.revealPlacement'), 'class="battleship-ready"')
@@ -81,8 +82,14 @@ export function renderBattleshipPlacement(view, { concealed = false } = {}) {
       <p class="note">${t('battleship.private')}</p>
     </header>
     <div class="battleship-tools"${concealed ? ' inert' : ''}>
-      ${action('random', t('battleship.random'))}
-      ${editing ? action('rotate', t('battleship.rotate'), selected ? '' : 'hidden') : action('edit', t('battleship.edit'))}
+      <div class="battleship-tool-row battleship-tool-reserve" inert>
+        <button type="button">${randomLabel}</button>
+        <div><button type="button">${editLabel}</button><button type="button">${rotateLabel}</button></div>
+      </div>
+      <div class="battleship-tool-row">
+        ${action('random', randomLabel)}
+        ${editing ? action('rotate', rotateLabel, selected ? '' : 'hidden') : action('edit', editLabel)}
+      </div>
     </div>
     <div class="battleship-placement-board">${board}</div>
     <footer class="battleship-placement-footer">

@@ -2784,7 +2784,7 @@ app.addEventListener('click', (event) => {
       const dialog = document.querySelector('#game-options');
       if (!dialog || dialog.open) break;
       if (dialog.dataset.optionsGame === gameIds.battleship) {
-        battleshipBattle.endPeek();
+        battleshipBattle.cancelInteractions();
         const placement = app.querySelector('.battleship-placement:not([data-fleet-concealed])');
         if (placement) {
           battleshipPlacementInput.clear();
