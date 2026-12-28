@@ -102,22 +102,6 @@ test('restore replays confirmed placements and retains an unconfirmed preview', 
   assert.equal(restoreGame(illegal), null);
 });
 
-test('spending the last turn on a bush ends the match without a tie', () => {
-  let game = createGame();
-  const path = [88, 80, 72, 64, 56, 48, 40, 32, 24, 16, 8, 0, 1, 2, 3, 4, 5, 6];
-  for (let index = 0; index < path.length; index += 6) {
-    game = roll(game, 6);
-    for (const point of path.slice(index, index + 6)) game = move(game, point);
-    game = endTurn(game);
-    game = endTurn(move(move(roll(game, 2), 15), 7));
-  }
-  const last = endTurn(move(chooseAction(choice(game), 'move'), 7));
-  assert.equal(last.lastTurn, true);
-  const result = endTurn(confirmBush(select(last, 24)));
-  assert.equal(result.done, true);
-  assert.equal(result.winner, 0);
-});
-
 test('a saved match from before bush drawing can continue its one-step turn', () => {
   const legacy = roll(createGame(0, fixedBushes, undefined, false), 1);
   delete legacy.initialBushes;
@@ -126,4 +110,20 @@ test('a saved match from before bush drawing can continue its one-step turn', ()
   assert.equal(restored.drawBushes, false);
   assert.equal(restored.phase, 'move');
   assert.equal(move(restored, 97).phase, 'handover');
+});
+
+test('older results preserve a last turn spent on a bush', () => {
+  let game = { ...createGame(), legacyGoal: true, lastTurn: false };
+  const path = [88, 80, 72, 64, 56, 48, 40, 32, 24, 16, 8, 0, 1, 2, 3, 4, 5, 6];
+  for (let index = 0; index < path.length; index += 6) {
+    game = roll(game, 6);
+    for (const point of path.slice(index, index + 6)) game = move(game, point);
+    game = endTurn(game);
+    game = endTurn(move(move(roll(game, 2), 15), 7));
+  }
+  const last = endTurn(move(chooseAction(choice(game), 'move'), 7));
+  const result = endTurn(confirmBush(select(last, 24)));
+  assert.equal(result.done, true);
+  assert.equal(result.winner, 0);
+  assert.deepEqual(restoreGame(result), result);
 });

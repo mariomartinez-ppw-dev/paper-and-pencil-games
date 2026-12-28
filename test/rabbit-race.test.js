@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { rabbitReplaySource, replayFrame } from '../src/game/replay.js';
 import {
   availableMoves,
   createGame,
@@ -76,60 +77,75 @@ test('a roll grants exactly that many legal steps and can only happen once', () 
   assert.equal(endTurn(handover).turn, 1);
 });
 
-test('rabbits can retrace paths, share vertices and leave a carrot reached early', () => {
-  const game = nearFinish();
-  assert.equal(game.positions[0], routes[0].at(-2));
-  const rolled = roll(game, 2);
-  const passed = move(rolled, goals[0]);
-  assert.equal(passed.remaining, 1);
+test('the opener wins only when the last step lands on their carrot', () => {
+  const adjacent = routes[0].at(-2);
+  const near = nearFinish();
+  const early = move(roll(near, 2), goals[0]);
+  assert.equal(early.remaining, 1);
+  assert.equal(endTurn(early), early);
+  assert.equal(early.done, false);
+  const passed = endTurn(move(early, adjacent));
   assert.equal(passed.done, false);
-  const next = endTurn(move(passed, routes[0].at(-2)));
-  assert.equal(next.lastTurn, false);
-  assert.equal(next.turn, 1);
+  assert.equal(passed.turn, 1);
 
-  let shared = createMovementGame();
-  const pathToOpponent = routes[0];
-  for (let index = 0; index < pathToOpponent.length; index += 6) {
-    shared = play(shared, pathToOpponent.slice(index, index + 6));
-    if (shared.lastTurn) break;
-    const adjacent = availableMoves(roll(shared, 2))[0];
-    shared = play(shared, [adjacent, starts[1]]);
-  }
-  assert.deepEqual(shared.positions, [starts[1], starts[1]]);
-});
-
-test('the opener reaching the carrot grants one final turn and a chance to tie', () => {
-  const last = play(nearFinish(), [goals[0]]);
-  assert.equal(last.done, false);
-  assert.equal(last.lastTurn, true);
-  assert.equal(last.turn, 1);
-
-  const tied = play(last, [goals[1]]);
-  assert.equal(tied.done, true);
-  assert.equal(tied.winner, null);
-
-  const lost = play(last, [goals[1], routes[1].at(-2)]);
-  assert.equal(lost.done, true);
-  assert.equal(lost.winner, 0);
+  const reached = move(move(move(roll(near, 3), goals[0]), adjacent), goals[0]);
+  assert.equal(reached.remaining, 0);
+  assert.equal(move(reached, adjacent), reached);
+  assert.equal(roll(reached, 1), reached);
+  const won = endTurn(reached);
+  assert.equal(won.done, true);
+  assert.equal(won.winner, 0);
+  assert.equal(won.turn, 0);
+  assert.equal(roll(won, 1), won);
 });
 
 test('the second player wins outright and can open a rematch', () => {
   const near = nearFinish();
-  const spent = play(near, [goals[0], routes[0].at(-2)]);
+  const spent = play(near, [routes[0].at(-3), routes[0].at(-2)]);
   const won = play(spent, [goals[1]]);
   assert.equal(won.done, true);
   assert.equal(won.winner, 1);
   assert.equal(createMovementGame(1 - won.first).turn, 1);
 });
 
-test('saving and restoring preserves remaining steps, handover and last-turn state', () => {
+test('saving and restoring preserves remaining steps, handover and a win', () => {
   const rolled = roll(createMovementGame(), 2);
   const moved = move(rolled, starts[0] + 1);
   const handover = move(moved, starts[0]);
-  const last = play(nearFinish(), [goals[0]]);
-  const tied = play(last, [goals[1]]);
-  for (const game of [moved, handover, last, tied]) {
+  const reached = move(roll(nearFinish(), 1), goals[0]);
+  for (const game of [moved, handover, reached, endTurn(reached)]) {
     assert.deepEqual(restoreGame(JSON.parse(JSON.stringify(game))), game);
   }
   assert.equal(restoreGame({ ...rolled, actions: [...rolled.actions, { type: 'end' }] }), null);
+});
+
+test('older completed draws can still be replayed and resumed games end on exact arrival', () => {
+  const legacy = { ...nearFinish(), legacyGoal: true, lastTurn: false };
+  const last = play(legacy, [goals[0]]);
+  const live = restoreGame(last);
+  assert.equal(endTurn(live).winner, 0);
+
+  const draw = play(last, [goals[1]]);
+  const oldSave = { ...draw };
+  delete oldSave.legacyGoal;
+  assert.deepEqual(restoreGame(oldSave), draw);
+  const source = rabbitReplaySource({ ...draw, players: [{}, {}] });
+  assert.equal(replayFrame('rabbit-race', source, source.moves.length - 1).done, false);
+  assert.equal(replayFrame('rabbit-race', source, source.moves.length).winner, null);
+});
+
+test('previous early wins can be replayed and an unfinished early arrival keeps its remaining steps', () => {
+  const early = move(roll({ ...nearFinish(), goalRule: 'early' }, 6), goals[0]);
+  const won = endTurn(early);
+  delete early.goalRule;
+  delete won.goalRule;
+
+  const resumed = restoreGame(early);
+  assert.equal(resumed.phase, 'move');
+  assert.equal(resumed.remaining, 5);
+
+  const restored = restoreGame(won);
+  assert.equal(restored.winner, 0);
+  const source = rabbitReplaySource({ ...restored, players: [{}, {}] });
+  assert.equal(replayFrame('rabbit-race', source, source.moves.length).winner, 0);
 });

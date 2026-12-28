@@ -165,8 +165,12 @@ function renderPanel(game, side, replaying, colorSide, rolling) {
   const active = !game.done && game.turn === side;
   const name = escapeHtml(displayPlayerName(game.players[side]));
   const value = game.rolls[side];
-  const showDie = active && value > 0 && ['move', 'choose'].includes(game.phase);
-  const pips = active ? game.remaining : value;
+  const replayTurn = replaying && game.turn === side;
+  const showDie =
+    value > 0 &&
+    ((active && ['move', 'choose'].includes(game.phase)) ||
+      (replayTurn && ['bush', 'handover', 'finished'].includes(game.phase)));
+  const pips = replaying && game.remaining === 0 ? value : game.remaining;
   const revealing = active && rolling;
   let status = t('game.waiting');
   if (game.done) status = t('replay.reviewing');
@@ -195,7 +199,7 @@ function renderPanel(game, side, replaying, colorSide, rolling) {
         : '';
   const die = showDie
     ? `<span class="rabbit-die">
-        <span${revealing ? ' hidden' : ''} data-rabbit-die-result>${renderDie(value, { pips })}</span>
+        <span${revealing ? ' hidden' : ''}${replaying ? ` role="img" aria-label="${t('rabbit.replayRoll', { count: formatNumber(value) })}"` : ''} data-rabbit-die-result>${renderDie(value, { pips })}</span>
         ${revealing ? `<button type="button" class="rabbit-reveal-roll" data-action="rabbit-race-reveal-roll" aria-label="${t('rabbit.revealRoll')}">${renderDieFrames()}</button>` : ''}
       </span>`
     : '';
@@ -221,14 +225,13 @@ function renderPanel(game, side, replaying, colorSide, rolling) {
       })
     : '';
   const bushStatus = active && game.phase === 'bush' ? ' data-rabbit-bush-status' : '';
-  return `<section class="player rabbit-panel rabbit-side-${side} ${side ? 'top' : 'bottom'}${active ? ' active' : ''}${selectorOpen ? ' color-open' : ''}" aria-label="${name}"${activeStyle}>
+  return `<section class="player rabbit-panel rabbit-side-${side} ${side ? 'top' : 'bottom'}${active ? ' active' : ''}${selectorOpen ? ' color-open' : ''}" aria-label="${name}"${activeStyle}${replayTurn ? ' data-rabbit-replay-turn' : ''}>
     ${colorControl}
     <div class="rabbit-player-info">
       <strong>${name}</strong>
       ${
         results ||
         `<div role="status">
-        ${active && game.lastTurn ? `<b>${t('rabbit.lastTurn')}</b> · ` : ''}
         ${revealing ? `<span data-rabbit-rolling-status>${t('rabbit.rolling')}</span>` : ''}
         <span${bushStatus}${revealing ? ' data-rabbit-roll-status hidden' : ''}>${status}</span>
       </div>`
@@ -246,7 +249,9 @@ function renderBushStock(game, side) {
   const left = game.bushesLeft[side];
   const stock = Array.from({ length: bushAllowance }, (_, index) => {
     const x = 11 + 21 * index;
-    return `${drawing(bush, 19, x, 0)}${index >= left ? `<path class="rabbit-bush-strike" d="M${x - 8} 5l16 -10"/>` : ''}`;
+    const spent = index >= left;
+    const icon = drawing(bush, 19, x, 0, spent ? 'rabbit-bush-spent' : '');
+    return spent ? `${icon}<path class="rabbit-bush-strike" d="M${x - 8} 5l16 -10"/>` : icon;
   }).join('');
   return `<g class="rabbit-bush-stock" transform="translate(${side ? width - 6 : 6} ${side ? -9 : height + 9}) rotate(${side * 180})" role="img" aria-label="${t('rabbit.bushStock', { count: formatNumber(left) })}">${stock}</g>`;
 }

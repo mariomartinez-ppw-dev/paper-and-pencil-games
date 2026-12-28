@@ -24,6 +24,7 @@ export function createGame(
     first,
     difficulty,
     drawBushes,
+    goalRule: 'exact',
     initialBushes: [...bushes],
     bushes: [...bushes],
     bushesLeft: [bushAllowance, bushAllowance],
@@ -32,7 +33,6 @@ export function createGame(
     bushNotice: null,
     turn: first,
     phase: 'roll',
-    lastTurn: false,
     rolls: [0, 0],
     remaining: 0,
     positions: [...starts],
@@ -65,7 +65,8 @@ export function move(game, point) {
   const { turn } = game;
   const positions = [...game.positions];
   positions[turn] = point;
-  const remaining = game.remaining - 1;
+  const reachedEarly = game.goalRule === 'early' && point === goals[turn];
+  const remaining = reachedEarly ? 0 : game.remaining - 1;
   const paths = [...game.paths];
   paths[turn] = [
     ...paths[turn],
@@ -146,13 +147,13 @@ export function endTurn(game) {
   if (game.phase !== 'handover') return game;
   const { turn, first, lastTurn } = game;
   const reached = game.actions.at(-1)?.type === 'move' && game.positions[turn] === goals[turn];
-  const done = lastTurn || (reached && turn !== first);
+  const done = game.legacyGoal ? lastTurn || (reached && turn !== first) : reached;
   const winner = lastTurn ? (reached ? null : first) : done ? turn : null;
   return {
     ...game,
     phase: done ? 'finished' : 'roll',
     turn: done ? turn : 1 - turn,
-    lastTurn: !done && reached,
+    ...(game.legacyGoal ? { lastTurn: !done && reached } : {}),
     done,
     winner,
     actions: [...game.actions, { type: 'end' }],
@@ -167,13 +168,19 @@ export function restoreGame(saved) {
     !Array.isArray(saved.actions) ||
     (saved.difficulty !== undefined && !validDifficulty(saved.difficulty)) ||
     (saved.drawBushes !== undefined && typeof saved.drawBushes !== 'boolean') ||
+    (saved.goalRule !== undefined && !['exact', 'early'].includes(saved.goalRule)) ||
     !validBoard(initialBushes)
   )
     return null;
 
   // Older matches did not offer the bush choice on a 1.
   let game = createGame(saved.first, initialBushes, saved.difficulty, saved.drawBushes ?? false);
-  for (const action of saved.actions) {
+  const legacy = saved.legacyGoal === true || Object.hasOwn(saved, 'lastTurn');
+  if (legacy) game = { ...game, legacyGoal: true, lastTurn: false };
+  // Only finished games and their replays keep the previous early-win rule.
+  if (!legacy && saved.done && saved.goalRule !== 'exact') game.goalRule = 'early';
+  let firstExactArrival;
+  for (const [index, action] of saved.actions.entries()) {
     let next = game;
     if (action?.type === 'roll') next = roll(game, action.value);
     if (action?.type === 'move') next = move(game, action.point);
@@ -187,11 +194,33 @@ export function restoreGame(saved) {
       if (next === selected) return null;
     }
     if (next === game) return null;
+    if (
+      legacy &&
+      action.type === 'move' &&
+      next.remaining === 0 &&
+      action.point === goals[game.turn]
+    ) {
+      firstExactArrival ??= index + 1;
+    }
     game = next;
   }
   if (game.phase === 'bush' && saved.preview != null) {
     game = previewBush(game, saved.preview);
     if (game.preview === null) return null;
+  }
+  // Keep historical results and their replay frames. Resume live games under the new rule.
+  if (legacy && !saved.done && !game.done) {
+    if (firstExactArrival !== undefined) {
+      return restoreGame({
+        first: saved.first,
+        initialBushes,
+        difficulty: saved.difficulty,
+        drawBushes: saved.drawBushes,
+        actions: saved.actions.slice(0, firstExactArrival),
+      });
+    }
+    delete game.legacyGoal;
+    delete game.lastTurn;
   }
   return game;
 }
