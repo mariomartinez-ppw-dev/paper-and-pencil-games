@@ -2,7 +2,8 @@
 
 ## Project Structure & Module Organization
 
-This repository is a small, framework-free Dots & Boxes progressive web app built with Vite.
+This repository is a framework-free catalog of two-player paper-and-pencil
+games, built with Vite as a progressive web app.
 
 - `index.html` loads the browser entry point at `src/main.js`.
 - `src/router.js` maps hash URLs to views so static hosting supports refresh and deep links.
@@ -15,6 +16,17 @@ This repository is a small, framework-free Dots & Boxes progressive web app buil
 - `vite.config.js` contains Vite configuration.
 
 Keep game logic independent from DOM code so it remains easy to test.
+
+## Design Direction (Required)
+
+Before creating a game, or changing any game's interface, copy, icons, animation, sound, or navigation, read `DESIGN_DIRECTION.md` in full. Internal fixes that do not change what players see, hear, or read do not require it.
+
+- `DESIGN_DIRECTION.md` decides look, motion, sound, copy, and shared screens. `GDD.md` decides game rules. `*_PLAN.md` files cover specific tasks and never override either one.
+- `DESIGN_DIRECTION.md` also overrides existing UI code. If a current game contradicts it, do not copy that pattern; mention it instead of fixing it unasked.
+- New games must meet its section 2. If one does not, say so and stop before writing code.
+- No animation may exceed 4.6 seconds or block input.
+- If a game rule needs an exception, propose it and wait for approval. Do not edit `DESIGN_DIRECTION.md` on your own.
+- Before finishing, go through its section 10 and report anything unmet or unverified.
 
 ## Build, Test, and Development Commands
 
