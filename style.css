@@ -5512,6 +5512,12 @@ button.battleship-cell:active {
   color: var(--note);
 }
 
+.rabbit-player-info .result-summary {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+}
+
 .rabbit-panel.rabbit-side-0 .rabbit-player-dot {
   background: var(--rabbit-ink-0);
 }
@@ -5651,20 +5657,46 @@ button.battleship-cell:active {
   --die-size: 42px;
 }
 
-.rabbit-race.rabbit-replay {
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+.rabbit-race.replay-mode {
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-.rabbit-replay .rabbit-controls {
-  display: block;
+@media (orientation: portrait), (height > 540px) {
+  .rabbit-race.replay-mode .boardwrap:has(.replay-controls) {
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .rabbit-race.replay-mode .boardwrap:has(.replay-controls.top) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .rabbit-race.replay-mode .replay-controls {
+    position: static;
+    transform: none;
+  }
+
+  .rabbit-race.replay-mode .replay-controls.top {
+    grid-row: 1;
+    transform: rotate(180deg);
+  }
 }
 
 @media (max-height: 540px) and (orientation: landscape) {
-  .rabbit-race,
-  .rabbit-race.rabbit-replay {
+  .rabbit-race {
     grid-template-areas: 'top board bottom' 'controls controls controls';
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .rabbit-race.replay-mode {
+    grid-template-areas: 'top board bottom';
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .rabbit-race.replay-mode > .rabbit-panel {
+    grid-template-rows: minmax(3.45em, auto);
   }
 
   .rabbit-race > .top {
@@ -5682,5 +5714,74 @@ button.battleship-cell:active {
 
   .rabbit-controls {
     grid-area: controls;
+  }
+}
+
+/* A rotated strip needs enough space for both the board and five touch targets. */
+@media (orientation: landscape) and (max-height: 540px) and ((max-width: 480px) or (height < 284px)) {
+  .rabbit-race.replay-mode {
+    grid-template-areas: 'top board bottom' 'replay replay replay';
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .rabbit-race.replay-mode:has(.replay-controls.top) {
+    grid-template-areas: 'replay replay replay' 'top board bottom';
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .rabbit-race.replay-mode > .rabbit-panel {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 4px;
+    padding: 2px;
+    text-align: center;
+  }
+
+  .rabbit-race.replay-mode > .rabbit-panel.top {
+    transform: rotate(180deg);
+  }
+
+  .rabbit-race.replay-mode > .rabbit-panel.bottom {
+    transform: none;
+  }
+
+  .rabbit-race.replay-mode .rabbit-player-dot {
+    grid-area: 1 / 1;
+  }
+
+  .rabbit-race.replay-mode .rabbit-player-info {
+    grid-area: 2 / 1;
+  }
+
+  .rabbit-race.replay-mode .rabbit-die-slot {
+    display: none;
+  }
+
+  .rabbit-race.replay-mode .boardwrap {
+    display: contents;
+  }
+
+  .rabbit-race.replay-mode .rabbit-board {
+    grid-area: board;
+  }
+
+  .rabbit-race.replay-mode .replay-controls {
+    position: static;
+    grid-area: replay;
+    justify-self: center;
+    width: min(360px, 100%);
+    gap: 4px;
+    padding: 4px 8px;
+    transform: none;
+  }
+
+  .rabbit-race.replay-mode .replay-controls.top {
+    transform: rotate(180deg);
+  }
+
+  .rabbit-race.replay-mode .replay-actions {
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+    gap: 4px;
   }
 }

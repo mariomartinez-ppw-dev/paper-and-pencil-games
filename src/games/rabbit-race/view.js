@@ -164,13 +164,12 @@ export function showBushPreview(board, game, point, selected = false) {
 function renderPanel(game, side, replaying, colorSide, rolling) {
   const active = !game.done && game.turn === side;
   const name = escapeHtml(displayPlayerName(game.players[side]));
-  const result = game.winner === null ? 'draw' : game.winner === side ? 'win' : 'loss';
   const value = game.rolls[side];
   const showDie = active && value > 0 && ['move', 'choose'].includes(game.phase);
   const pips = active ? game.remaining : value;
   const revealing = active && rolling;
   let status = t('game.waiting');
-  if (game.done) status = t(`game.result.${result}`);
+  if (game.done) status = t('replay.reviewing');
   else if (active && game.phase === 'choose') status = t('rabbit.rolledOne');
   else if (active && game.phase === 'bush') {
     const key = game.bushNotice ?? (game.preview === null ? 'pickBush' : 'previewBush');
@@ -202,7 +201,7 @@ function renderPanel(game, side, replaying, colorSide, rolling) {
     : '';
   const results =
     game.done && !replaying
-      ? `<button type="button" data-action="show-result" data-i="${side}">${t('game.over')}</button>`
+      ? `<button type="button" class="result-summary" data-action="show-result" data-i="${side}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
       : '';
   const activeStyle = active ? ` style="${activeBorderStyle(game.players[side].color)}"` : '';
   const selectorId = `rabbit-color-selector-${side}`;
@@ -226,16 +225,18 @@ function renderPanel(game, side, replaying, colorSide, rolling) {
     ${colorControl}
     <div class="rabbit-player-info">
       <strong>${name}</strong>
-      <div role="status">
+      ${
+        results ||
+        `<div role="status">
         ${active && game.lastTurn ? `<b>${t('rabbit.lastTurn')}</b> · ` : ''}
         ${revealing ? `<span data-rabbit-rolling-status>${t('rabbit.rolling')}</span>` : ''}
         <span${bushStatus}${revealing ? ' data-rabbit-roll-status hidden' : ''}>${status}</span>
-      </div>
+      </div>`
+      }
     </div>
     <div class="rabbit-die-slot">
       ${die}${rollButton}
       ${bushActions ? `<div class="rabbit-bush-actions"${revealing ? ' hidden' : ''}>${bushActions}</div>` : ''}
-      ${results}
     </div>
     ${selector}
   </section>`;
@@ -272,7 +273,7 @@ export function renderGame(
 ) {
   const inkStyle = game.players.map(({ color }, side) => `--rabbit-ink-${side}:${color}`).join(';');
   const controls = replay
-    ? renderReplayControls(replay, { placement: 'center' })
+    ? ''
     : game.done
       ? renderResultDialog(
           game.players.map((_, index) => ({
@@ -289,11 +290,14 @@ export function renderGame(
           ...rabbitDialogOptions(game, { faceTop: game.turn === 1 }),
           activeGames,
         });
-  return `<div class="game rabbit-race${replay ? ' rabbit-replay' : ''}" style="${inkStyle}">
+  return `<div class="game rabbit-race${replay ? ' replay-mode' : ''}" style="${inkStyle}">
     ${renderPanel(game, 1, replay, colorSide, rolling)}
-    <div class="rabbit-board-area">${renderBoard(game, replay, drawnBush)}</div>
+    <div class="rabbit-board-area${replay ? ' boardwrap' : ''}">
+      ${renderBoard(game, replay, drawnBush)}
+      ${replay ? renderReplayControls(replay) : ''}
+    </div>
     ${renderPanel(game, 0, replay, colorSide, rolling)}
-    <div class="rabbit-controls">${controls}</div>
+    ${replay ? '' : `<div class="rabbit-controls">${controls}</div>`}
   </div>`;
 }
 
