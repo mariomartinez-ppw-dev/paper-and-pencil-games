@@ -1,12 +1,10 @@
-export const rollDuration = 700;
+export const rollDuration = 640;
 
 const poses = [
-  { offset: 2, y: 0, angle: -9 },
-  { offset: 4, y: -7, angle: 13 },
-  { offset: 1, y: -13, angle: -19 },
-  { offset: 5, y: -9, angle: 16 },
-  { offset: 3, y: -4, angle: -10 },
-  { offset: 2, y: -1, angle: 6 },
+  { offset: 2, x: -20, angle: -70 },
+  { offset: 4, x: -13, angle: -45 },
+  { offset: 1, x: -7, angle: -24 },
+  { offset: 5, x: -2, angle: -11 },
 ];
 
 export function animateDie(container, result, onFinish) {
@@ -22,11 +20,11 @@ export function animateDie(container, result, onFinish) {
     cancelAnimationFrame(frame);
   }
 
-  function draw(value, y, angle) {
+  function draw(value, x, angle) {
     faces.forEach((face, index) => {
       face.hidden = index + 1 !== value;
     });
-    container.style.transform = `translateY(${y}px) rotate(${angle}deg)`;
+    container.style.transform = `translateX(${x}px) rotate(${angle}deg)`;
   }
 
   function finish() {
@@ -44,8 +42,8 @@ export function animateDie(container, result, onFinish) {
     const index = Math.max(0, Math.floor(((now - start) / rollDuration) * poses.length));
     if (index !== shown) {
       shown = index;
-      const { offset, y, angle } = poses[index];
-      draw(((result - 1 + offset) % 6) + 1, y, angle);
+      const { offset, x, angle } = poses[index];
+      draw(((result - 1 + offset) % 6) + 1, x, angle);
     }
     frame = requestAnimationFrame(advance);
   }

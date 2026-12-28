@@ -1,19 +1,31 @@
 import { renderDie, renderDieFrames } from '../../game/dice/view.js';
-import { renderReplayControls, renderResultDialog } from '../../game/shared-view.js';
-import { renderGameOptionsControl, renderOptionStateLabel } from '../../game/view.js';
+import {
+  renderColorSelector,
+  renderReplayControls,
+  renderResultDialog,
+} from '../../game/shared-view.js';
+import {
+  activeBorderStyle,
+  renderGameOptionsControl,
+  renderOptionChoices,
+  renderOptionStateLabel,
+} from '../../game/view.js';
 import { displayPlayerName, formatNumber, t } from '../../i18n.js';
 import { renderIllustratedRules } from '../../screens/rules.js';
 import { escapeHtml } from '../../utils.js';
-import { availableMoves, bushAllowance } from './Game.js';
+import { availableMoves, bushAllowance, bushPlacement } from './Game.js';
 import { difficulties } from './difficulty.js';
 import bush from './art/arbusto.svg?raw';
-import rabbit from './art/conejo.svg?raw';
+import { rabbit } from './art/conejo.js';
 import carrot from './art/zanahoria.svg?raw';
 import { columns, goals, neighbors, pointCount, rows } from './board.js';
 
 export const spacing = 40;
 const width = columns * spacing;
 const height = rows * spacing;
+const boardInset = 30;
+const colorAction = 'rabbit-race-toggle-color';
+const colorAttribute = 'data-rabbit-game-color';
 
 export function coordinates(point) {
   return [((point % columns) + 0.5) * spacing, (Math.floor(point / columns) + 0.5) * spacing];
@@ -33,7 +45,9 @@ function segment(from, to, offset = 0, variation = 1) {
   return `M${x1 + offset} ${y1 + offset}Q${(x1 + x2) / 2 + offset + bend} ${(y1 + y2) / 2 + offset - bend} ${x2 + offset} ${y2 + offset}`;
 }
 
-function renderBoard(game, rolling, replaying) {
+function renderBoard(game, replaying, drawnBush) {
+  const moveFrom = game.positions[game.turn];
+  const destinations = replaying ? [] : availableMoves(game);
   let grid = '';
   let points = '';
   for (let point = 0; point < pointCount; point++) {
@@ -45,13 +59,20 @@ function renderBoard(game, rolling, replaying) {
         34,
         x,
         y,
-        owner === undefined ? '' : `rabbit-grown rabbit-side-${owner}`,
+        owner === undefined
+          ? 'rabbit-map-bush'
+          : `rabbit-grown rabbit-side-${owner}${point === drawnBush ? ' rabbit-just-drawn' : ''}`,
       );
       continue;
     }
-    points += `<circle class="rabbit-point" cx="${x}" cy="${y}" r="1.8"/>`;
+    points += `<circle class="rabbit-point" cx="${x}" cy="${y}" r="2"/>`;
     grid += neighbors(point, game.bushes)
-      .filter((next) => next > point)
+      .filter(
+        (next) =>
+          next > point &&
+          !(point === moveFrom && destinations.includes(next)) &&
+          !(next === moveFrom && destinations.includes(point)),
+      )
       .map((next) => segment(point, next))
       .join('');
   }
@@ -72,56 +93,84 @@ function renderBoard(game, rolling, replaying) {
   });
   const targets = goals.map((goal, side) => {
     const [x, y] = coordinates(goal);
-    const occupied = game.positions.includes(goal);
-    return `<g class="rabbit-side-${side}"><circle class="rabbit-goal" cx="${x}" cy="${y}" r="16"/>
-       <g transform="translate(${x + (occupied ? (side ? 11 : -11) : 0)} ${y}) rotate(${side * 180})">
-        ${drawing(carrot, occupied ? 19 : 28)}
-       </g>
-      </g>`;
+    return `<g transform="translate(${x} ${y}) rotate(${side * 180})">
+      <path class="rabbit-goal" d="M14 0C14 8 8 14 0 14S-15 8-14 0-8-14 0-14 14-8 14 0Z"/>
+      ${drawing(carrot, 28)}
+    </g>`;
   });
-  const moves = (rolling || replaying ? [] : availableMoves(game)).map((point) => {
+  const moves = destinations.map((point) => {
     const [x, y] = coordinates(point);
-    return `<circle class="rabbit-legal" data-rabbit-point="${point}" cx="${x}" cy="${y}" r="10.5"/>`;
+    return `<path class="rabbit-guide" d="${segment(moveFrom, point)}"/>
+      <circle class="rabbit-legal" data-rabbit-point="${point}" cx="${x}" cy="${y}" r="8"/>`;
   });
   const tokens = [1 - game.turn, game.turn].map((side) => {
     const point = game.positions[side];
     const [x, y] = coordinates(point);
     const shared = game.positions[0] === game.positions[1];
-    const offset = shared ? (side ? 8 : -8) : 0;
-    return `<g class="rabbit-side-${side}" data-rabbit-token="${side}" transform="translate(${x + offset} ${y}) rotate(${side * 180})">
+    const onGoal = goals.includes(point);
+    // Give the rabbits room beside the goal marker while keeping it on the node.
+    const offsetX = onGoal ? (point === goals[0] ? -22 : 22) : shared ? (side ? 8 : -8) : 0;
+    const offsetY = onGoal && shared ? (side ? 12 : -12) : 0;
+    return `<g class="rabbit-token-side-${side}" data-rabbit-token="${side}" transform="translate(${x + offsetX} ${y + offsetY}) rotate(${side * 180})">
       <rect x="-15" y="-19" width="30" height="38" fill="transparent"/>
       ${drawing(rabbit, 29, 0, -3)}
     </g>`;
   });
-  let placement = '';
-  if (game.phase === 'bush' && !rolling && !replaying) {
-    const [x, y] = coordinates(game.preview ?? game.positions[game.turn]);
-    const preview =
-      game.preview === null
-        ? ''
-        : `<circle class="rabbit-legal" cx="${x}" cy="${y}" r="18"/>${drawing(bush, 34, x, y, 'rabbit-grown rabbit-preview')}`;
-    placement = `<g class="rabbit-side-${game.turn}">${preview}
-      <circle class="rabbit-bush-cursor" data-rabbit-bush-cursor="${game.preview ?? game.positions[game.turn]}" cx="${x}" cy="${y}" r="18"/>
-    </g>`;
-  }
-  return `<svg class="rabbit-board" data-rabbit-board viewBox="0 0 ${width} ${height}" tabindex="${game.done || replaying ? '-1' : '0'}" role="group" aria-label="${t(game.phase === 'bush' ? 'rabbit.bushBoard' : 'rabbit.board')}">
+  const placement =
+    game.phase === 'bush' && !replaying
+      ? `<g class="rabbit-preview rabbit-side-${game.turn}" data-rabbit-bush-preview
+          ${game.preview === null ? 'style="display:none"' : bushPreviewAttributes(game.preview, game.turn)}>
+          <circle class="rabbit-preview-ring" r="11"/>
+          <path class="rabbit-preview-leader" d="M0 -22V-11"/>
+          <g transform="translate(0 -33)">
+            ${drawing(bush, 34)}
+            <path class="rabbit-preview-cross" d="M-12 -11L12 10M12 -11L-12 10"/>
+          </g>
+        </g>`
+      : '';
+  return `<svg class="rabbit-board" data-rabbit-board viewBox="0 ${-boardInset} ${width} ${height + 2 * boardInset}" tabindex="${game.done || replaying ? '-1' : '0'}" role="group" aria-label="${t(game.phase === 'bush' ? 'rabbit.bushBoard' : 'rabbit.board')}">
     <rect class="rabbit-paper" x="0.7" y="0.7" width="${width - 1.4}" height="${height - 1.4}"/>
     <path class="rabbit-grid" d="${grid}"/>${paths.join('')}${points}${targets.join('')}
-    <g class="rabbit-side-${game.turn}">${moves.join('')}</g>${placement}${tokens.join('')}
+    ${game.drawBushes ? renderBushStock(game, 1) + renderBushStock(game, 0) : ''}
+    <g class="rabbit-side-${game.turn}">${moves.join('')}</g>${tokens.join('')}${placement}
   </svg>`;
 }
 
-function renderPanel(game, side, rolling, replaying) {
+function bushPreviewTransform(point, side) {
+  return `translate(${coordinates(point).join(' ')}) rotate(${side * 180})`;
+}
+
+function bushPreviewAttributes(point, side) {
+  return `transform="${bushPreviewTransform(point, side)}"`;
+}
+
+export function showBushPreview(board, game, point, selected = false) {
+  const preview = board.querySelector('[data-rabbit-bush-preview]');
+  if (!preview) return;
+  const placement = point === null ? null : bushPlacement(game, point);
+  const invalid = placement !== null && placement !== 'ok';
+  preview.style.display = point === null ? 'none' : '';
+  preview.classList.toggle('invalid', invalid);
+  if (point !== null) preview.setAttribute('transform', bushPreviewTransform(point, game.turn));
+  const surface = board.closest('.rabbit-race');
+  const status = surface.querySelector('[data-rabbit-bush-status]');
+  status.textContent = t(
+    `rabbit.${invalid ? placement : point === null ? (game.bushNotice ?? 'pickBush') : 'previewBush'}`,
+  );
+  surface.querySelector('[data-action="rabbit-race-confirm-bush"]').disabled =
+    !selected || point === null || invalid;
+}
+
+function renderPanel(game, side, replaying, colorSide, rolling) {
   const active = !game.done && game.turn === side;
   const name = escapeHtml(displayPlayerName(game.players[side]));
   const result = game.winner === null ? 'draw' : game.winner === side ? 'win' : 'loss';
-  const rollingHere = active && rolling;
   const value = game.rolls[side];
-  const showDie = value > 0 && !(active && game.phase === 'roll');
+  const showDie = active && value > 0 && ['move', 'choose'].includes(game.phase);
   const pips = active ? game.remaining : value;
+  const revealing = active && rolling;
   let status = t('game.waiting');
   if (game.done) status = t(`game.result.${result}`);
-  else if (rollingHere) status = t('rabbit.rolling');
   else if (active && game.phase === 'choose') status = t('rabbit.rolledOne');
   else if (active && game.phase === 'bush') {
     const key = game.bushNotice ?? (game.preview === null ? 'pickBush' : 'previewBush');
@@ -139,38 +188,66 @@ function renderPanel(game, side, rolling, replaying) {
   const button = (action, key, attrs = '') =>
     `<button type="button" data-action="rabbit-race-${action}" ${attrs}>${t(`rabbit.${key}`)}</button>`;
   const bushActions =
-    active && !rolling && !replaying && game.phase === 'choose'
+    active && !replaying && game.phase === 'choose'
       ? button('choose-move', 'moveOne') + button('choose-bush', 'drawBush')
-      : active && !rolling && !replaying && game.phase === 'bush'
+      : active && !replaying && game.phase === 'bush'
         ? button('confirm-bush', 'confirmBush', game.preview === null ? 'disabled' : '') +
           button('back-bush', 'back')
         : '';
-  const ring = `<svg class="rabbit-one-ring" viewBox="0 0 50 50" aria-hidden="true"><path d="M8 9C17 2 32 3 43 11S46 38 33 44 8 44 4 30 7 8 20 5"/></svg>`;
-  const die = rollingHere
-    ? `<button type="button" class="rabbit-roll-control rabbit-skip-roll" data-action="rabbit-race-skip-roll" aria-label="${t('rabbit.skipRoll')}">${renderDieFrames()}</button>`
-    : showDie
-      ? `<span class="rabbit-die">${renderDie(value, { pips })}${active && game.phase === 'choose' ? ring : ''}</span>`
-      : '';
+  const die = showDie
+    ? `<span class="rabbit-die">
+        <span${revealing ? ' hidden' : ''} data-rabbit-die-result>${renderDie(value, { pips })}</span>
+        ${revealing ? `<button type="button" class="rabbit-reveal-roll" data-action="rabbit-race-reveal-roll" aria-label="${t('rabbit.revealRoll')}">${renderDieFrames()}</button>` : ''}
+      </span>`
+    : '';
   const results =
     game.done && !replaying
       ? `<button type="button" data-action="show-result" data-i="${side}">${t('game.over')}</button>`
       : '';
-  const stock = game.drawBushes ? renderBushStock(game.bushesLeft[side]) : '';
-  return `<section class="player rabbit-panel rabbit-side-${side} ${side ? 'top' : 'bottom'}${active ? ' active' : ''}" aria-label="${name}">
-    <div class="rabbit-player-copy"><div class="rabbit-identity">${drawing(rabbit, 28)}
-      <div><strong>${name}</strong>
-      <div role="status">${active && game.lastTurn ? `<b>${t('rabbit.lastTurn')}</b> · ` : ''}${status}</div></div>
-    </div>${stock}</div>
-    <div class="rabbit-die-slot">${die}${rollButton}${bushActions ? `<div class="rabbit-bush-actions">${bushActions}</div>` : ''}${results}</div>
+  const activeStyle = active ? ` style="${activeBorderStyle(game.players[side].color)}"` : '';
+  const selectorId = `rabbit-color-selector-${side}`;
+  const selectorOpen = !replaying && !game.done && colorSide === side;
+  const chip = '<span class="chip rabbit-player-dot" aria-hidden="true"></span>';
+  const colorControl =
+    game.done || replaying
+      ? chip
+      : `<button type="button" class="color-trigger" data-action="${colorAction}" data-i="${side}" aria-expanded="${selectorOpen}" aria-controls="${selectorId}" aria-label="${t('game.changeColor', { player: name })}">${chip}</button>`;
+  const selector = selectorOpen
+    ? renderColorSelector({
+        game,
+        index: side,
+        id: selectorId,
+        toggleAction: colorAction,
+        colorDataAttribute: colorAttribute,
+      })
+    : '';
+  const bushStatus = active && game.phase === 'bush' ? ' data-rabbit-bush-status' : '';
+  return `<section class="player rabbit-panel rabbit-side-${side} ${side ? 'top' : 'bottom'}${active ? ' active' : ''}${selectorOpen ? ' color-open' : ''}" aria-label="${name}"${activeStyle}>
+    ${colorControl}
+    <div class="rabbit-player-info">
+      <strong>${name}</strong>
+      <div role="status">
+        ${active && game.lastTurn ? `<b>${t('rabbit.lastTurn')}</b> · ` : ''}
+        ${revealing ? `<span data-rabbit-rolling-status>${t('rabbit.rolling')}</span>` : ''}
+        <span${bushStatus}${revealing ? ' data-rabbit-roll-status hidden' : ''}>${status}</span>
+      </div>
+    </div>
+    <div class="rabbit-die-slot">
+      ${die}${rollButton}
+      ${bushActions ? `<div class="rabbit-bush-actions"${revealing ? ' hidden' : ''}>${bushActions}</div>` : ''}
+      ${results}
+    </div>
+    ${selector}
   </section>`;
 }
 
-function renderBushStock(left) {
+function renderBushStock(game, side) {
+  const left = game.bushesLeft[side];
   const stock = Array.from({ length: bushAllowance }, (_, index) => {
-    const used = index >= left;
-    return `<span class="rabbit-bush-token${used ? ' used' : ''}">${drawing(bush, 19)}${used ? '<span class="rabbit-bush-strike"></span>' : ''}</span>`;
+    const x = 11 + 21 * index;
+    return `${drawing(bush, 19, x, 0)}${index >= left ? `<path class="rabbit-bush-strike" d="M${x - 8} 5l16 -10"/>` : ''}`;
   }).join('');
-  return `<div class="rabbit-bush-stock" role="img" aria-label="${t('rabbit.bushStock', { count: formatNumber(left) })}">${stock}</div>`;
+  return `<g class="rabbit-bush-stock" transform="translate(${side ? width - 6 : 6} ${side ? -9 : height + 9}) rotate(${side * 180})" role="img" aria-label="${t('rabbit.bushStock', { count: formatNumber(left) })}">${stock}</g>`;
 }
 
 export function rabbitDialogOptions(options, { fromMenu = false, faceTop = false } = {}) {
@@ -182,13 +259,18 @@ export function rabbitDialogOptions(options, { fromMenu = false, faceTop = false
       ? {
           id: 'rabbit-next-game',
           title: 'rabbit.nextGame',
-          controls: `<div class="rabbit-entry-options">${renderPaths(options.difficulty)}${renderBushOption(options.drawBushes)}</div>`,
+          controls: `${renderPaths(options.difficulty)}${renderBushOption(options.drawBushes)}`,
         }
       : undefined,
   };
 }
 
-export function renderGame(game, settings, { rolling = false, replay = null, activeGames } = {}) {
+export function renderGame(
+  game,
+  settings,
+  { replay = null, activeGames, drawnBush, colorSide, rolling = false } = {},
+) {
+  const inkStyle = game.players.map(({ color }, side) => `--rabbit-ink-${side}:${color}`).join(';');
   const controls = replay
     ? renderReplayControls(replay, { placement: 'center' })
     : game.done
@@ -207,22 +289,21 @@ export function renderGame(game, settings, { rolling = false, replay = null, act
           ...rabbitDialogOptions(game, { faceTop: game.turn === 1 }),
           activeGames,
         });
-  return `<div class="game rabbit-race${game.drawBushes ? ' rabbit-with-bushes' : ''}${replay ? ' rabbit-replay' : ''}">
-    ${renderPanel(game, 1, rolling, replay)}
-    <div class="rabbit-board-area">${renderBoard(game, rolling, replay)}</div>
-    ${renderPanel(game, 0, rolling, replay)}
+  return `<div class="game rabbit-race${replay ? ' rabbit-replay' : ''}" style="${inkStyle}">
+    ${renderPanel(game, 1, replay, colorSide, rolling)}
+    <div class="rabbit-board-area">${renderBoard(game, replay, drawnBush)}</div>
+    ${renderPanel(game, 0, replay, colorSide, rolling)}
     <div class="rabbit-controls">${controls}</div>
   </div>`;
 }
 
 export function renderPaths(difficulty) {
-  const choices = difficulties
-    .map(
-      (level) =>
-        `<label><input class="sr-only" type="radio" name="rabbit-paths" value="${level}" data-action="rabbit-race-difficulty"${level === difficulty ? ' checked' : ''}><span>${t(`rabbit.paths.${level}`)}</span></label>`,
-    )
-    .join('');
-  return `<fieldset class="rabbit-paths"><legend>${t('rabbit.paths')}</legend><div>${choices}</div></fieldset>`;
+  return renderOptionChoices({
+    name: 'rabbit-paths',
+    label: t('rabbit.paths'),
+    selected: difficulty,
+    choices: difficulties.map((value) => ({ value, text: t(`rabbit.paths.${value}`) })),
+  });
 }
 
 export function renderBushOption(enabled) {
@@ -233,13 +314,13 @@ export function renderRabbitRules(drawBushes) {
   const diagram = (content) =>
     `<svg class="rabbit-rule-diagram" viewBox="0 0 120 90" aria-hidden="true">${content}</svg>`;
   const grid =
-    '<path class="rabbit-grid" d="M12 25Q61 24 108 25M12 50Q60 51 108 50M12 75Q60 75 108 75M12 25Q11 50 12 75M44 25Q43 50 44 75M76 25Q77 50 76 75M108 25Q109 50 108 75"/>';
+    '<path class="rabbit-rule-grid" d="M12 25Q61 24 108 25M12 50Q60 51 108 50M12 75Q60 75 108 75M12 25Q11 50 12 75M44 25Q43 50 44 75M76 25Q77 50 76 75M108 25Q109 50 108 75"/>';
   const hop = diagram(`${grid}
     <path class="rabbit-rule-path" d="M12 75Q29 75 44 75Q43 62 44 50Q60 50 76 50"/>
-    ${drawing(rabbit, 32, 76, 43)}${drawing(bush, 28, 44, 24)}`);
+    ${drawing(rabbit, 32, 76, 43, 'rabbit-rule-piece')}${drawing(bush, 28, 44, 24)}`);
   const win =
     diagram(`<path class="rabbit-rule-path" stroke-dasharray="1 8" d="M12 57Q40 56 80 57"/>
-    ${drawing(rabbit, 37, 64, 45)}${drawing(carrot, 36, 89, 48)}`);
+    ${drawing(rabbit, 37, 64, 45, 'rabbit-rule-piece')}${drawing(carrot, 36, 89, 48)}`);
   const cards = [
     ['roll', renderDie(4)],
     ['hop', hop],
@@ -248,7 +329,8 @@ export function renderRabbitRules(drawBushes) {
       : []),
     ['win', win],
   ];
-  return `<div class="rabbit-rules">${renderIllustratedRules({
+  return renderIllustratedRules({
+    className: 'rabbit-rules',
     objective: t('rabbit.rules.objective'),
     menuAction: 'rabbit-race-menu',
     steps: cards.map(([key, illustration], index) => ({
@@ -256,5 +338,5 @@ export function renderRabbitRules(drawBushes) {
       body: t(`rabbit.rules.${key}.body`),
       illustration,
     })),
-  })}</div>`;
+  });
 }

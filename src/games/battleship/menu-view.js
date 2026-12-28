@@ -1,4 +1,4 @@
-import { renderOptionStateLabel } from '../../game/view.js';
+import { renderOptionChoices, renderOptionStateLabel } from '../../game/view.js';
 import { getLocale, t } from '../../i18n.js';
 import { renderMatchHistory, renderRankedPlayers } from '../../screens/players.js';
 import {
@@ -37,19 +37,20 @@ export function renderBattleshipFleetPreview(size) {
 function renderBoardSizeOptions(selectedSize) {
   const locale = getLocale();
   const formatFleet = new Intl.ListFormat(locale === 'en' ? 'en-GB' : locale);
-  const choices = fleetSizes
-    .map(({ size, ships }) => {
-      const fleet = formatFleet.format(ships.map(({ length }) => String(length)));
-      const label = t('battleship.boardSizeDescription', { size, count: ships.length, fleet });
-      return `<label>
-        <input type="radio" name="battleship-board-size" value="${size}" aria-label="${label}"${selectedSize === size ? ' checked autofocus' : ''}>
-        <span>${size} × ${size}</span>
-      </label>`;
-    })
-    .join('');
+  const choices = fleetSizes.map(({ size, ships }) => {
+    const fleet = formatFleet.format(ships.map(({ length }) => String(length)));
+    const label = t('battleship.boardSizeDescription', { size, count: ships.length, fleet });
+    return { value: size, text: `${size} × ${size}`, accessibleLabel: label };
+  });
   return `<div class="battleship-size-option" style="--fleet-max-length:${maxFleetLength};--fleet-max-gaps:${maxFleetGaps}">
-    <p class="battleship-size-label" id="battleship-size-label">${t('battleship.boardSize')}</p>
-    <div class="battleship-size-choices" role="radiogroup" aria-labelledby="battleship-size-label">${choices}</div>
+    ${renderOptionChoices({
+      name: 'battleship-board-size',
+      label: t('battleship.boardSize'),
+      labelId: 'battleship-size-label',
+      selected: selectedSize,
+      choices,
+      autofocus: true,
+    })}
     <div class="battleship-fleet-preview" data-battleship-fleet-preview>${renderBattleshipFleetPreview(selectedSize)}</div>
   </div>`;
 }

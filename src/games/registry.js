@@ -95,7 +95,7 @@ export const games = [
   },
   {
     id: gameIds.rabbitRace,
-    playerSetup: { name: true, color: false },
+    playerSetup: { name: true, color: true },
     title: 'Rabbit Race',
     descriptionKey: 'rabbit.tagline',
     status: 'available',

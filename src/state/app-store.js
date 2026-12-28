@@ -90,6 +90,29 @@ function normalizeLoggedMatchStore(saved, restoreGame) {
   };
 }
 
+function normalizeRabbitRaceStore(saved) {
+  const gameStore = normalizeLoggedMatchStore(saved, restoreRabbitRaceGame);
+  const validColor = (color) => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color);
+  for (const game of [gameStore.active, gameStore.completed]) {
+    if (!game) continue;
+    const first = validColor(game.players[0].color) ? game.players[0].color : '#17648b';
+    const second = game.players[1].color;
+    game.players = [
+      { ...game.players[0], color: first },
+      {
+        ...game.players[1],
+        color:
+          validColor(second) && second.toLowerCase() !== first.toLowerCase()
+            ? second
+            : first.toLowerCase() === '#a52854'
+              ? '#17648b'
+              : '#a52854',
+      },
+    ];
+  }
+  return gameStore;
+}
+
 const defaultSettings = {
   language: 'auto',
   theme: 'system',
@@ -304,7 +327,7 @@ export function normalizeStore(stored = {}) {
       hangman: { ...hangman, history: hangmanHistory, last: hangmanLast },
       paperSoccer: normalizeLoggedMatchStore(stored.games?.paperSoccer, restorePaperSoccerGame),
       rabbitRace: {
-        ...normalizeLoggedMatchStore(stored.games?.rabbitRace, restoreRabbitRaceGame),
+        ...normalizeRabbitRaceStore(stored.games?.rabbitRace),
         options: {
           difficulty: validDifficulty(stored.games?.rabbitRace?.options?.difficulty)
             ? stored.games.rabbitRace.options.difficulty

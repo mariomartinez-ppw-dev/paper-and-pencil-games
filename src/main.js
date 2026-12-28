@@ -214,7 +214,9 @@ const battleshipStore = store.games.battleship;
 const rabbitRaceStore = store.games.rabbitRace;
 const rabbitRacePath = gameById(gameIds.rabbitRace).entryPath;
 let rabbitHandoverTimer;
+let rabbitBushStrokes;
 let rabbitDieAnimation;
+let rabbitResultBush;
 const paperSoccerStore = store.games.paperSoccer;
 const paperSoccerPath = gameById(gameIds.paperSoccer).entryPath;
 const fourStore = store.games.fourInARow;
@@ -582,6 +584,8 @@ function mountRacetrackCover(container, motion, entering) {
 function show(html, mountMenuIcon) {
   rabbitDieAnimation?.cancel();
   rabbitDieAnimation = undefined;
+  rabbitBushStrokes?.cancel();
+  rabbitBushStrokes = undefined;
   const entering = mountMenuIcon !== currentMenuIcon;
   unmountMenuIcon?.();
   currentMenuIcon = mountMenuIcon;
@@ -1065,7 +1069,8 @@ function renderRoute() {
         redirect(rabbitRacePath);
         break;
       }
-      showRabbitResult(game);
+      showRabbitResult(game, undefined, undefined, rabbitResultBush);
+      rabbitResultBush = undefined;
       break;
     }
     case 'paper-soccer-menu':
@@ -2040,10 +2045,7 @@ function startRabbitRace(previous) {
   const entry = store.games.rabbitRace;
   if (!previous && entry.active && !confirm(t('game.replaceUnfinished'))) return;
   const players = previous?.players ?? playersForGame(gameIds.rabbitRace, rabbitRaceDraft, true);
-  entry.last = players.map((player, index) => ({
-    ...player,
-    color: player.color ?? (index ? '#a52854' : '#17648b'),
-  }));
+  entry.last = players.map((player) => ({ ...player }));
   delete entry.draft;
   const first = previous ? 1 - previous.first : 0;
   const difficulty = previous?.difficulty ?? entry.options.difficulty;
@@ -2057,17 +2059,33 @@ function startRabbitRace(previous) {
   navigate(rabbitRacePath + '/play');
 }
 
-function showRabbitRace(game, focus) {
-  show(renderRabbitRace(game, store.settings, { activeGames: activeGamesFor(store) }));
+function playRabbitBush() {
+  const paths = app.querySelectorAll('.rabbit-just-drawn path');
+  if (!paths.length) return;
+  const duration = 75;
+  rabbitBushStrokes = animateStrokeSequence(
+    Array.from(paths, (path) => ({
+      path,
+      duration,
+      sound: () => audio.playPencilStroke('rabbitRaceMoveSound', { duration, volume: 0.55 }),
+    })),
+    { reducedMotion: reducedMotion.matches },
+  );
+}
+
+function showRabbitRace(game, focus, options) {
+  show(renderRabbitRace(game, store.settings, { activeGames: activeGamesFor(store), ...options }));
+  playRabbitBush();
   if (focus) app.querySelector(focus)?.focus({ preventScroll: true });
   scheduleRabbitHandover(game, Boolean(focus));
 }
 
-function showRabbitResult(game, side = game.winner ?? game.first, action) {
+function showRabbitResult(game, side = game.winner ?? game.first, action, drawnBush) {
   resultActionPending = false;
   resultFocusSide = side;
   resultReturnFocus = null;
-  show(renderRabbitRace(game, store.settings));
+  show(renderRabbitRace(game, store.settings, { drawnBush }));
+  playRabbitBush();
   const dialog = prepareResultDialog(app.querySelector('#game-result'));
   openResultDialog(
     dialog,
@@ -2082,9 +2100,11 @@ function scheduleRabbitHandover(game, focus = false) {
     const entry = store.games.rabbitRace;
     if (entry.active !== game || routeFromHash(location.hash).name !== 'rabbit-race-game') return;
     const next = endRabbitTurn(game);
+    const action = game.actions.at(-1);
+    const drawnBush = action?.type === 'bush' ? action.point : undefined;
     if (next.done) {
       const players = ensureRegisteredGamePlayers(next, store.players, (_, index, draft) =>
-        registerPlayer(store.players, draft, index, { color: false, retainColor: true }),
+        registerPlayer(store.players, draft, index, { color: true, retainColor: true }),
       );
       completeGameStore(entry, next, {
         date: new Date().toISOString(),
@@ -2092,15 +2112,15 @@ function scheduleRabbitHandover(game, focus = false) {
         winnerId: next.winner === null ? null : players[next.winner].id,
         difficulty: next.difficulty,
       });
-      if (next.winner !== null) audio.playScoreTone('rabbitRaceMoveSound');
       save();
+      rabbitResultBush = drawnBush;
       redirect(rabbitRacePath + '/game-over');
     } else {
       entry.active = next;
       save();
-      showRabbitRace(next, focus ? '[data-action="rabbit-race-roll"]' : undefined);
+      showRabbitRace(next, focus ? '[data-action="rabbit-race-roll"]' : undefined, { drawnBush });
     }
-  }, 700);
+  }, 0);
 }
 
 function startRabbitRoll() {
@@ -2112,37 +2132,39 @@ function startRabbitRoll() {
   entry.active = next;
   save();
 
-  const reveal = () =>
-    showRabbitRace(
-      next,
-      next.phase === 'choose' ? '[data-action="rabbit-race-choose-move"]' : '[data-rabbit-board]',
-    );
-  if (reducedMotion.matches) {
-    reveal();
-    return;
-  }
-
-  show(renderRabbitRace(next, store.settings, { rolling: true }));
-  app.querySelector('[data-action="rabbit-race-skip-roll"]').focus({ preventScroll: true });
-  rabbitDieAnimation = animateDie(app.querySelector('[data-die-frames]'), value, () => {
+  const rolling = !reducedMotion.matches;
+  const board = '[data-rabbit-board]';
+  const chooseMove = '[data-action="rabbit-race-choose-move"]';
+  const revealRoll = '[data-action="rabbit-race-reveal-roll"]';
+  const focus = next.phase === 'choose' ? chooseMove : board;
+  showRabbitRace(next, rolling && next.phase === 'choose' ? revealRoll : focus, { rolling });
+  if (!rolling) return;
+  const button = app.querySelector(revealRoll);
+  const frames = button.querySelector('[data-die-frames]');
+  const panel = button.closest('.rabbit-panel');
+  rabbitDieAnimation = animateDie(frames, value, () => {
+    const focused = document.activeElement === button;
+    panel.querySelector('[data-rabbit-die-result]').hidden = false;
+    panel.querySelector('[data-rabbit-roll-status]').hidden = false;
+    panel.querySelector('[data-rabbit-rolling-status]').remove();
+    const actions = panel.querySelector('.rabbit-bush-actions');
+    if (actions) actions.hidden = false;
+    button.remove();
     rabbitDieAnimation = undefined;
-    if (entry.active === next && routeFromHash(location.hash).name === 'rabbit-race-game') {
-      reveal();
-    }
+    if (focused) app.querySelector(focus)?.focus({ preventScroll: true });
   });
 }
 
 function updateRabbitRace(transform, focus) {
   const entry = store.games.rabbitRace;
   const current = entry.active;
-  if (!current || rabbitDieAnimation || routeFromHash(location.hash).name !== 'rabbit-race-game')
-    return;
+  if (!current || routeFromHash(location.hash).name !== 'rabbit-race-game') return;
   const next = transform(current);
   if (next === current) return;
   entry.active = next;
   save();
   const action = next.actions.at(-1);
-  if (next.actions.length > current.actions.length && ['move', 'bush'].includes(action.type)) {
+  if (next.actions.length > current.actions.length && action.type === 'move') {
     audio.playMove(0, 'rabbitRaceMoveSound');
   }
   showRabbitRace(next, typeof focus === 'function' ? focus(next) : focus);
@@ -2672,6 +2694,13 @@ app.addEventListener('submit', (event) => {
 });
 
 app.addEventListener('change', (event) => {
+  if (event.target.matches('input[name="rabbit-paths"]:checked')) {
+    const difficulty = event.target.value;
+    if (validDifficulty(difficulty)) {
+      rabbitRaceStore.options.difficulty = difficulty;
+      save();
+    }
+  }
   if (event.target.matches('input[name="battleship-board-size"]:checked')) {
     const dialog = event.target.closest(
       'dialog[data-options-game="battleship"][data-options-menu="true"][open]',
@@ -2791,7 +2820,7 @@ app.addEventListener('click', (event) => {
   }
 
   const element = event.target.closest(
-    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-four-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-battleship-player],[data-rabbit-race-player],[data-sprouts-player],[data-hangman-player],[data-paper-soccer-player],[data-soccer-color],[data-four-in-a-row-player],[data-racetrack-player],[data-race-color],[data-hangman-letter],[data-hangman-key],[data-hangman-reveal]',
+    '[data-action],[data-color],[data-game-color],[data-ttt-game-color],[data-four-game-color],[data-rabbit-game-color],[data-hex-game-color],[data-sprouts-game-color],[data-size],[data-hex-size],[data-sprouts-spots],[data-sprouts-spot],[data-edge],[data-cell],[data-hex-cell],[data-player],[data-ttt-player],[data-hex-player],[data-battleship-player],[data-rabbit-race-player],[data-sprouts-player],[data-hangman-player],[data-paper-soccer-player],[data-soccer-color],[data-four-in-a-row-player],[data-racetrack-player],[data-race-color],[data-hangman-letter],[data-hangman-key],[data-hangman-reveal]',
   );
   if (!element || element.disabled) return;
   const data = element.dataset;
@@ -2887,6 +2916,27 @@ app.addEventListener('click', (event) => {
   }
   if (data.racetrackPlayer)
     return navigate(`${racetrackPath}/players/${encodeURIComponent(data.racetrackPlayer)}`);
+  if (data.rabbitGameColor) {
+    const game = rabbitRaceStore.active;
+    const index = Number(data.i);
+    if (
+      syncPlayerColor({
+        store,
+        gameStore: rabbitRaceStore,
+        draft: rabbitRaceDraft,
+        game,
+        index,
+        color: data.rabbitGameColor,
+      })
+    ) {
+      save();
+      showRabbitRace(
+        game,
+        `.color-trigger[data-action="rabbit-race-toggle-color"][data-i="${index}"]`,
+      );
+    }
+    return;
+  }
   if (data.raceColor) {
     const game = racetrackStore.active;
     const index = +data.i;
@@ -3056,6 +3106,18 @@ app.addEventListener('click', (event) => {
       else openColorSelectors.add(index);
       show(renderGame(game, store.settings, '', 0, openColorSelectors));
       document.querySelector(`[data-action="toggle-color"][data-i="${index}"]`)?.focus();
+      break;
+    }
+    case 'rabbit-race-toggle-color': {
+      const game = rabbitRaceStore.active;
+      const index = Number(data.i);
+      if (!game || game.done || replayState) break;
+      const open = app.querySelector(`#rabbit-color-selector-${index}`);
+      showRabbitRace(
+        game,
+        `.color-trigger[data-action="rabbit-race-toggle-color"][data-i="${index}"]`,
+        { colorSide: open ? undefined : index },
+      );
       break;
     }
     case 'toggle-four-in-a-row-color': {
@@ -3301,13 +3363,6 @@ app.addEventListener('click', (event) => {
     case 'rabbit-race-rules':
       navigate(rabbitRacePath + '/how-to-play');
       break;
-    case 'rabbit-race-difficulty': {
-      const difficulty = element.value;
-      if (!validDifficulty(difficulty)) break;
-      store.games.rabbitRace.options.difficulty = difficulty;
-      save();
-      break;
-    }
     case 'rabbit-race-toggle-bushes': {
       const { options } = store.games.rabbitRace;
       options.drawBushes = !options.drawBushes;
@@ -3327,6 +3382,9 @@ app.addEventListener('click', (event) => {
     case 'rabbit-race-roll':
       startRabbitRoll();
       break;
+    case 'rabbit-race-reveal-roll':
+      rabbitDieAnimation?.finish();
+      break;
     case 'rabbit-race-choose-move':
     case 'rabbit-race-choose-bush':
       updateRabbitRace(
@@ -3340,9 +3398,6 @@ app.addEventListener('click', (event) => {
       break;
     case 'rabbit-race-back-bush':
       updateRabbitRace(backRabbitChoice, '[data-action="rabbit-race-choose-bush"]');
-      break;
-    case 'rabbit-race-skip-roll':
-      rabbitDieAnimation?.finish();
       break;
     case 'paper-soccer-new':
       paperSoccerDraft = paperSoccerStore.last.map((player) => ({ ...player }));
@@ -3613,6 +3668,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme
 reducedMotion.addEventListener('change', () => {
   if (reducedMotion.matches) {
     rabbitDieAnimation?.finish();
+    rabbitBushStrokes?.reduceMotion();
     fourDrop?.settle();
     fourWinningStroke?.finish();
     dotsStroke?.finish();
@@ -3658,7 +3714,7 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) unmountMenuIcon = currentMenuIcon?.(app, reducedMotion, true);
   syncHangmanAudio();
 });
-bindRabbitMoves(app, () => (rabbitDieAnimation || replayState ? null : rabbitRaceStore.active), {
+bindRabbitMoves(app, () => (replayState ? null : rabbitRaceStore.active), {
   move(point, keyboard) {
     updateRabbitRace(
       (game) => moveRabbit(game, point),

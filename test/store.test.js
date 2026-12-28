@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {
+  createGame as createRabbitRace,
+  roll as rollRabbitDie,
+} from '../src/games/rabbit-race/Game.js';
 
 import {
   legacyStorageKey,
@@ -347,4 +351,18 @@ test('prefers the current store when both storage keys exist', () => {
   };
 
   assert.equal(loadStore(storage).settings.theme, 'dark');
+});
+
+test('restores a Rabbit Race match with a missing legacy player color', () => {
+  const active = {
+    ...rollRabbitDie(createRabbitRace(), 4),
+    players: [{ name: 'Ada' }, { name: 'Luis', color: '#008751' }],
+  };
+  const value = JSON.stringify({ games: { rabbitRace: { active } } });
+  const store = loadStore({ getItem: (key) => (key === storageKey ? value : null) });
+  assert.deepEqual(store.games.rabbitRace.active.players, [
+    { name: 'Ada', color: '#17648b' },
+    { name: 'Luis', color: '#008751' },
+  ]);
+  assert.equal(store.games.rabbitRace.active.remaining, 4);
 });

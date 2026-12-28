@@ -183,7 +183,7 @@ export function createAudioService(settings) {
   function playPencilSample(
     current,
     samples,
-    { pitchVariation, volumeVariation = 0, duration, continuous = false },
+    { pitchVariation, volumeVariation = 0, volume = 1, duration, continuous = false },
   ) {
     let index = Math.floor(Math.random() * samples.length);
     const lastPencilIndex = samples.indexOf(lastPencilSample);
@@ -204,9 +204,9 @@ export function createAudioService(settings) {
     }
     const maxRate = source.loop ? 1 + pitchVariation : Math.min(1 + pitchVariation, sustainedRate);
     const rate = minRate + Math.random() * (maxRate - minRate);
-    const volume = sample.volume * (1 + (Math.random() * 2 - 1) * volumeVariation);
+    const level = volume * sample.volume * (1 + (Math.random() * 2 - 1) * volumeVariation);
     source.playbackRate.value = rate;
-    gain.gain.value = volume;
+    gain.gain.value = level;
     source.connect(gain).connect(current.destination);
     if (!duration || (!continuous && sample.buffer.duration / rate <= duration)) {
       source.start();
@@ -215,7 +215,7 @@ export function createAudioService(settings) {
 
     const start = current.currentTime;
     const end = start + duration;
-    gain.gain.setValueAtTime(volume, Math.max(start, end - 0.015));
+    gain.gain.setValueAtTime(level, Math.max(start, end - 0.015));
     gain.gain.linearRampToValueAtTime(0, end);
     source.start(start);
     source.stop(end);
@@ -263,7 +263,7 @@ export function createAudioService(settings) {
     );
   }
 
-  function playPencilStroke(soundSetting, { duration, continuous = false } = {}) {
+  function playPencilStroke(soundSetting, { duration, continuous = false, volume } = {}) {
     if (!strokeSoundEnabled(soundSetting) || !pencilBuffers?.length) return;
     const seconds = duration / 1000;
     const pitchVariation = 0.05;
@@ -274,6 +274,7 @@ export function createAudioService(settings) {
     playPencilSample(context, candidates.length ? candidates : samples, {
       pitchVariation,
       volumeVariation: 0.05,
+      volume,
       duration: seconds,
       continuous,
     });
