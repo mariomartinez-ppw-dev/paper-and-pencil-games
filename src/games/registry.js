@@ -10,6 +10,7 @@ export const gameIds = {
   paperSoccer: 'paper-soccer',
   racetrack: 'racetrack',
   fourInARow: 'four-in-a-row',
+  rabbitRace: 'rabbit-race',
 };
 
 // Enabling color shows the setup palette. The game must use that color to display it in play.
@@ -91,6 +92,14 @@ export const games = [
     descriptionKey: 'catalog.four.description',
     status: 'available',
     entryPath: '/games/four-in-a-row',
+  },
+  {
+    id: gameIds.rabbitRace,
+    playerSetup: { name: true, color: false },
+    title: 'Rabbit Race',
+    descriptionKey: 'rabbit.tagline',
+    status: 'available',
+    entryPath: '/games/rabbit-race',
   },
 ];
 

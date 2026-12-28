@@ -42,7 +42,7 @@ test('asks for the phone to be passed before player two setup', () => {
 
 test('shows the ink picker only when the game requests it', () => {
   for (const game of games) {
-    const hasInk = !['hangman', 'battleship'].includes(game.id);
+    const hasInk = !['hangman', 'battleship', 'rabbit-race'].includes(game.id);
     for (const index of [0, 1]) {
       const html = renderPlayerSetup(draft, index, 'menu', game.playerSetup);
       assert.match(html, /id="name"/);

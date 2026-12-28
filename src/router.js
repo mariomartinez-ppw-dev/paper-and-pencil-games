@@ -67,6 +67,13 @@ const staticRoutes = new Map([
   ['/games/four-in-a-row/game-over', 'four-in-a-row-game-over'],
   ['/games/four-in-a-row/players', 'four-in-a-row-players'],
   ['/games/four-in-a-row/how-to-play', 'four-in-a-row-rules'],
+  ['/games/rabbit-race', 'rabbit-race-menu'],
+  ['/games/rabbit-race/setup/player-1', 'rabbit-race-setup-player-1'],
+  ['/games/rabbit-race/setup/player-2', 'rabbit-race-setup-player-2'],
+  ['/games/rabbit-race/players', 'rabbit-race-players'],
+  ['/games/rabbit-race/how-to-play', 'rabbit-race-rules'],
+  ['/games/rabbit-race/play', 'rabbit-race-game'],
+  ['/games/rabbit-race/game-over', 'rabbit-race-game-over'],
   ['/settings', 'settings'],
   ['/games/dots-and-boxes/how-to-play', 'rules'],
   ['/credits', 'credits'],
@@ -102,6 +109,19 @@ export function routeFromHash(hash) {
   const hexPlayerMatch = path.match(/^\/games\/hex\/players\/([^/]+)$/);
   const sproutsPlayerMatch = path.match(/^\/games\/sprouts\/players\/([^/]+)$/);
   const hangmanPlayerMatch = path.match(/^\/games\/hangman\/players\/([^/]+)$/);
+
+  const rabbitPlayerMatch = path.match(/^\/games\/rabbit-race\/players\/([^/]+)$/);
+  if (rabbitPlayerMatch) {
+    try {
+      return {
+        name: 'rabbit-race-player-details',
+        path,
+        playerId: decodeURIComponent(rabbitPlayerMatch[1]),
+      };
+    } catch {
+      return { name: 'redirect', path, to: '/games/rabbit-race/players' };
+    }
+  }
 
   const battleshipPlayerMatch = path.match(/^\/games\/battleship\/players\/([^/]+)$/);
 

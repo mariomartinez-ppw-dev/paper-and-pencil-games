@@ -1,3 +1,4 @@
+import { restoreGame as restoreRabbitRace } from '../games/rabbit-race/Game.js';
 import Game from './Game.js';
 import { restoreGame as restoreFourInARow } from '../games/four-in-a-row/Game.js';
 import HexGame from '../games/hex/Game.js';
@@ -11,6 +12,15 @@ export function battleshipReplaySource(game) {
   if (game?.phase !== 'finished') return null;
   const battle = readBattle(game);
   return battle && { done: true, initial: battle.initial, moves: battle.moves };
+}
+
+export function rabbitReplaySource(game) {
+  if (!game?.done) return null;
+  const moves = game.actions.flatMap(({ type }, index) =>
+    type === 'move' || type === 'bush' ? [index + 1] : [],
+  );
+  if (moves.length) moves[moves.length - 1] = game.actions.length;
+  return { ...game, moves };
 }
 
 export const replaySpeeds = [0.5, 1, 2];
@@ -76,6 +86,14 @@ export function replayFrame(kind, source, moveIndex) {
   }
   if (kind === 'racetrack') {
     const frame = restoreRacetrackGame(source, limit);
+    return frame && { ...frame, players: source.players, replaying: true };
+  }
+  if (kind === 'rabbit-race') {
+    const frame = restoreRabbitRace({
+      ...source,
+      actions: source.actions.slice(0, limit ? source.moves[limit - 1] : 0),
+      preview: null,
+    });
     return frame && { ...frame, players: source.players, replaying: true };
   }
   if (kind === 'paper-soccer') {

@@ -9,6 +9,11 @@ import { restorePlacementDraft } from '../games/battleship/placement.js';
 import { restoreGame as restoreFourInARow } from '../games/four-in-a-row/Game.js';
 import { restoreGame as restorePaperSoccerGame } from '../games/paper-soccer/Game.js';
 import { restoreGame as restoreRacetrackGame } from '../games/racetrack/Game.js';
+import { defaultDifficulty, validDifficulty } from '../games/rabbit-race/difficulty.js';
+import {
+  defaultDrawBushes,
+  restoreGame as restoreRabbitRaceGame,
+} from '../games/rabbit-race/Game.js';
 import { displayPlayerName } from '../i18n.js';
 
 export const storageKey = 'paper-pencil-games-v1';
@@ -97,6 +102,7 @@ const defaultSettings = {
   sproutsMoveSound: true,
   battleshipMoveSound: true,
   paperSoccerMoveSound: true,
+  rabbitRaceMoveSound: true,
   racetrackMoveSound: true,
   fourInARowMoveSound: true,
   hangmanEffects: false,
@@ -297,6 +303,18 @@ export function normalizeStore(stored = {}) {
       sprouts: { ...sprouts, history: sproutsHistory, last: sproutsLast },
       hangman: { ...hangman, history: hangmanHistory, last: hangmanLast },
       paperSoccer: normalizeLoggedMatchStore(stored.games?.paperSoccer, restorePaperSoccerGame),
+      rabbitRace: {
+        ...normalizeLoggedMatchStore(stored.games?.rabbitRace, restoreRabbitRaceGame),
+        options: {
+          difficulty: validDifficulty(stored.games?.rabbitRace?.options?.difficulty)
+            ? stored.games.rabbitRace.options.difficulty
+            : defaultDifficulty,
+          drawBushes:
+            typeof stored.games?.rabbitRace?.options?.drawBushes === 'boolean'
+              ? stored.games.rabbitRace.options.drawBushes
+              : defaultDrawBushes,
+        },
+      },
       racetrack: normalizeLoggedMatchStore(stored.games?.racetrack, restoreRacetrackGame),
       fourInARow: normalizeFourInARowStore(stored.games?.fourInARow),
       battleship: {

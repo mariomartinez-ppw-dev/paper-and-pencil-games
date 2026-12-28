@@ -1,6 +1,7 @@
 import { boat, waves } from '../games/battleship/icon-drawing.js';
 import { renderFourInARowIconDrawing } from '../games/four-in-a-row/icon-drawing.js';
 import { renderHexIconDrawing } from '../games/hex/icon-drawing.js';
+import { renderRabbitIconDrawing } from '../games/rabbit-race/icon.js';
 import { body, renderRacetrackWheels } from '../games/racetrack/icon-drawing.js';
 import { renderSproutsIconDrawing } from '../games/sprouts/icon-drawing.js';
 import { games, gameIds } from '../games/registry.js';
@@ -14,6 +15,7 @@ export const hangmanDrawing =
   '<path d="M3 21q5-.5 11 0M7 20.5 7.3 3l11 .2v3.4m-11 1.9 5-5.3"/><path d="M18.2 6.9c3.4 0 3.5 5.2.1 5.1-3.3-.1-3.4-5-.1-5.1Zm.1 5.2-.1 4.5m-2.8-1.5 2.9-1.4 2.6 1.5"/>';
 
 const drawings = {
+  [gameIds.rabbitRace]: renderRabbitIconDrawing(),
   [gameIds.fourInARow]: renderFourInARowIconDrawing(),
   [gameIds.racetrack]: `<path d="${body}"/>${renderRacetrackWheels()}`,
   [gameIds.dotsAndBoxes]:

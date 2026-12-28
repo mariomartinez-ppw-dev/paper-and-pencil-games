@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { kickoff } from '../../src/games/paper-soccer/config.js';
 import { storageKey } from '../../src/state/app-store.js';
 import { fixtureGameKeys, makeFixture, secret } from './game-fixtures.mjs';
@@ -268,7 +270,15 @@ async function verify(page, fixtures, storageKey, secret, kickoff, baseUrl, arti
         ]) {
           same(active[setting], previous[setting], setting + ' preserved');
         }
-        assert(active.moves.length === 0, 'moves cleared');
+        if (game === 'rabbit-race') {
+          assert(active.actions.length === 0, 'actions cleared');
+          same(active.bushes, previous.initialBushes, 'initial bushes restored');
+          same(active.difficulty, previous.difficulty, 'path difficulty preserved');
+          same(active.drawBushes, previous.drawBushes, 'bush drawing rule preserved');
+          same(next.options, beforeGame.options, 'next-game options preserved');
+        } else {
+          assert(active.moves.length === 0, 'moves cleared');
+        }
         if (active.board)
           assert(
             active.board.every((cell) => cell === null),
@@ -306,9 +316,14 @@ try {
   const args = [fixtures, storageKey, secret, kickoff, baseUrl, artifacts].map((arg) =>
     JSON.stringify(arg),
   );
-  console.log(
-    cli('--raw', 'run-code', `async (page) => (${verify})(page, ${args.join(',')})`).trim(),
-  );
+  const temp = mkdtempSync(join(tmpdir(), 'paper-pencil-restart-'));
+  try {
+    const filename = join(temp, 'verify.js');
+    writeFileSync(filename, `async (page) => (${verify})(page, ${args.join(',')})`);
+    console.log(cli('--raw', 'run-code', '--filename', filename).trim());
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 } finally {
   if (!process.argv.includes('--reuse')) cli('close');
 }

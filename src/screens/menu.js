@@ -1,6 +1,7 @@
 import { t } from '../i18n.js';
 import { gameActionPrefix, gameById, gameIds } from '../games/registry.js';
-import { renderGameIcon } from '../game/game-picker.js';
+import { renderRabbitIconDrawing } from '../games/rabbit-race/icon.js';
+import { renderGameIcon, renderIconSvg } from '../game/game-picker.js';
 import { renderBattleshipMenuIcon } from '../games/battleship/menu-icon.js';
 import { renderDotsMenuIcon } from '../games/dots-and-boxes/menu-icon.js';
 import { renderFourInARowMenuIcon } from '../games/four-in-a-row/menu-icon.js';
@@ -14,6 +15,7 @@ import { renderGameOptionsDialog } from '../game/view.js';
 import { escapeHtml } from '../utils.js';
 
 const menuIcons = {
+  [gameIds.rabbitRace]: () => renderIconSvg(renderRabbitIconDrawing(true)),
   [gameIds.fourInARow]: renderFourInARowMenuIcon,
   [gameIds.dotsAndBoxes]: renderDotsMenuIcon,
   [gameIds.battleship]: renderBattleshipMenuIcon,

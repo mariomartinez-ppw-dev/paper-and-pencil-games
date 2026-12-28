@@ -8,6 +8,7 @@ import { renderGame } from '../src/game/view.js';
 import HangmanGame from '../src/games/hangman/Game.js';
 import HexGame from '../src/games/hex/Game.js';
 import SproutsGame from '../src/games/sprouts/Game.js';
+import { renderRabbitPlayerDetails } from '../src/games/rabbit-race/scores.js';
 import TicTacToeGame, { hydrateTicTacToeGame } from '../src/games/tic-tac-toe/Game.js';
 import { renderTicTacToeGame } from '../src/games/tic-tac-toe/view.js';
 import { loadStore, storageKey, ticTacToeSessionForPlayers } from '../src/state/app-store.js';
@@ -261,4 +262,34 @@ test('keeps existing data if writing the backup or replacement fails', () => {
     assert.throws(() => replaceStore(previous, exampleStore(), storage), /Storage full/);
     assert.equal(entries.get(storageKey), original);
   }
+});
+
+test('validates Rabbit Race history and renders saved scores safely', () => {
+  const store = freshStore();
+  const players = [
+    { id: 'one', name: 'Ana', color: '#FF004D' },
+    { id: 'two', name: 'Luis & Co.', color: '#29ADFF' },
+  ];
+  store.players = players;
+  const match = { date: '2026-01-01T00:00:00.000Z', players, winnerId: null };
+  const { rabbitRace } = store.games;
+  const hard = { ...match, difficulty: 'hard' };
+  rabbitRace.history = [match, hard];
+  const imported = parseImport(exportStore(store));
+  assert.deepEqual(imported?.games.rabbitRace.history, [match, hard]);
+  const html = renderRabbitPlayerDetails(imported, 'one');
+  assert.match(html, /Luis &amp; Co\./);
+  assert.match(html, /Hard/);
+
+  const unknownDifficulty = { ...match, difficulty: '<unknown-difficulty>' };
+  const duplicatePlayers = { ...match, players: [players[0], players[0]] };
+  for (const invalid of [unknownDifficulty, duplicatePlayers]) {
+    rabbitRace.history = [invalid];
+    assert.equal(parseImport(exportStore(store)), null);
+  }
+
+  rabbitRace.history = [unknownDifficulty, duplicatePlayers];
+  const existingScores = renderRabbitPlayerDetails(store, 'one');
+  assert.doesNotMatch(existingScores, /unknown-difficulty/);
+  assert.equal((existingScores.match(/<article>/g) ?? []).length, 1);
 });

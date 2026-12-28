@@ -4,6 +4,7 @@ import * as four from '../../src/games/four-in-a-row/Game.js';
 import HangmanGame from '../../src/games/hangman/Game.js';
 import HexGame from '../../src/games/hex/Game.js';
 import * as soccer from '../../src/games/paper-soccer/Game.js';
+import * as rabbit from '../../src/games/rabbit-race/Game.js';
 import * as race from '../../src/games/racetrack/Game.js';
 import SproutsGame from '../../src/games/sprouts/Game.js';
 import TicTacToeGame from '../../src/games/tic-tac-toe/Game.js';
@@ -23,6 +24,7 @@ export const fixtureGameKeys = {
   'paper-soccer': 'paperSoccer',
   racetrack: 'racetrack',
   'four-in-a-row': 'fourInARow',
+  'rabbit-race': 'rabbitRace',
 };
 const fleet = [
   { id: 'cruiser', cells: [0, 1, 2] },
@@ -77,6 +79,11 @@ export function makeFixture(game, side, phase, progress, { legacy = false } = {}
     case 'paper-soccer':
       active = soccer.createGame(first);
       if (progress) active = soccer.playMove(active, soccer.legalMoves(active)[0]);
+      active.players = players;
+      break;
+    case 'rabbit-race':
+      active = rabbit.createGame(first);
+      if (progress) active = rabbit.roll(active, 5);
       active.players = players;
       break;
     case 'racetrack':

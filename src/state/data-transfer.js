@@ -9,6 +9,8 @@ import { hangmanErrorLimit, hydrateHangmanGame } from '../games/hangman/Game.js'
 import { hexSizes, hydrateHexGame } from '../games/hex/Game.js';
 import { restoreGame as restorePaperSoccerGame } from '../games/paper-soccer/Game.js';
 import { restoreGame as restoreRacetrackGame } from '../games/racetrack/Game.js';
+import { validDifficulty } from '../games/rabbit-race/difficulty.js';
+import { restoreGame as restoreRabbitRaceGame } from '../games/rabbit-race/Game.js';
 import { hydrateSproutsGame } from '../games/sprouts/Game.js';
 import { sproutsSpotCounts } from '../games/sprouts/geometry.js';
 import { hydrateTicTacToeGame } from '../games/tic-tac-toe/Game.js';
@@ -191,6 +193,13 @@ const models = {
 
 function savedGame(value, done, name) {
   if (value == null) return true;
+  if (name === 'rabbitRace') {
+    return (
+      record(value) &&
+      pair(value.players, gamePlayer) &&
+      restoreRabbitRaceGame(value)?.done === done
+    );
+  }
   if (name === 'fourInARow') {
     return (
       record(value) &&
@@ -235,6 +244,13 @@ function historyEntry(entry, name) {
     id(idValue) && entry.players.some((player) => player.id === idValue);
   if (name === 'ticTacToe') {
     return (entry.winnerId === null || hasPlayer(entry.winnerId)) && hasPlayer(entry.xPlayerId);
+  }
+  if (name === 'rabbitRace') {
+    return (
+      registeredColorPlayers(entry.players) &&
+      optional(entry.difficulty, validDifficulty) &&
+      (entry.winnerId === null || hasPlayer(entry.winnerId))
+    );
   }
   if (name === 'racetrack' || name === 'fourInARow') {
     return (
@@ -312,6 +328,7 @@ export function parseImport(source) {
       ) ||
       !optional(value.settings.battleshipMoveSound, boolean) ||
       !optional(value.settings.paperSoccerMoveSound, boolean) ||
+      !optional(value.settings.rabbitRaceMoveSound, boolean) ||
       !optional(value.settings.racetrackMoveSound, boolean) ||
       !optional(value.settings.fourInARowMoveSound, boolean) ||
       !moveSoundSettings.every((key) =>
@@ -336,7 +353,7 @@ export function parseImport(source) {
       !gameSection(value.games.dotsAndBoxes, 'dotsAndBoxes') ||
       !Object.keys(value.games).every(
         (name) =>
-          ['battleship', 'paperSoccer', 'racetrack', 'fourInARow'].includes(name) ||
+          ['battleship', 'paperSoccer', 'racetrack', 'fourInARow', 'rabbitRace'].includes(name) ||
           Object.hasOwn(models, name),
       ) ||
       !optional(
@@ -355,6 +372,18 @@ export function parseImport(source) {
           (game.draft == null || Boolean(restorePlacementDraft(game.active, game.draft))),
       ) ||
       !optional(value.games.paperSoccer, (game) => gameSection(game, 'paperSoccer')) ||
+      !optional(
+        value.games.rabbitRace,
+        (game) =>
+          gameSection(game, 'rabbitRace') &&
+          optional(
+            game.options,
+            (options) =>
+              record(options) &&
+              validDifficulty(options.difficulty) &&
+              optional(options.drawBushes, boolean),
+          ),
+      ) ||
       !optional(value.games.racetrack, (game) => gameSection(game, 'racetrack')) ||
       !optional(value.games.fourInARow, (game) => gameSection(game, 'fourInARow')) ||
       !Object.keys(models).every((name) =>

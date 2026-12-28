@@ -1,0 +1,20 @@
+.pencil-die {
+  display: block;
+  width: var(--die-size, 38px);
+  height: var(--die-size, 38px);
+  transform: rotate(-6deg);
+}
+
+.pencil-die-frames {
+  display: block;
+}
+
+.pencil-die-frames .pencil-die {
+  transform: none;
+}
+
+.pencil-die-erased {
+  opacity: 0.35;
+  fill: none;
+  stroke-dasharray: 1.4 2.1;
+}

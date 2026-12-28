@@ -26,8 +26,9 @@ test('renders all available games without progress labels', () => {
   assert.match(html, /data-game="paper-soccer"/);
   assert.match(html, /data-game="racetrack"/);
   assert.match(html, /Four in a Row/);
+  assert.match(html, /Land exactly on your carrot/);
   assert.match(html, /Drop marks to line up four/);
-  assert.equal((html.match(/class="game-icon"/g) ?? []).length, 9);
+  assert.equal((html.match(/class="game-icon"/g) ?? []).length, 10);
   assert.doesNotMatch(html, /game-card-continue/);
   assert.doesNotMatch(html, /Coming soon/);
   assert.match(html, /data-action="settings" aria-label="Settings"/);
@@ -69,8 +70,8 @@ test('shows a direct resume action and labels only for the active games', () => 
       /data-action="open-game" data-game="([^"]+)"[^]*?<span class="game-card-progress">([^<]*)/g,
     ),
   ];
-  assert.equal(labels.length, 9);
-  assert.equal(labels.at(-1)[1], 'four-in-a-row');
+  assert.equal(labels.length, 10);
+  assert.equal(labels.at(-1)[1], 'rabbit-race');
   assert.deepEqual(
     labels.filter(([, , label]) => label).map(([, id, label]) => [id, label]),
     [
