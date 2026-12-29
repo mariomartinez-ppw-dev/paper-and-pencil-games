@@ -45,7 +45,18 @@ function segment(from, to, offset = 0, variation = 1) {
   return `M${x1 + offset} ${y1 + offset}Q${(x1 + x2) / 2 + offset + bend} ${(y1 + y2) / 2 + offset - bend} ${x2 + offset} ${y2 + offset}`;
 }
 
-function renderBoard(game, replaying, drawnBush) {
+function tokenPosition(game, side) {
+  const point = game.positions[side];
+  const [x, y] = coordinates(point);
+  const shared = game.positions[0] === game.positions[1];
+  const onGoal = goals.includes(point);
+  // Give the rabbits room beside the goal marker while keeping it on the node.
+  const offsetX = onGoal ? (point === goals[0] ? -22 : 22) : shared ? (side ? 8 : -8) : 0;
+  const offsetY = onGoal && shared ? (side ? 12 : -12) : 0;
+  return [x + offsetX, y + offsetY];
+}
+
+function renderBoard(game, replaying, drawnBush, hop) {
   const moveFrom = game.positions[game.turn];
   const destinations = replaying ? [] : availableMoves(game);
   let grid = '';
@@ -104,16 +115,22 @@ function renderBoard(game, replaying, drawnBush) {
       <circle class="rabbit-legal" data-rabbit-point="${point}" cx="${x}" cy="${y}" r="8"/>`;
   });
   const tokens = [1 - game.turn, game.turn].map((side) => {
-    const point = game.positions[side];
-    const [x, y] = coordinates(point);
-    const shared = game.positions[0] === game.positions[1];
-    const onGoal = goals.includes(point);
-    // Give the rabbits room beside the goal marker while keeping it on the node.
-    const offsetX = onGoal ? (point === goals[0] ? -22 : 22) : shared ? (side ? 8 : -8) : 0;
-    const offsetY = onGoal && shared ? (side ? 12 : -12) : 0;
-    return `<g class="rabbit-token-side-${side}" data-rabbit-token="${side}" transform="translate(${x + offsetX} ${y + offsetY}) rotate(${side * 180})">
-      <rect x="-15" y="-19" width="30" height="38" fill="transparent"/>
-      ${drawing(rabbit, 29, 0, -3)}
+    const [x, y] = tokenPosition(game, side);
+    let motion = '';
+    if (hop?.previous.turn === side) {
+      const [fromX, fromY] = tokenPosition(hop.previous, side);
+      const dx = fromX - x;
+      const dy = fromY - y;
+      const lift = side ? 5 : -5;
+      const vertical = Math.abs(dy) > Math.abs(dx);
+      const midX = dx / 2 + (vertical ? lift : 0);
+      const midY = dy / 2 + (vertical ? 0 : lift);
+      const elapsed = performance.now() - hop.startedAt;
+      motion = ` class="rabbit-hopping" style="--hop-start:${dx}px,${dy}px;--hop-middle:${midX}px,${midY}px;--hop-delay:${-elapsed}ms"`;
+    }
+    return `<g class="rabbit-token-side-${side}" data-rabbit-token="${side}" transform="translate(${x} ${y})">
+      <rect x="-15" y="-19" width="30" height="38" fill="transparent" transform="rotate(${side * 180})"/>
+      <g${motion}><g transform="rotate(${side * 180})">${drawing(rabbit, 29, 0, -3)}</g></g>
     </g>`;
   });
   const placement =
@@ -274,7 +291,7 @@ export function rabbitDialogOptions(options, { fromMenu = false, faceTop = false
 export function renderGame(
   game,
   settings,
-  { replay = null, activeGames, drawnBush, colorSide, rolling = false } = {},
+  { replay = null, activeGames, drawnBush, colorSide, hop, rolling = false } = {},
 ) {
   const inkStyle = game.players.map(({ color }, side) => `--rabbit-ink-${side}:${color}`).join(';');
   const controls = replay
@@ -294,15 +311,16 @@ export function renderGame(
       : renderGameOptionsControl(settings, {
           ...rabbitDialogOptions(game, { faceTop: game.turn === 1 }),
           activeGames,
+          compact: true,
         });
   return `<div class="game rabbit-race${replay ? ' replay-mode' : ''}" style="${inkStyle}">
     ${renderPanel(game, 1, replay, colorSide, rolling)}
     <div class="rabbit-board-area${replay ? ' boardwrap' : ''}">
-      ${renderBoard(game, replay, drawnBush)}
+      ${renderBoard(game, replay, drawnBush, hop)}
       ${replay ? renderReplayControls(replay) : ''}
     </div>
     ${renderPanel(game, 0, replay, colorSide, rolling)}
-    ${replay ? '' : `<div class="rabbit-controls">${controls}</div>`}
+    ${replay ? '' : game.done ? controls : `<div class="rabbit-controls">${controls}</div>`}
   </div>`;
 }
 

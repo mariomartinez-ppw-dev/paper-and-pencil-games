@@ -216,7 +216,6 @@ const rabbitRacePath = gameById(gameIds.rabbitRace).entryPath;
 let rabbitHandoverTimer;
 let rabbitBushStrokes;
 let rabbitDieAnimation;
-let rabbitResultBush;
 const paperSoccerStore = store.games.paperSoccer;
 const paperSoccerPath = gameById(gameIds.paperSoccer).entryPath;
 const fourStore = store.games.fourInARow;
@@ -1069,8 +1068,7 @@ function renderRoute() {
         redirect(rabbitRacePath);
         break;
       }
-      showRabbitResult(game, undefined, undefined, rabbitResultBush);
-      rabbitResultBush = undefined;
+      showRabbitResult(game);
       break;
     }
     case 'paper-soccer-menu':
@@ -2077,15 +2075,14 @@ function showRabbitRace(game, focus, options) {
   show(renderRabbitRace(game, store.settings, { activeGames: activeGamesFor(store), ...options }));
   playRabbitBush();
   if (focus) app.querySelector(focus)?.focus({ preventScroll: true });
-  scheduleRabbitHandover(game, Boolean(focus));
+  scheduleRabbitHandover(game, Boolean(focus), options?.hop);
 }
 
-function showRabbitResult(game, side = game.winner ?? game.first, action, drawnBush) {
+function showRabbitResult(game, side = game.winner ?? game.first, action) {
   resultActionPending = false;
   resultFocusSide = side;
   resultReturnFocus = null;
-  show(renderRabbitRace(game, store.settings, { drawnBush }));
-  playRabbitBush();
+  show(renderRabbitRace(game, store.settings));
   const dialog = prepareResultDialog(app.querySelector('#game-result'));
   openResultDialog(
     dialog,
@@ -2093,7 +2090,7 @@ function showRabbitResult(game, side = game.winner ?? game.first, action, drawnB
   );
 }
 
-function scheduleRabbitHandover(game, focus = false) {
+function scheduleRabbitHandover(game, focus = false, hop) {
   clearTimeout(rabbitHandoverTimer);
   if (game.phase !== 'handover') return;
   rabbitHandoverTimer = setTimeout(() => {
@@ -2113,12 +2110,14 @@ function scheduleRabbitHandover(game, focus = false) {
         difficulty: next.difficulty,
       });
       save();
-      rabbitResultBush = drawnBush;
       redirect(rabbitRacePath + '/game-over');
     } else {
       entry.active = next;
       save();
-      showRabbitRace(next, focus ? '[data-action="rabbit-race-roll"]' : undefined, { drawnBush });
+      showRabbitRace(next, focus ? '[data-action="rabbit-race-roll"]' : undefined, {
+        drawnBush,
+        hop,
+      });
     }
   }, 0);
 }
@@ -2164,10 +2163,12 @@ function updateRabbitRace(transform, focus) {
   entry.active = next;
   save();
   const action = next.actions.at(-1);
+  let hop;
   if (next.actions.length > current.actions.length && action.type === 'move') {
     audio.playMove(0, 'rabbitRaceMoveSound');
+    if (!reducedMotion.matches) hop = { previous: current, startedAt: performance.now() };
   }
-  showRabbitRace(next, typeof focus === 'function' ? focus(next) : focus);
+  showRabbitRace(next, typeof focus === 'function' ? focus(next) : focus, { hop });
 }
 
 function showPaperSoccerGame(game, keyboard = false, animate = false) {
