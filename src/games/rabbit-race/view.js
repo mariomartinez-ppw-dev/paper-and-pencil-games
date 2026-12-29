@@ -192,7 +192,7 @@ function renderPanel(game, side, replaying, colorSide, rolling) {
     `<button type="button" data-action="rabbit-race-${action}" ${attrs}>${t(`rabbit.${key}`)}</button>`;
   const bushActions =
     active && !replaying && game.phase === 'choose'
-      ? button('choose-move', 'moveOne') + button('choose-bush', 'drawBush')
+      ? button('choose-move', 'move') + button('choose-bush', 'drawBush')
       : active && !replaying && game.phase === 'bush'
         ? button('confirm-bush', 'confirmBush', game.preview === null ? 'disabled' : '') +
           button('back-bush', 'back')

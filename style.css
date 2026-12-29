@@ -5374,7 +5374,7 @@ button.battleship-cell:active {
 }
 
 .rabbit-grid {
-  stroke: color-mix(in srgb, var(--ink) 52%, var(--paper));
+  stroke: color-mix(in srgb, var(--ink) 62%, var(--paper));
 }
 
 .rabbit-point {
@@ -5495,6 +5495,20 @@ button.battleship-cell:active {
   gap: 0 6px;
   padding: 0 8px;
   min-height: 0;
+}
+
+.rabbit-race:not(.replay-mode) > .rabbit-panel.active {
+  padding: 0;
+}
+
+@media (orientation: portrait), (height > 540px) {
+  .rabbit-race:not(.replay-mode) > .rabbit-panel:not(.active) {
+    border-block-width: 0;
+  }
+
+  .rabbit-race:not(.replay-mode) > .rabbit-board-area {
+    padding-block: 4px;
+  }
 }
 
 .rabbit-panel > :is(.color-trigger, .rabbit-player-dot) {
