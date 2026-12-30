@@ -424,7 +424,7 @@ function renderReplay(focusAction = null, animate = false) {
           }
         : null;
     show(
-      renderFourInARow(frame, fourStore.session, store.settings, {
+      renderFourInARow(frame, store.settings, {
         replay: viewState,
         replayDrop,
       }),
@@ -984,7 +984,7 @@ function renderRoute() {
       break;
     case 'four-in-a-row-game':
       if (fourStore.active) {
-        show(renderFourInARow(fourStore.active, fourStore.session, store.settings));
+        show(renderFourInARow(fourStore.active, store.settings));
       } else {
         redirect(fourStore.completed ? `${fourPath}/game-over` : fourPath);
       }
@@ -1908,7 +1908,7 @@ function beginFourInARowRound(players, first) {
 
 function showFourInARowInk(game, open = false) {
   const openColorSelectors = new Set(open ? [game.turn] : []);
-  show(renderFourInARow(game, fourStore.session, store.settings, { openColorSelectors }));
+  show(renderFourInARow(game, store.settings, { openColorSelectors }));
   app.querySelector('.four-player .color-trigger')?.focus({ preventScroll: true });
 }
 
@@ -1926,7 +1926,7 @@ function showFourInARowResult(game, focusAction) {
   resultActionPending = false;
   resultFocusSide = game.winner ?? game.turn;
   resultReturnFocus = null;
-  show(renderFourInARow(game, fourStore.session, store.settings, { gameOver: true }));
+  show(renderFourInARow(game, store.settings, { gameOver: true }));
   const dialog = prepareResultDialog(app.querySelector('#game-result'));
   openResultDialog(
     dialog,
@@ -1997,7 +1997,7 @@ function moveFourInARow(column, keyboard) {
     if (routeFromHash(location.hash).name !== 'four-in-a-row-game') return;
     audio.vibrate(next.winner === null ? 12 : 35);
     if (next.winner !== null) audio.playScoreTone('fourInARowMoveSound');
-    show(renderFourInARow(next, fourStore.session, store.settings, { changedTurn: !next.done }));
+    show(renderFourInARow(next, store.settings, { changedTurn: !next.done }));
     if (keyboard && !next.done) {
       app.querySelector(`[data-four-column="${column}"]`)?.focus({ preventScroll: true });
     }

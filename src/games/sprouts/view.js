@@ -1,4 +1,4 @@
-import { renderGameOptionsControl } from '../../game/view.js';
+import { activeBorderStyle, renderGameOptionsControl } from '../../game/view.js';
 import {
   renderPlayerPanel,
   renderReplayControls,
@@ -56,7 +56,7 @@ function renderPanel(game, index, openColorSelectors, showResultControl = false)
     selectorId: `sprouts-color-selector-${index}`,
     statusHtml,
     className: 'sprouts-player',
-    activeStyle: active ? `--sprouts-player-color:${game.players[index].color}` : '',
+    activeStyle: activeBorderStyle(game.players[index].color),
   });
 }
 

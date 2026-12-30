@@ -1,4 +1,4 @@
-import { renderGameOptionsControl } from '../../game/view.js';
+import { activeBorderStyle, renderGameOptionsControl } from '../../game/view.js';
 import { pencilStrokeAttributes } from '../../game/stroke.js';
 import { rankedTicTacToePlayers, ticTacToePlayerStats } from '../../state/app-store.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
@@ -10,14 +10,6 @@ import {
 } from '../../game/shared-view.js';
 import { renderGameMenu } from '../../screens/menu.js';
 import { gameIds } from '../registry.js';
-
-const playerBorderPath =
-  'M15.5 2h16.7c5 .2 12.7 1 19.1.7 4.3.5 8.6-.3 13 .3 6.1 0 12.3-1 18.4-.7 5.9.4 10.1.5 17.6.4 7.4-.5 10.7 0 10.2 7.3q-.3 9-.1 16c0 8.7 1.3 25-.6 27.6-3 3.8-10 1-14.3 1.2-4-.2-9.6 1-13.5 0-5-.7-8.3.7-13.2.3-5 0-9.7-.8-14.5.3a64 64 0 0 1-19.2-.5c-5.9-.9-10 0-15.9-.1-4.7 0-15 1.8-16.6 0S2.2 43 2.2 39.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4 0-10.2C4.7.5 11.6 2.5 15.5 2';
-
-function activeBorderStyle(color) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112.6 57.5"><path fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="${playerBorderPath}"/></svg>`;
-  return `--player-border:url('data:image/svg+xml,${encodeURIComponent(svg).replaceAll("'", '%27')}')`;
-}
 
 function markFor(game, player) {
   return game.xPlayer === player ? 'X' : 'O';
@@ -55,6 +47,7 @@ function renderPanel(game, session, index, openColorSelectors, showResultControl
   const resultControl = showResultControl
     ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
     : `<small>${status}</small>`;
+  const wins = session ? sessionWins(session, player) : null;
   return renderPlayerPanel({
     game,
     index,
@@ -64,9 +57,12 @@ function renderPanel(game, session, index, openColorSelectors, showResultControl
     selectorId: `ttt-color-selector-${index}`,
     statusHtml: resultControl,
     nameExtraHtml: `<strong class="ttt-player-mark" aria-label="${t('ticTacToe.symbol', { symbol: markFor(game, index) })}">${markFor(game, index)}</strong>`,
-    trailingHtml: `<span class="ttt-score" aria-label="${plural('players.wins', sessionWins(session, player))}"><strong>${formatNumber(sessionWins(session, player))}</strong><small>${t('ticTacToe.winsLabel')}</small></span>`,
+    trailingHtml:
+      wins === null
+        ? ''
+        : `<span class="ttt-score" aria-label="${plural('players.wins', wins)}"><strong>${formatNumber(wins)}</strong><small>${t('ticTacToe.winsLabel')}</small></span>`,
     className: 'ttt-player',
-    activeStyle: active ? activeBorderStyle(player.color) : '',
+    activeStyle: activeBorderStyle(player.color),
   });
 }
 
@@ -127,12 +123,16 @@ export function renderTicTacToeGame(
   replayState = null,
   settings,
 ) {
-  const options =
-    game.done || game.replaying
-      ? ''
-      : renderGameOptionsControl(settings, { gameId: gameIds.ticTacToe });
+  const reviewing = game.done || game.replaying;
+  const options = reviewing
+    ? ''
+    : renderGameOptionsControl(settings, { gameId: gameIds.ticTacToe });
+  const reviewSession = reviewing ? session : null;
+  const draws = reviewSession
+    ? `<p class="ttt-draws">${t('ticTacToe.sessionDrawScore', { count: formatNumber(reviewSession.draws ?? 0) })}</p>`
+    : '';
   const replayControls = replayState ? renderReplayControls(replayState) : '';
-  return `<div class="game ttt-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, session, 1, openColorSelectors, gameOver)}<div class="boardwrap ttt-boardwrap">${renderBoard(game)}<p class="ttt-draws">${t('ticTacToe.sessionDrawScore', { count: formatNumber(session.draws ?? 0) })}</p>${replayControls}</div>${renderPanel(game, session, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
+  return `<div class="game ttt-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, reviewSession, 1, openColorSelectors, gameOver)}<div class="boardwrap ttt-boardwrap">${renderBoard(game)}${draws}${replayControls}</div>${renderPanel(game, reviewSession, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 
 export function renderTicTacToeMenu(hasActiveGame, random, settings) {

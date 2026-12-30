@@ -11,6 +11,7 @@ export function renderCelebration(message, { orientation = 'normal' } = {}) {
 
 export function renderColorSelector({ game, index, id, toggleAction, colorDataAttribute }) {
   const player = game.players[index];
+  const playerName = escapeHtml(displayPlayerName(player));
   const opponentColor = game.players[1 - index].color.toLowerCase();
   const swatches = palette
     .filter((color) => color.toLowerCase() !== opponentColor)
@@ -21,7 +22,7 @@ export function renderColorSelector({ game, index, id, toggleAction, colorDataAt
     })
     .join('');
 
-  return `<div id="${id}" class="floating-window color-selector" role="dialog" aria-labelledby="${id}-title"><div class="color-selector-header"><h3 id="${id}-title">${t('game.chooseColor')}</h3><button class="color-selector-close" data-action="${toggleAction}" data-i="${index}" aria-label="${t('game.closeColor')}">×</button></div><div class="color-options">${swatches}</div></div>`;
+  return `<div id="${id}" class="floating-window color-selector" role="dialog" aria-labelledby="${id}-title"><div class="color-selector-header"><h3 id="${id}-title">${t('game.choosePlayerColor', { player: playerName })}</h3><button class="color-selector-close" data-action="${toggleAction}" data-i="${index}" aria-label="${t('game.closeColor')}">×</button></div><div class="color-options">${swatches}</div></div>`;
 }
 
 export function renderPlayerPanel({

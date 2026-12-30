@@ -1,5 +1,5 @@
 import { palette } from '../../constants.js';
-import { renderGameOptionsControl } from '../../game/view.js';
+import { activeBorderStyle, renderGameOptionsControl } from '../../game/view.js';
 import {
   renderPlayerPanel,
   renderReplayControls,
@@ -27,9 +27,9 @@ function renderPanel(game, index, openColorSelectors, showResultControl = false)
     colorDataAttribute: 'data-hex-game-color',
     selectorId: `hex-color-selector-${index}`,
     statusHtml: status,
-    trailingHtml: `<span class="hex-side-label">${t('hex.connectSides', { sides: side })}</span>`,
+    trailingHtml: `<span class="sr-only">${t('hex.connectSides', { sides: side })}</span>`,
     className: 'hex-player',
-    activeStyle: active ? `--hex-player-color:${player.color}` : '',
+    activeStyle: activeBorderStyle(player.color),
   });
 }
 

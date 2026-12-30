@@ -1,11 +1,10 @@
-import { playerInkColors } from '../../game/player-ink.js';
 import { activeBorderStyle, renderGameOptionsControl } from '../../game/view.js';
 import {
   renderPlayerPanel,
   renderReplayControls,
   renderResultDialog,
 } from '../../game/shared-view.js';
-import { displayPlayerName, formatNumber, plural, t } from '../../i18n.js';
+import { displayPlayerName, formatNumber, t } from '../../i18n.js';
 import { escapeHtml } from '../../utils.js';
 import { gameIds } from '../registry.js';
 import { renderIllustratedRules } from '../../screens/rules.js';
@@ -29,11 +28,6 @@ const grid = `<path class="four-grid" d="${Array.from({ length: columns - 1 }, (
   const y = boardTop + (index + 1) * cellSize;
   return `M3 ${y}q114 -2 230 0t114 0`;
 }).join('')}"/>`;
-
-function inkStyle(color, index) {
-  const { light, dark } = playerInkColors(color);
-  return `--four-light-ink-${index}:${light};--four-dark-ink-${index}:${dark}`;
-}
 
 const circle =
   '<path d="M-1-16C7-17 14-12 16-4C18 3 14 12 7 15C0 18-7 15-12 11C-17 7-18-2-14-9C-11-14-6-17-1-16Z"/>';
@@ -105,18 +99,16 @@ function renderBoard(game, replayDrop) {
     '',
   );
   return `<div class="four-board" role="group" aria-label="${t(game.done ? 'game.finalBoard' : 'four.board')}">
-    <svg viewBox="0 0 ${width} ${height}" aria-hidden="true">${grid}${outline}${arrows}${board}${lineFor(game.winningLine, game.winner, Boolean(replayDrop))}${target}${falling}</svg>
+    <svg viewBox="0 0 ${width} ${height}" aria-hidden="true">${outline}${grid}${arrows}${board}${lineFor(game.winningLine, game.winner, Boolean(replayDrop))}${target}${falling}</svg>
     <div class="four-columns">${buttons}</div>
   </div>`;
 }
 
-function panel(game, session, resultControl, changedTurn, openColorSelectors) {
+function panel(game, resultControl, changedTurn, openColorSelectors) {
   const index =
     game.replaying && game.moves.length > 0 && !game.done
       ? 1 - game.turn
       : (game.winner ?? game.turn);
-  const player = game.players[index];
-  const wins = session?.wins?.[session.playerIds.indexOf(player.id)] ?? 0;
   const status = game.replaying
     ? 'replay.reviewing'
     : game.done
@@ -136,15 +128,13 @@ function panel(game, session, resultControl, changedTurn, openColorSelectors) {
     selectorId: 'four-color-selector',
     statusHtml: result,
     nameExtraHtml: `<svg class="four-panel-mark four-mark four-ink-${index}" viewBox="-20 -20 40 40" aria-hidden="true">${markShape(index)}</svg>`,
-    trailingHtml: `<span class="four-score" aria-label="${plural('players.wins', wins)}"><strong>${formatNumber(wins)}</strong><small>${t('ticTacToe.winsLabel')}</small></span>`,
-    className: `four-player four-ink-${index}${changedTurn ? ' four-turn-change' : ''}`,
-    activeStyle: activeBorderStyle(player.color),
+    className: `four-player${changedTurn ? ' four-turn-change' : ''}`,
+    activeStyle: activeBorderStyle(game.players[index].color),
   });
 }
 
 export function renderFourInARow(
   game,
-  session,
   settings,
   { gameOver = false, replay, replayDrop, changedTurn, openColorSelectors = new Set() } = {},
 ) {
@@ -173,10 +163,12 @@ export function renderFourInARow(
     : game.done
       ? ''
       : renderGameOptionsControl(settings, { gameId: gameIds.fourInARow });
-  const playerPanel = panel(game, session, gameOver, changedTurn, openColorSelectors);
-  const inks = game.players.map((player, index) => inkStyle(player.color, index)).join(';');
+  const playerPanel = panel(game, gameOver, changedTurn, openColorSelectors);
+  const inkStyles = game.players
+    .map(({ color }, index) => `--four-ink-${index}:${color}`)
+    .join(';');
   const reviewClass = replay ? ' four-review four-replay' : gameOver ? ' four-review' : '';
-  return `<div class="game four-game${reviewClass}" style="${inks}"><div class="boardwrap four-boardwrap">${renderBoard(game, replayDrop)}</div>${replay ? tools + playerPanel : playerPanel + tools}${result}</div>`;
+  return `<div class="game four-game${reviewClass}" style="${inkStyles}"><div class="boardwrap four-boardwrap">${renderBoard(game, replayDrop)}</div>${replay ? tools + playerPanel : playerPanel + tools}${result}</div>`;
 }
 
 export function positionDropPreview(board, column, row) {

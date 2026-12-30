@@ -1785,6 +1785,7 @@ button.battleship-cell:active {
   margin: 0;
   padding-inline: 38px;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 .color-selector-close {
   position: absolute;
@@ -1920,18 +1921,6 @@ button.battleship-cell:active {
   white-space: nowrap;
   border: 0;
 }
-.hex-player.active {
-  border-color: color-mix(in srgb, var(--hex-player-color) 65%, transparent);
-  border-image: none;
-  background: var(--card);
-}
-.hex-side-label {
-  max-width: 42%;
-  color: var(--note);
-  font-size: 13px;
-  line-height: 1.1;
-  text-align: right;
-}
 .hex-boardwrap {
   overflow: hidden;
 }
@@ -2055,11 +2044,6 @@ button.battleship-cell:active {
   stroke: var(--rules-diagram-ink);
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.sprouts-player.active {
-  border-color: color-mix(in srgb, var(--sprouts-player-color) 65%, transparent);
-  border-image: none;
-  background: var(--card);
 }
 .sprouts-boardwrap {
   align-content: center;
@@ -3739,9 +3723,6 @@ button.battleship-cell:active {
   .sprouts-canvas {
     width: min(76dvh, 600px);
   }
-  .hex-side-label {
-    display: none;
-  }
   .ttt-draws {
     margin-top: 2px;
   }
@@ -3755,9 +3736,6 @@ button.battleship-cell:active {
   .hex-player {
     min-height: 68px;
     padding-block: 5px;
-  }
-  .hex-side-label {
-    font-size: 11px;
   }
   .sprouts-board {
     width: 100%;
@@ -5053,19 +5031,15 @@ button.battleship-cell:active {
 }
 
 .four-ink-0 {
-  stroke: var(--four-light-ink-0, var(--rules-player-one));
+  stroke: var(--four-ink-0, var(--rules-player-one));
 }
 
 .four-ink-1 {
-  stroke: var(--four-light-ink-1, var(--rules-player-two));
+  stroke: var(--four-ink-1, var(--rules-player-two));
 }
 
-[data-theme='dark'] .four-game .four-ink-0 {
-  stroke: var(--four-dark-ink-0);
-}
-
-[data-theme='dark'] .four-game .four-ink-1 {
-  stroke: var(--four-dark-ink-1);
+.four-board .four-outline {
+  fill: var(--paper);
 }
 
 .four-outline,
@@ -5193,8 +5167,7 @@ button.battleship-cell:active {
   flex-shrink: 0;
 }
 
-.four-turn-change .player-details,
-.four-turn-change .four-score {
+.four-turn-change .player-details {
   animation: four-turn-in 160ms ease-out both;
 }
 
@@ -5207,18 +5180,6 @@ button.battleship-cell:active {
     opacity: 1;
     transform: none;
   }
-}
-
-.four-score {
-  display: grid;
-  flex-shrink: 0;
-  margin-inline-start: auto;
-  text-align: center;
-  line-height: 1;
-}
-
-.four-score strong {
-  font-size: 32px;
 }
 
 .four-game > .four-player .result-summary {

@@ -15,7 +15,7 @@ const players = [
 ];
 const session = { playerIds: ['one', 'two'], wins: [3, 2], draws: 1 };
 
-test('renders an accessible board, session score, symbols, and escaped names', () => {
+test('renders an accessible board and player symbols without session scores during play', () => {
   setLocale('en');
   const game = new TicTacToeGame(players, () => 0);
   game.play(0);
@@ -24,9 +24,8 @@ test('renders an accessible board, session score, symbols, and escaped names', (
 
   assert.match(html, /&lt;One&gt;/);
   assert.match(html, /Symbol X/);
-  assert.match(html, /Session · Draws: 1/);
+  assert.doesNotMatch(html, /ttt-draws|ttt-score/);
   assert.match(html, /ttt-grid/);
-  assert.match(html, /ttt-score/);
   const marks = [...html.matchAll(/<svg class="ttt-mark"[^>]*>/g)].map(([mark]) => mark);
   assert.equal(marks.length, 2);
   assert.match(marks[0], /stroke="#FF004D" stroke-linecap="round"/);
