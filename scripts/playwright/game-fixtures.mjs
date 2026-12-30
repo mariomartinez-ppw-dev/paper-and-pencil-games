@@ -125,3 +125,93 @@ export function makeFixture(game, side, phase, progress, { legacy = false } = {}
   entry.active = active;
   return { game, key: fixtureGameKeys[game], side, phase, progress, legacy, store };
 }
+
+export function makeRacetrackFinishFixture() {
+  const fixture = makeFixture('racetrack', 0, 'play', false);
+  const entry = fixture.store.games.racetrack;
+  const { players } = entry.active;
+  const turns = [
+    [
+      [1, 11],
+      [2, 11],
+    ],
+    [
+      [1, 9],
+      [2, 9],
+    ],
+    [
+      [1, 6],
+      [2, 6],
+    ],
+    [
+      [1, 4],
+      [3, 4],
+    ],
+    [
+      [2, 2],
+      [5, 3],
+    ],
+    [
+      [3, 1],
+      [8, 3],
+    ],
+    [
+      [5, 1],
+      [11, 4],
+    ],
+    [
+      [8, 2],
+      [13, 6],
+    ],
+    [
+      [11, 4],
+      [14, 8],
+    ],
+    [
+      [13, 7],
+      [14, 11],
+    ],
+    [
+      [14, 10],
+      [13, 14],
+    ],
+    [
+      [14, 14],
+      [12, 17],
+    ],
+    [
+      [13, 17],
+      [12, 19],
+    ],
+    [
+      [11, 19],
+      [11, 20],
+    ],
+    [
+      [8, 20],
+      [9, 20],
+    ],
+    [
+      [5, 20],
+      [6, 20],
+    ],
+    [
+      [3, 19],
+      [4, 19],
+    ],
+    [
+      [2, 17],
+      [3, 17],
+    ],
+    [
+      [1, 14],
+      [2, 15],
+    ],
+  ];
+  const next = [...turns.flat(), [1, 10]].reduce(race.playMove, entry.active);
+  const finish = [2, 14];
+  if (next?.done || !race.playMove(next, finish)?.done)
+    throw new Error('Invalid race finish fixture');
+  entry.active = { ...next, players };
+  return { ...fixture, finish };
+}

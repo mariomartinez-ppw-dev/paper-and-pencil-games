@@ -2,8 +2,9 @@ import {
   renderPlayerPanel,
   renderReplayControls,
   renderResultDialog,
+  turnCueAttributes,
 } from '../../game/shared-view.js';
-import { activeBorderStyle, renderGameOptionsControl } from '../../game/view.js';
+import { renderGameOptionsControl } from '../../game/view.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
 import { renderRankedPlayers } from '../../screens/players.js';
 import { renderIllustratedRules } from '../../screens/rules.js';
@@ -157,9 +158,9 @@ function renderPanel(game, index, openColorSelectors, gameOver) {
     toggleAction: 'race-toggle-color',
     colorDataAttribute: 'data-race-color',
     selectorId: `race-color-selector-${index}`,
+    turnFrame: true,
     statusHtml: status,
     trailingHtml: `<small class="race-speed">${t('race.speed', { speed: formatNumber(speed) })}</small>`,
-    activeStyle: activeBorderStyle(game.players[index].color),
   });
 }
 
@@ -212,7 +213,7 @@ export function renderRacetrack(
     : game.done
       ? '<div class="race-tools-space" aria-hidden="true"></div>'
       : renderGameOptionsControl(settings, { gameId: gameIds.racetrack, faceTop: game.turn === 1 });
-  return `<div class="game race-game${replay ? ' race-replay' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap">${renderBoard(game, notice)}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${tools}${result}</div>`;
+  return `<div class="game race-game${replay ? ' race-replay' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap"${turnCueAttributes(game, gameIds.racetrack)}>${renderBoard(game, notice)}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${tools}${result}</div>`;
 }
 
 const ruleGrid =

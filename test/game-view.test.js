@@ -37,8 +37,10 @@ test('renders captured boxes below uniform player strokes and hides controls in 
     assert.match(edge, /stroke-linecap="round"/);
   }
   assert.match(html, /<dialog id="game-options"/);
-  assert.match(html, /data-action="open-game-options"/);
-  assert.match(html, /<\/svg>Pause game<\/button>/);
+  assert.match(
+    html,
+    /class="tools"><button[^>]*data-action="open-game-options"[^>]*><svg[^>]*>.*<\/svg>Pause game<\/button>/,
+  );
   assert.match(html, /id="game-options-title">Game paused<\/h2>/);
   assert.match(html, /Move and box capture sounds: On/);
   assert.match(html, /Classroom ambience: Off/);
@@ -90,7 +92,7 @@ test('asks both named players to confirm a restart from their side', () => {
   assert.match(html, /restart-side bottom"><h2[^>]*>Restart match\?<\/h2>[\s\S]*data-i="0"/);
 });
 
-test('keeps the same pause button and offers restart only in the dialog', () => {
+test('keeps the shared pause button across turns and offers restart only in the dialog', () => {
   const game = new Game(3, [
     { name: 'Ada', color: '#ff004d' },
     { name: 'Linus', color: '#1d2b53' },
@@ -99,8 +101,10 @@ test('keeps the same pause button and offers restart only in the dialog', () => 
   const initial = renderGame(game, { sound: true, ambient: true });
   game.play('h', 0, 0);
   const played = renderGame(game, { sound: true, ambient: true });
-  const trigger = /<div class="tools">.*?<\/div>/;
-  assert.equal(played.match(trigger)[0], initial.match(trigger)[0]);
+  const triggers = /<button[^>]*data-action="open-game-options"[^>]*>.*?<\/button>/g;
+  const initialTriggers = initial.match(triggers);
+  assert.equal(initialTriggers.length, 1);
+  assert.deepEqual(played.match(triggers), initialTriggers);
   for (const html of [initial, played]) {
     const [board, dialog] = html.split('<dialog');
     assert.doesNotMatch(board, /request-restart/);
@@ -108,7 +112,7 @@ test('keeps the same pause button and offers restart only in the dialog', () => 
   }
 });
 
-test('colors only the active player border with that player ink', () => {
+test('colors only the active player frame with that player ink', () => {
   const game = new Game(3, [
     { name: 'Ada', color: '#ff004d' },
     { name: 'Linus', color: '#29adff' },
@@ -119,22 +123,25 @@ test('colors only the active player border with that player ink', () => {
 
   assert.match(
     firstTurn,
-    /class="player bottom active[^"]*" style="--player-border:[^"]*%23ff004d/,
+    /class="player bottom active"><div class="player-turn" style="--player-turn-color:#ff004d"><svg class="player-turn-outline"/,
   );
-  assert.doesNotMatch(firstTurn, /class="player top [^"]*" style="--player-border/);
+  assert.doesNotMatch(firstTurn, /class="player top"><div class="player-turn" style=/);
   assert.match(firstTurn, />Your turn<\/small>/);
   assert.match(firstTurn, />Waiting<\/small>/);
 
   game.turn = 1;
   const secondTurn = renderGame(game, { sound: true, ambient: true });
 
-  assert.match(secondTurn, /class="player top active[^"]*" style="--player-border:[^"]*%2329adff/);
-  assert.doesNotMatch(secondTurn, /class="player bottom [^"]*" style="--player-border/);
+  assert.match(
+    secondTurn,
+    /class="player top active"><div class="player-turn" style="--player-turn-color:#29adff"><svg class="player-turn-outline"/,
+  );
+  assert.doesNotMatch(secondTurn, /class="player bottom"><div class="player-turn" style=/);
 
   game.done = true;
   assert.doesNotMatch(
     renderGameOver(game),
-    /class="player (?:top|bottom) active|style="--player-border/,
+    /class="player (?:top|bottom) active|player-turn-outline/,
   );
 });
 

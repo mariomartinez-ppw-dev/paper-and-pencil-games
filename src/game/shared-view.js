@@ -2,6 +2,9 @@ import { colorNames, palette } from '../constants.js';
 import { displayPlayerName, formatNumber, t } from '../i18n.js';
 import { contrast, escapeHtml } from '../utils.js';
 
+export const playerBorderPath =
+  'M15.5 2h16.7c5 .2 12.7 1 19.1.7 4.3.5 8.6-.3 13 .3 6.1 0 12.3-1 18.4-.7 5.9.4 10.1.5 17.6.4 7.4-.5 10.7 0 10.2 7.3q-.3 9-.1 16c0 8.7 1.3 25-.6 27.6-3 3.8-10 1-14.3 1.2-4-.2-9.6 1-13.5 0-5-.7-8.3.7-13.2.3-5 0-9.7-.8-14.5.3a64 64 0 0 1-19.2-.5c-5.9-.9-10 0-15.9-.1-4.7 0-15 1.8-16.6 0S2.2 43 2.2 39.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4 0-10.2C4.7.5 11.6 2.5 15.5 2';
+
 export function renderCelebration(message, { orientation = 'normal' } = {}) {
   if (!message) return '';
 
@@ -25,6 +28,18 @@ export function renderColorSelector({ game, index, id, toggleAction, colorDataAt
   return `<div id="${id}" class="floating-window color-selector" role="dialog" aria-labelledby="${id}-title"><div class="color-selector-header"><h3 id="${id}-title">${t('game.choosePlayerColor', { player: playerName })}</h3><button class="color-selector-close" data-action="${toggleAction}" data-i="${index}" aria-label="${t('game.closeColor')}">×</button></div><div class="color-options">${swatches}</div></div>`;
 }
 
+export function renderPauseButton({ compact = false } = {}) {
+  const label = t('game.pause');
+  const stroke = 'M8 5Q7.6 11.5 8.1 19';
+  const icon = `<svg class="game-options-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${stroke}"/><path d="${stroke}" transform="rotate(180 12 12)"/></svg>`;
+  return `<button type="button" class="game-options-trigger${compact ? ' compact' : ''}" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options"${compact ? ` aria-label="${escapeHtml(label)}"` : ''}>${icon}${compact ? '' : label}</button>`;
+}
+
+export function turnCueAttributes(game, id) {
+  if (game.done || game.replaying) return '';
+  return ` data-turn-cue="${id}/${game.turn}" data-turn-moves="${game.moves?.length ?? 0}" style="--turn-cue-ink:${game.players[game.turn].color}"`;
+}
+
 export function renderPlayerPanel({
   game,
   index,
@@ -37,15 +52,18 @@ export function renderPlayerPanel({
   nameExtraHtml = '',
   className = '',
   activeStyle = '',
+  turnFrame = false,
 }) {
   const player = game.players[index];
   const playerName = escapeHtml(displayPlayerName(player));
   const active = !game.done && !game.replaying && game.turn === index;
   const selectorOpen = !game.done && !game.replaying && openColorSelectors.has(index);
+  const hasTurnFrame = turnFrame && !game.done && !game.replaying;
+  const chip = `<span class="chip" style="background:${player.color}" aria-hidden="true"></span>`;
   const colorControl =
     game.done || game.replaying
-      ? `<span class="chip" style="background:${player.color}" aria-hidden="true"></span>`
-      : `<button class="color-trigger" data-action="${toggleAction}" data-i="${index}" aria-label="${t('game.changeColor', { player: playerName })}" aria-expanded="${selectorOpen}" aria-controls="${selectorId}"><span class="chip" style="background:${player.color}" aria-hidden="true"></span></button>`;
+      ? chip
+      : `<button type="button" class="color-trigger" data-action="${toggleAction}" data-i="${index}" aria-label="${t('game.changeColor', { player: playerName })}" aria-expanded="${selectorOpen}" aria-controls="${selectorId}">${chip}</button>`;
   const selector = selectorOpen
     ? renderColorSelector({ game, index, id: selectorId, toggleAction, colorDataAttribute })
     : '';
@@ -59,7 +77,16 @@ export function renderPlayerPanel({
   ]
     .filter(Boolean)
     .join(' ');
-  return `<div class="${classes}"${style}><div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span>${nameExtraHtml}</div>${statusHtml}</div>${trailingHtml}${selector}</div>`;
+  const details = `<div class="player-details"><div class="player-name">${colorControl}<span>${playerName}</span>${nameExtraHtml}</div>${statusHtml}</div>${trailingHtml}`;
+  const turnStyle = active ? ` style="--player-turn-color:${escapeHtml(player.color)}"` : '';
+  const turnOutline =
+    active && hasTurnFrame
+      ? `<svg class="player-turn-outline" viewBox="0 0 112.6 57.5" preserveAspectRatio="none" aria-hidden="true"><path d="${playerBorderPath}" vector-effect="non-scaling-stroke"/></svg>`
+      : '';
+  const content = hasTurnFrame
+    ? `<div class="player-turn"${turnStyle}>${turnOutline}${details}</div>`
+    : details;
+  return `<div class="${classes}"${style}>${content}${selector}</div>`;
 }
 
 const replayIcons = {

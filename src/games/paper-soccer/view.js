@@ -2,8 +2,9 @@ import {
   renderPlayerPanel,
   renderReplayControls,
   renderResultDialog,
+  turnCueAttributes,
 } from '../../game/shared-view.js';
-import { activeBorderStyle, renderGameOptionsControl } from '../../game/view.js';
+import { renderGameOptionsControl } from '../../game/view.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
 import { renderGameMenu } from '../../screens/menu.js';
 import { renderRankedPlayers } from '../../screens/players.js';
@@ -111,8 +112,8 @@ function renderPanel(game, index, openColorSelectors, gameOver) {
     toggleAction: 'soccer-toggle-color',
     colorDataAttribute: 'data-soccer-color',
     selectorId: `soccer-color-selector-${index}`,
+    turnFrame: true,
     statusHtml: status,
-    activeStyle: activeBorderStyle(game.players[index].color),
   });
 }
 
@@ -145,7 +146,7 @@ export function renderPaperSoccerGame(
           faceTop: game.turn === 1,
         });
   const replayControls = replay ? renderReplayControls(replay, { placement: 'center' }) : '';
-  return `<div class="game soccer-game${replay ? ' soccer-replay' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap">${renderBoard(game, animate)}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${replay ? replayControls : options}${gameOver ? renderResult(game) : ''}</div>`;
+  return `<div class="game soccer-game${replay ? ' soccer-replay' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap"${turnCueAttributes(game, gameIds.paperSoccer)}>${renderBoard(game, animate)}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${replay ? replayControls : options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 
 export function renderPaperSoccerMenu(active, settings) {

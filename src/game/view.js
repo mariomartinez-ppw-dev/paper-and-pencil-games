@@ -3,15 +3,15 @@ import { contrast, escapeHtml } from '../utils.js';
 import { renderGameSwitcher } from './game-picker.js';
 import { gameIds } from '../games/registry.js';
 import {
+  playerBorderPath,
   renderCelebration,
+  renderPauseButton,
   renderPlayerPanel,
   renderReplayControls,
   renderResultDialog,
+  turnCueAttributes,
 } from './shared-view.js';
 import { pencilStrokeAttributes } from './stroke.js';
-
-const playerBorderPath =
-  'M15.5 2h16.7c5 .2 12.7 1 19.1.7 4.3.5 8.6-.3 13 .3 6.1 0 12.3-1 18.4-.7 5.9.4 10.1.5 17.6.4 7.4-.5 10.7 0 10.2 7.3q-.3 9-.1 16c0 8.7 1.3 25-.6 27.6-3 3.8-10 1-14.3 1.2-4-.2-9.6 1-13.5 0-5-.7-8.3.7-13.2.3-5 0-9.7-.8-14.5.3a64 64 0 0 1-19.2-.5c-5.9-.9-10 0-15.9-.1-4.7 0-15 1.8-16.6 0S2.2 43 2.2 39.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4 0-10.2C4.7.5 11.6 2.5 15.5 2';
 
 export function activeBorderStyle(color, name = '--player-border') {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112.6 57.5"><path fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="${playerBorderPath}"/></svg>`;
@@ -84,7 +84,6 @@ function renderBoard(game) {
 }
 
 function renderPanel(game, index, openColorSelectors, showResultControl = false) {
-  const player = game.players[index];
   const status = t(
     game.replaying
       ? 'replay.reviewing'
@@ -105,8 +104,8 @@ function renderPanel(game, index, openColorSelectors, showResultControl = false)
     colorDataAttribute: 'data-game-color',
     selectorId: `color-selector-${index}`,
     statusHtml: resultControl,
+    turnFrame: true,
     trailingHtml: `<span class="score">${formatNumber(game.scores[index])}</span>`,
-    activeStyle: activeBorderStyle(player.color),
   });
 }
 
@@ -204,11 +203,8 @@ export function renderGameOptions(
   </div>`;
 }
 
-export function renderGameOptionsTrigger({ compact = false } = {}) {
-  const label = t('game.pause');
-  const stroke = 'M8 5Q7.6 11.5 8.1 19';
-  const icon = `<svg class="game-options-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${stroke}"/><path d="${stroke}" transform="rotate(180 12 12)"/></svg>`;
-  return `<div class="tools"><button type="button" class="game-options-trigger${compact ? ' compact' : ''}" data-action="open-game-options" aria-haspopup="dialog" aria-controls="game-options"${compact ? ` aria-label="${label}"` : ''}>${icon}${compact ? '' : label}</button></div>`;
+export function renderGameOptionsTrigger(options) {
+  return `<div class="tools">${renderPauseButton(options)}</div>`;
 }
 
 export function renderGameOptionsDialog(settings, options = {}) {
@@ -257,7 +253,7 @@ export function renderGame(
   const toast = renderCelebration(message, { orientation: player ? 'inverted' : 'normal' });
   const options = game.done || game.replaying ? '' : renderGameOptionsControl(settings);
   const replayControls = replayState ? renderReplayControls(replayState) : '';
-  return `<div class="game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors)}<div class="boardwrap">${renderBoard(game)}${toast}${replayControls}</div>${renderPanel(game, 0, openColorSelectors)}${options}</div>`;
+  return `<div class="game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors)}<div class="boardwrap"${turnCueAttributes(game, gameIds.dotsAndBoxes)}>${renderBoard(game)}${toast}${replayControls}</div>${renderPanel(game, 0, openColorSelectors)}${options}</div>`;
 }
 
 export function renderGameOver(game) {

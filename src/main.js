@@ -593,7 +593,29 @@ function show(html, mountMenuIcon) {
   battleshipPlacementInput.clear();
   clearBoardStrokeEffects();
   cancelFourDrop();
+  const previousTurn = app.querySelector('[data-turn-cue]')?.dataset;
   app.innerHTML = html;
+  const turnBoard = app.querySelector('[data-turn-cue]');
+  if (
+    turnBoard &&
+    !reducedMotion.matches &&
+    (turnBoard.dataset.turnCue !== previousTurn?.turnCue ||
+      Number(turnBoard.dataset.turnMoves) < Number(previousTurn?.turnMoves))
+  ) {
+    requestAnimationFrame(async () => {
+      if (!turnBoard.isConnected) return;
+      const marks = turnBoard
+        .getAnimations({ subtree: true })
+        .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+      await Promise.allSettled([
+        ticTacToeStrokes?.finished,
+        ...marks.map((animation) => animation.finished),
+      ]);
+      if (turnBoard.isConnected && !reducedMotion.matches) {
+        turnBoard.classList.add('turn-cue-pulse');
+      }
+    });
+  }
   if (app.firstElementChild?.classList.contains('four-game')) audio.prepareFourImpacts();
   unmountMenuIcon = mountMenuIcon?.(app, reducedMotion, entering);
   audio.ambience();

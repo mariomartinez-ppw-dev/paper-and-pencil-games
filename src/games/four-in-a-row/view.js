@@ -162,7 +162,7 @@ export function renderFourInARow(
     ? renderReplayControls({ ...replay, viewerSide: 0 }, { placement: 'center' })
     : game.done
       ? ''
-      : renderGameOptionsControl(settings, { gameId: gameIds.fourInARow });
+      : renderGameOptionsControl(settings, { gameId: gameIds.fourInARow, compact: true });
   const playerPanel = panel(game, gameOver, changedTurn, openColorSelectors);
   const inkStyles = game.players
     .map(({ color }, index) => `--four-ink-${index}:${color}`)

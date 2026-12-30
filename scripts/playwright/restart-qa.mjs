@@ -44,7 +44,7 @@ async function verify(page, fixtures, storageKey, secret, kickoff, baseUrl, arti
   const read = () =>
     page.evaluate((key) => JSON.parse(globalThis.localStorage.getItem(key)), storageKey);
   const dialog = page.locator('#game-options');
-  const pause = page.locator('[data-action="open-game-options"]');
+  const pause = page.locator('[data-action="open-game-options"]').last();
   const restart = dialog.getByRole('button', { name: 'Restart match', exact: true });
   const confirm = (side) => dialog.locator(`[data-action="confirm-restart"][data-i="${side}"]`);
   const screenshot = (name) => page.screenshot({ path: `${artifacts}/${name}.png` });

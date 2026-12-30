@@ -1,9 +1,10 @@
 import { palette } from '../../constants.js';
-import { activeBorderStyle, renderGameOptionsControl } from '../../game/view.js';
+import { renderGameOptionsControl } from '../../game/view.js';
 import {
   renderPlayerPanel,
   renderReplayControls,
   renderResultDialog,
+  turnCueAttributes,
 } from '../../game/shared-view.js';
 import { displayPlayerName, formatNumber, getLocale, t } from '../../i18n.js';
 import { renderMatchHistory, renderRankedPlayers } from '../../screens/players.js';
@@ -13,7 +14,6 @@ import { hexPlayerStats, rankedHexPlayers } from '../../state/app-store.js';
 import { escapeHtml } from '../../utils.js';
 
 function renderPanel(game, index, openColorSelectors, showResultControl = false) {
-  const player = game.players[index];
   const active = !game.done && !game.replaying && game.turn === index;
   const status = showResultControl
     ? `<button class="result-summary" data-action="show-result" data-i="${index}" aria-haspopup="dialog" aria-controls="game-result">${t('game.showResult')}</button>`
@@ -26,10 +26,10 @@ function renderPanel(game, index, openColorSelectors, showResultControl = false)
     toggleAction: 'toggle-hex-color',
     colorDataAttribute: 'data-hex-game-color',
     selectorId: `hex-color-selector-${index}`,
+    turnFrame: true,
     statusHtml: status,
     trailingHtml: `<span class="sr-only">${t('hex.connectSides', { sides: side })}</span>`,
     className: 'hex-player',
-    activeStyle: activeBorderStyle(player.color),
   });
 }
 
@@ -152,16 +152,12 @@ export function renderHexGame(
       ? t('hex.swap.announcement', { player: displayPlayerName(game.players[game.turn]) })
       : t('game.yourTurn');
   const options =
-    game.done || game.replaying
-      ? ''
-      : renderGameOptionsControl(settings, {
-          gameId: gameIds.hex,
-        });
+    game.done || game.replaying ? '' : renderGameOptionsControl(settings, { gameId: gameIds.hex });
   const replayControls = replayState ? renderReplayControls(replayState) : '';
   const liveAnnouncement = replayState
     ? ''
     : `<p class="sr-only" role="status" aria-live="polite">${announcement}</p>`;
-  return `<div class="game hex-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap hex-boardwrap">${renderHexBoard(game)}${liveAnnouncement}${replayControls}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
+  return `<div class="game hex-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap hex-boardwrap"${turnCueAttributes(game, gameIds.hex)}>${renderHexBoard(game)}${liveAnnouncement}${replayControls}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 
 export function renderHexMenu(hasActiveGame, random, settings) {

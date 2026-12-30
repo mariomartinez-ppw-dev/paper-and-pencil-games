@@ -2,11 +2,19 @@ import { spawn, spawnSync } from 'node:child_process';
 import { games } from '../../src/games/registry.js';
 import { setLocale, t } from '../../src/i18n.js';
 import { storageKey } from '../../src/state/app-store.js';
-import { makeFixture } from './game-fixtures.mjs';
+import { makeFixture, makeRacetrackFinishFixture } from './game-fixtures.mjs';
 
 const base = 'http://127.0.0.1:5173';
 const session = `game-conventions-${process.pid}`;
 const registered = games.filter(({ status }) => status === 'available');
+const faceToFaceGames = [
+  'dots-and-boxes',
+  'tic-tac-toe',
+  'hex',
+  'sprouts',
+  'paper-soccer',
+  'racetrack',
+];
 const fixtures = registered.flatMap(({ id, entryPath, descriptionKey }) => {
   const phases =
     id === 'battleship' ? ['fleet', 'battle'] : id === 'hangman' ? ['enter', 'play'] : ['play'];
@@ -24,6 +32,7 @@ const fixtures = registered.flatMap(({ id, entryPath, descriptionKey }) => {
     phase,
     descriptions,
     opening: makeFixture(id, 0, phase, false),
+    alternate: faceToFaceGames.includes(id) ? makeFixture(id, 1, phase, false) : null,
     progressed: makeFixture(id, 0, phase, true),
   }));
 });
@@ -40,7 +49,10 @@ const portraitLimits = {
   },
 };
 
-async function verify(page, { base, fixtures, portraitLimits, storageKey }) {
+async function verify(
+  page,
+  { base, fixtures, portraitLimits, storageKey, faceToFaceGames, raceFinish },
+) {
   let assertions = 0;
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -126,6 +138,7 @@ async function verify(page, { base, fixtures, portraitLimits, storageKey }) {
 
   const viewports = [
     [390, 844],
+    [360, 640],
     [320, 568],
     [320, 480],
     [568, 320],
@@ -134,19 +147,208 @@ async function verify(page, { base, fixtures, portraitLimits, storageKey }) {
   for (const [width, height] of viewports) {
     const viewport = `${width}x${height}`;
     await page.setViewportSize({ width, height });
-    for (const { id, entryPath, phase, opening, progressed } of fixtures) {
-      if (width > 390 && !['racetrack', 'four-in-a-row', 'rabbit-race'].includes(id)) continue;
+    for (const { id, entryPath, phase, opening, alternate, progressed } of fixtures) {
+      const faceToFace = faceToFaceGames.includes(id);
+      if (
+        width > 390 &&
+        !['racetrack', 'four-in-a-row', 'rabbit-race'].includes(id) &&
+        !(viewport === '568x320' && faceToFace)
+      )
+        continue;
       const tag = `${id}/${phase}`;
       const live = phase === 'enter' ? 'enter' : 'play';
-      const navigateFixture = async (fixture, name) => {
-        await setStore(fixture.store);
+      const navigateFixture = async (fixture, name, theme = 'light') => {
+        await setStore({
+          ...fixture.store,
+          settings: {
+            ...fixture.store.settings,
+            theme,
+          },
+        });
         await page.goto(
           `${base}/?conventions=${viewport}-${id}-${phase}-${name}#${entryPath}/${live}`,
         );
         await gameOptions.waitFor({ state: 'attached' });
         await pause.waitFor();
       };
-      await navigateFixture(opening, 'opening');
+      await navigateFixture(opening, 'opening', viewport === '568x320' ? 'dark' : 'light');
+      assert((await pause.count()) === 1, `${tag}: one pause button`);
+      if (faceToFace && ['390x844', '360x640', '568x320'].includes(viewport)) {
+        const board = await page.locator('.game > .boardwrap').boundingBox();
+        assert(board.width > width / 4, `${tag} ${viewport}: board has room between the panels`);
+        assert(
+          (await page.locator('.player-turn button.color-trigger:has(> .chip)').count()) === 2 &&
+            (await page.locator('.player button[data-action=open-game-options]').count()) === 0,
+          `${tag}: both ink selectors remain in the panels and pause is separate`,
+        );
+        const statuses = await page
+          .locator('.player-turn .player-details > small')
+          .evaluateAll((items) =>
+            items.map((item) => {
+              const style = globalThis.getComputedStyle(item);
+              return {
+                text: item.textContent,
+                style: [style.color, style.fontWeight, style.fontSize],
+              };
+            }),
+          );
+        assert(
+          statuses
+            .map(({ text }) => text)
+            .sort()
+            .join('|') === 'Waiting|Your turn' &&
+            JSON.stringify(statuses[0].style) === JSON.stringify(statuses[1].style),
+          `${tag}: Your turn and Waiting share the original status style`,
+        );
+        const button = await pause.boundingBox();
+        assert(
+          (await pause.textContent()).trim() === 'Pause game' &&
+            (await page.locator('.game > .tools > .game-options-trigger:not(.compact)').count()) ===
+              1 &&
+            button.height >= 44 &&
+            button.y >= board.y + board.height - 0.5,
+          `${tag} ${viewport}: shared pause is below the board`,
+        );
+        assert(
+          (await page
+            .locator('.player-turn-outline path')
+            .evaluate((path) => globalThis.getComputedStyle(path).strokeWidth)) === '3px',
+          `${tag}: active-player outline uses the 3px weight`,
+        );
+        await pause.press('Enter');
+        await gameOptions.waitFor();
+        await gameOptions.locator('[data-action=close-game-options]').press('Enter');
+        await gameOptions.waitFor({ state: 'hidden' });
+        assert(
+          await pause.evaluate((el) => el === globalThis.document.activeElement),
+          `${tag}: focus returns to the pause button`,
+        );
+      }
+      if (faceToFace && viewport === '360x640') {
+        const bounds = () =>
+          page
+            .locator(
+              '.player-turn, .player-turn .player-name > span, .player-turn .color-trigger, .player-turn .chip, .player-turn .player-details > small, .player-turn > .score, .player-turn > .race-speed, .game > .tools > .game-options-trigger',
+            )
+            .evaluateAll((items) =>
+              items.map((item) => {
+                const { x, y, width, height } = item.getBoundingClientRect();
+                return [x, y, width, height];
+              }),
+            );
+        const sameBounds = (before, after) =>
+          before.length === after.length &&
+          after.every((box, index) =>
+            box.every((value, coordinate) => Math.abs(value - before[index][coordinate]) < 0.5),
+          );
+        const framesFit = () =>
+          page
+            .locator('.player-turn')
+            .evaluateAll((frames) =>
+              frames.every(
+                (frame) =>
+                  frame.scrollWidth <= frame.clientWidth + 1 &&
+                  frame.scrollHeight <= frame.clientHeight + 1,
+              ),
+            );
+        const before = await bounds();
+        await page.locator('.turn-cue-pulse').waitFor();
+        assert(await framesFit(), `${tag}: turn text fits at 360px`);
+        for (const side of [0, 1]) {
+          const color = page.locator(`.player-turn .color-trigger[data-i="${side}"]`);
+          const dot = color.locator('.chip');
+          const button = await color.boundingBox();
+          assert(button.width >= 48 && button.height >= 48, `${tag}: side ${side} color hit area`);
+          assert(
+            (await dot.evaluate((item) => globalThis.getComputedStyle(item).width)) === '22px',
+            `${tag}: side ${side} dot remains small`,
+          );
+          await dot.click();
+          const selector = page.locator(`#${await color.getAttribute('aria-controls')}`);
+          await selector.waitFor();
+          const rotation = await selector.evaluate(
+            (item) => globalThis.getComputedStyle(item.closest('.player')).transform,
+          );
+          assert(
+            rotation === (side ? 'matrix(-1, 0, 0, -1, 0, 0)' : 'none'),
+            `${tag}: selector faces side ${side}`,
+          );
+          const previousColor = await dot.evaluate(
+            (item) => globalThis.getComputedStyle(item).backgroundColor,
+          );
+          await selector.locator('.color-option[aria-pressed="false"]').first().click();
+          await selector.waitFor({ state: 'hidden' });
+          assert(
+            (await dot.evaluate((item) => globalThis.getComputedStyle(item).backgroundColor)) !==
+              previousColor,
+            `${tag}: selected color updates the dot for side ${side}`,
+          );
+        }
+        if (id === 'dots-and-boxes') {
+          await page.locator('[data-edge]').first().press('Enter');
+          await page.locator('[data-turn-cue$="/1"].turn-cue-pulse').waitFor();
+          assert(
+            sameBounds(before, await bounds()),
+            `${tag}: player areas stay in place after a move`,
+          );
+        }
+        if (id === 'tic-tac-toe') {
+          await page.evaluate(() => {
+            const prototype = globalThis.SVGElement.prototype;
+            const animate = prototype.animate;
+            let completedStrokes = 0;
+            prototype.animate = function (...args) {
+              const animation = animate.apply(this, args);
+              if (this.matches('.ttt-mark path')) {
+                animation.finished.then(
+                  () => completedStrokes++,
+                  () => {},
+                );
+              }
+              return animation;
+            };
+            const observer = new globalThis.MutationObserver((records) => {
+              for (const { target } of records) {
+                if (!target.matches('[data-turn-cue$="/1"].turn-cue-pulse')) continue;
+                target.dataset.completedCueStrokes = completedStrokes;
+                prototype.animate = animate;
+                observer.disconnect();
+                break;
+              }
+            });
+            observer.observe(globalThis.document.querySelector('#app'), {
+              subtree: true,
+              attributes: true,
+              attributeFilter: ['class'],
+            });
+          });
+          await page.locator('.ttt-cell[data-cell="0"]').press('Enter');
+          const cue = page.locator('[data-completed-cue-strokes]');
+          await cue.waitFor();
+          assert(
+            (await cue.getAttribute('data-completed-cue-strokes')) === '2',
+            `${tag}: board pulse waits for both X strokes`,
+          );
+        }
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await navigateFixture(alternate, 'other-turn', 'dark');
+        const after = await bounds();
+        assert(
+          sameBounds(before, after),
+          `${tag}: player areas keep their sizes and positions across turns (${JSON.stringify([before, after])})`,
+        );
+        assert(await framesFit(), `${tag}: other player's turn text fits at 360px`);
+        const strength = await page
+          .locator('[data-turn-cue]')
+          .evaluate((el) =>
+            globalThis.getComputedStyle(el).getPropertyValue('--turn-cue-strength').trim(),
+          );
+        assert(
+          strength === '0.38' && (await page.locator('.turn-cue-pulse').count()) === 0,
+          `${tag}: reduced motion shows a static tint`,
+        );
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+      }
       const limit = portraitLimits[viewport]?.[tag] ?? portraitLimits[viewport]?.[id] ?? 0;
       const overflow = await page.evaluate(() => {
         const page = globalThis.document.scrollingElement;
@@ -163,15 +365,25 @@ async function verify(page, { base, fixtures, portraitLimits, storageKey }) {
       );
       if (id === 'racetrack') {
         const track = await page.locator('.race-board').boundingBox();
-        const button = await pause.boundingBox();
         assert(
           track.width > 0 && track.height > 0 && track.y >= 0 && track.y + track.height <= height,
           `${tag} ${viewport}: track fits and remains visible`,
         );
-        assert(
-          button.width === 190 && button.height === 48 && button.y + button.height <= height,
-          `${tag} ${viewport}: standard one-line pause button`,
-        );
+        if (['390x844', '320x480', '568x320'].includes(viewport)) {
+          await navigateFixture(raceFinish, 'finish');
+          const track = page.locator('.race-board');
+          const before = await track.boundingBox();
+          await page.locator(`[data-race-target="${raceFinish.finish}"]`).press('Enter');
+          const resultDialog = page.locator('#game-result[open]');
+          await resultDialog.waitFor();
+          await resultDialog.locator('[data-action=view-final-board]').first().press('Enter');
+          await resultDialog.waitFor({ state: 'hidden' });
+          const after = await track.boundingBox();
+          assert(
+            Object.keys(before).every((key) => Math.abs(before[key] - after[key]) < 0.5),
+            `${tag} ${viewport}: finishing leaves the track fixed (${JSON.stringify([before, after])})`,
+          );
+        }
       }
       // Both hidden-information games include their entry phase in the layout check.
       if (viewport !== '390x844' || ['enter', 'fleet'].includes(phase)) continue;
@@ -247,7 +459,14 @@ try {
     }
   }
   cli('open', base, '--browser', 'firefox');
-  const options = JSON.stringify({ base, fixtures, portraitLimits, storageKey });
+  const options = JSON.stringify({
+    base,
+    fixtures,
+    portraitLimits,
+    storageKey,
+    faceToFaceGames,
+    raceFinish: makeRacetrackFinishFixture(),
+  });
   const output = cli('--raw', 'run-code', `async (page) => (${verify})(page, ${options})`);
   console.log(output.trim());
 } finally {

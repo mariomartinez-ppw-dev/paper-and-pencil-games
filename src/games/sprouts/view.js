@@ -1,8 +1,9 @@
-import { activeBorderStyle, renderGameOptionsControl } from '../../game/view.js';
+import { renderGameOptionsControl } from '../../game/view.js';
 import {
   renderPlayerPanel,
   renderReplayControls,
   renderResultDialog,
+  turnCueAttributes,
 } from '../../game/shared-view.js';
 import { displayPlayerName, formatDate, formatNumber, getLocale, plural, t } from '../../i18n.js';
 import { renderGameMenu } from '../../screens/menu.js';
@@ -54,9 +55,9 @@ function renderPanel(game, index, openColorSelectors, showResultControl = false)
     toggleAction: 'toggle-sprouts-color',
     colorDataAttribute: 'data-sprouts-game-color',
     selectorId: `sprouts-color-selector-${index}`,
+    turnFrame: true,
     statusHtml,
     className: 'sprouts-player',
-    activeStyle: activeBorderStyle(game.players[index].color),
   });
 }
 
@@ -120,15 +121,13 @@ export function renderSproutsGame(
   const options =
     game.done || game.replaying
       ? ''
-      : renderGameOptionsControl(settings, {
-          gameId: gameIds.sprouts,
-        });
+      : renderGameOptionsControl(settings, { gameId: gameIds.sprouts });
   const help =
     game.done || game.replaying
       ? ''
       : `<p class="sprouts-instructions${feedbackKey ? ' error' : ''}" aria-live="polite">${t(feedbackKey ?? (selectedSpot === null ? 'sprouts.chooseStart' : 'sprouts.chooseEnd'))}</p>`;
   const replayControls = replayState ? renderReplayControls(replayState) : '';
-  return `<div class="game sprouts-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap sprouts-boardwrap">${renderSproutsBoard(game, selectedSpot)}${help}${replayControls}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
+  return `<div class="game sprouts-game${replayState ? ' replay-mode' : ''}">${renderPanel(game, 1, openColorSelectors, gameOver)}<div class="boardwrap sprouts-boardwrap"${turnCueAttributes(game, gameIds.sprouts)}>${renderSproutsBoard(game, selectedSpot)}${help}${replayControls}</div>${renderPanel(game, 0, openColorSelectors, gameOver)}${options}${gameOver ? renderResult(game) : ''}</div>`;
 }
 
 export function renderSproutsMenu(hasActiveGame, random, settings) {

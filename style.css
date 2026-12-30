@@ -3015,6 +3015,146 @@ button.battleship-cell:active {
   inset: 0;
   margin: auto;
 }
+.player:has(> .player-turn) {
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.player-turn {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 15px;
+  overflow-wrap: anywhere;
+}
+.player-turn .player-name {
+  display: contents;
+  line-height: 1.15;
+}
+.player-turn-outline {
+  --player-turn-paper: var(--paper-highlight);
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in srgb, var(--player-turn-color) 8%, var(--player-turn-paper));
+  stroke: var(--player-turn-color);
+  stroke-width: var(--pencil-regular);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+[data-theme='dark'] .player-turn-outline {
+  --player-turn-paper: var(--paper);
+}
+@supports (color: oklch(from red l c h)) {
+  .player-turn-outline {
+    stroke: oklch(from var(--player-turn-color) min(l, 0.6) c h);
+  }
+  [data-theme='dark'] .player-turn-outline {
+    stroke: oklch(from var(--player-turn-color) max(l, 0.68) c h);
+  }
+}
+.player-turn .player-details {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 48px auto minmax(min-content, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+}
+.player-turn .player-name > span {
+  grid-area: 1 / 2;
+  margin-inline-start: 7px;
+}
+.player-turn .ttt-player-mark {
+  grid-area: 1 / 3;
+  justify-self: start;
+  margin-inline-start: 7px;
+}
+.player-turn .player-details > small {
+  grid-area: 2 / 2 / auto / -1;
+  margin-inline-start: 7px;
+}
+.player-turn .color-trigger {
+  grid-area: 1 / 1 / 3;
+  width: 48px;
+  min-height: 48px;
+}
+@property --turn-cue-strength {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+[data-turn-cue] {
+  --turn-cue-strength: 0;
+}
+
+.turn-cue-pulse {
+  animation: turn-board-pulse 200ms ease-out;
+}
+
+@keyframes turn-board-pulse {
+  0%,
+  100% {
+    --turn-cue-strength: 0;
+  }
+  28% {
+    --turn-cue-strength: 0.72;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-turn-cue] {
+    --turn-cue-strength: 0.38;
+  }
+}
+
+[data-turn-cue] .board-edge.guide:not(:has(+ .edgehit:focus-visible)) {
+  stroke: color-mix(
+    in srgb,
+    var(--turn-cue-ink) calc(var(--turn-cue-strength) * 100%),
+    var(--edge)
+  );
+  opacity: calc(0.38 + var(--turn-cue-strength) * 0.75);
+}
+[data-turn-cue] .hex-cell[role='button']:not(:hover, :focus-visible) {
+  fill: color-mix(in srgb, var(--turn-cue-ink) calc(var(--turn-cue-strength) * 36%), var(--paper));
+  transition: none;
+}
+[data-turn-cue] .ttt-cell:enabled:not(:hover, :focus-visible) {
+  background: color-mix(
+    in srgb,
+    var(--turn-cue-ink) calc(var(--turn-cue-strength) * 28%),
+    transparent
+  );
+}
+[data-turn-cue] .sprouts-spot-marker:not(.exhausted) .sprouts-spot,
+[data-turn-cue] .hex-cell.swappable + .hex-stone + .hex-swap-indicator circle {
+  stroke: color-mix(in srgb, var(--turn-cue-ink) calc(var(--turn-cue-strength) * 100%), var(--ink));
+}
+[data-turn-cue] .soccer-target:not(:hover, :focus-visible, :active)::before,
+[data-turn-cue] .race-target:not(.race-target-selected, :focus-visible)::before,
+[data-turn-cue] .race-target-steady:not(.race-target-selected, :focus-visible)::after {
+  border-color: color-mix(
+    in srgb,
+    var(--turn-cue-ink) calc(var(--turn-cue-strength) * 100%),
+    var(--ink)
+  );
+  background: color-mix(
+    in srgb,
+    var(--turn-cue-ink) calc(var(--turn-cue-strength) * 50%),
+    var(--paper)
+  );
+}
 :is(.result-review-actions, .result-exit-actions) > button,
 .replay-controls :is(.replay-results, .replay-actions > button) {
   min-height: 48px;
@@ -3642,6 +3782,9 @@ button.battleship-cell:active {
     grid-template-columns: 1fr 2fr 1fr;
     align-items: center;
   }
+  .game:where(:has(> .player > .player-turn)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  }
   .game.replay-mode {
     --replay-gutter: 150px;
     grid-template-columns: 76px minmax(0, 1fr) 76px;
@@ -3680,6 +3823,10 @@ button.battleship-cell:active {
   }
   .player.bottom {
     transform: rotate(-90deg);
+  }
+  .game > .player:has(> .player-turn) {
+    width: min(244px, calc(100dvh - 82px));
+    justify-self: center;
   }
   .restart-confirmation {
     display: grid;
@@ -4331,6 +4478,20 @@ button.battleship-cell:active {
   padding: 0 8px;
 }
 
+.soccer-game > .player {
+  min-height: var(--two-player-panel-height);
+}
+
+:is(.soccer-game, .race-game) > .player:has(> .player-turn) {
+  padding: 0;
+}
+
+.soccer-game > .player:has(> .player-turn) {
+  flex-basis: auto;
+  height: auto;
+  min-height: var(--two-player-panel-height);
+}
+
 :is(.soccer-game, .race-game) > .player .player-details,
 :is(.soccer-game, .race-game):has(> .game-result) > .player .player-details {
   display: grid;
@@ -4372,10 +4533,6 @@ button.battleship-cell:active {
   grid-column: 1 / -1;
 }
 
-.soccer-game .tools button {
-  min-height: 44px;
-}
-
 .soccer-game .boardwrap,
 .soccer-game:has(> .game-result) > .boardwrap {
   max-height: none;
@@ -4400,6 +4557,12 @@ button.battleship-cell:active {
 .soccer-replay .replay-controls {
   grid-column: 1 / -1;
   min-height: var(--soccer-tools-height);
+}
+
+@media (max-height: 680px) and (orientation: portrait) {
+  .soccer-game {
+    --two-player-panel-height: 68px;
+  }
 }
 
 @media (max-height: 540px) and (orientation: landscape) {
@@ -4619,7 +4782,7 @@ button.battleship-cell:active {
 }
 
 .race-game {
-  --two-player-panel-height: 84px;
+  --two-player-panel-height: max(84px, 4.25rem);
   --race-tools-height: 48px;
   display: grid;
   grid-template-areas: 'top' 'board' 'bottom' 'tools';
@@ -4653,6 +4816,13 @@ button.battleship-cell:active {
   white-space: nowrap;
 }
 
+.player-turn > .race-speed {
+  max-inline-size: 4em;
+  margin-inline-start: 0;
+  text-align: end;
+  white-space: normal;
+}
+
 .race-game .boardwrap,
 .race-game:has(> .game-result) > .boardwrap {
   grid-area: board;
@@ -4666,13 +4836,9 @@ button.battleship-cell:active {
   grid-area: tools;
 }
 
-.race-game .game-options-trigger {
-  white-space: nowrap;
-}
-
 @media (max-height: 560px) and (orientation: portrait) {
   .race-game {
-    --two-player-panel-height: 68px;
+    --two-player-panel-height: max(68px, 4.25rem);
   }
 }
 
@@ -4930,8 +5096,14 @@ button.battleship-cell:active {
   display: grid;
   gap: var(--four-gap);
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) var(--four-panel-height) 48px;
+  grid-template-rows: minmax(0, 1fr) var(--four-panel-height) 44px;
   align-items: stretch;
+}
+
+.four-game > .tools {
+  width: min(100%, 460px);
+  justify-self: center;
+  justify-content: end;
 }
 
 .four-game.four-review {
@@ -5591,7 +5763,7 @@ button.battleship-cell:active {
   justify-self: end;
 }
 
-.rabbit-controls .game-options-trigger.compact {
+:is(.four-game > .tools, .rabbit-controls) .game-options-trigger.compact {
   width: 44px;
   min-width: 44px;
   min-height: 44px;

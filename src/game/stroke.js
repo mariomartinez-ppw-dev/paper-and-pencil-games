@@ -59,6 +59,10 @@ export function animateStrokeSequence(strokes, { reducedMotion = false, onFinish
   let timer;
   let endsAt;
   let canceled = false;
+  let resolveFinished;
+  const finished = new Promise((resolve) => {
+    resolveFinished = resolve;
+  });
 
   function revealStrokes() {
     strokes.forEach(({ path }) => path?.style.removeProperty('visibility'));
@@ -71,6 +75,7 @@ export function animateStrokeSequence(strokes, { reducedMotion = false, onFinish
   function advance() {
     const stroke = strokes[index++];
     if (!stroke) {
+      resolveFinished();
       onFinish?.();
       return;
     }
@@ -99,6 +104,7 @@ export function animateStrokeSequence(strokes, { reducedMotion = false, onFinish
     clearTimeout(timer);
     activeStroke?.cancel();
     revealStrokes();
+    resolveFinished();
   }
 
   function reduceMotion() {
@@ -111,5 +117,5 @@ export function animateStrokeSequence(strokes, { reducedMotion = false, onFinish
   }
 
   advance();
-  return { cancel, reduceMotion };
+  return { cancel, reduceMotion, finished };
 }
