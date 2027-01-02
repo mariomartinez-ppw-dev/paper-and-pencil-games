@@ -5507,8 +5507,7 @@ button.battleship-cell:active {
 .rabbit-legal,
 .rabbit-guide,
 .rabbit-preview-leader,
-.rabbit-preview-cross,
-.rabbit-rule-grid {
+.rabbit-preview-cross {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -5517,18 +5516,13 @@ button.battleship-cell:active {
 .rabbit-grid,
 .rabbit-legal,
 .rabbit-guide,
-.rabbit-goal,
-.rabbit-rule-grid {
+.rabbit-goal {
   stroke: var(--ink);
   vector-effect: non-scaling-stroke;
 }
 
-.rabbit-grid,
-.rabbit-rule-grid {
-  stroke-width: 1px;
-}
-
 .rabbit-grid {
+  stroke-width: 1px;
   stroke: color-mix(in srgb, var(--ink) 62%, var(--paper));
 }
 
@@ -5821,8 +5815,7 @@ button.battleship-cell:active {
   color: var(--rules-player-one);
 }
 
-.rabbit-rule-path,
-.rabbit-rules .rabbit-bush-outline {
+.rabbit-rule-path {
   fill: none;
   stroke: var(--ink);
   stroke-linecap: round;
@@ -5831,11 +5824,20 @@ button.battleship-cell:active {
   stroke-width: 1px;
 }
 
+.rabbit-rules .rabbit-bush-outline {
+  stroke-width: 1px;
+}
+
 .rabbit-rule-one {
   display: flex;
   align-items: center;
   gap: 4px;
   --die-size: 42px;
+}
+
+.rabbit-rule-one .pencil-die > path {
+  stroke-width: var(--pencil-width);
+  vector-effect: non-scaling-stroke;
 }
 
 .rabbit-race.replay-mode {

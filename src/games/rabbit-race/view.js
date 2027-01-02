@@ -341,10 +341,15 @@ export function renderRabbitRules(drawBushes) {
   const diagram = (content) =>
     `<svg class="rabbit-rule-diagram" viewBox="0 0 120 90" aria-hidden="true">${content}</svg>`;
   const grid =
-    '<path class="rabbit-rule-grid" d="M12 25Q61 24 108 25M12 50Q60 51 108 50M12 75Q60 75 108 75M12 25Q11 50 12 75M44 25Q43 50 44 75M76 25Q77 50 76 75M108 25Q109 50 108 75"/>';
-  const hop = diagram(`${grid}
-    <path class="rabbit-rule-path" d="M12 75Q29 75 44 75Q43 62 44 50Q60 50 76 50"/>
-    ${drawing(rabbit, 32, 76, 43, 'rabbit-rule-piece')}${drawing(bush, 28, 44, 24)}`);
+    '<path class="rabbit-grid" d="M76 25Q92 24 108 25M12 50Q60 51 108 50M12 75Q60 75 108 75M12 25Q11 50 12 75M44 50Q43.5 62.5 44 75M76 25Q77 50 76 75M108 25Q109 50 108 75"/>';
+  const hopPoints = [25, 50, 75]
+    .flatMap((y) => [12, 44, 76, 108].map((x) => [x, y]))
+    .filter(([x, y]) => x !== 44 || y !== 25)
+    .map(([x, y]) => `<circle class="rabbit-point" cx="${x}" cy="${y}" r="2"/>`)
+    .join('');
+  const hop = diagram(
+    `${grid}${hopPoints}${drawing(rabbit, 32, 76, 43, 'rabbit-rule-piece')}${drawing(bush, 28, 44, 24, 'rabbit-map-bush')}`,
+  );
   const win =
     diagram(`<path class="rabbit-rule-path" stroke-dasharray="1 8" d="M12 57Q40 56 80 57"/>
     ${drawing(rabbit, 37, 64, 45, 'rabbit-rule-piece')}${drawing(carrot, 36, 89, 48)}`);
@@ -352,7 +357,12 @@ export function renderRabbitRules(drawBushes) {
     ['roll', renderDie(4)],
     ['hop', hop],
     ...(drawBushes
-      ? [['one', `<div class="rabbit-rule-one">${renderDie(1)}${drawing(bush, 40)}</div>`]]
+      ? [
+          [
+            'one',
+            `<div class="rabbit-rule-one">${renderDie(1)}${drawing(bush, 40, 0, 0, 'rabbit-map-bush')}</div>`,
+          ],
+        ]
       : []),
     ['win', win],
   ];
