@@ -1,3 +1,4 @@
+import { palette } from '../../constants.js';
 import { renderGameOptionsControl } from '../../game/view.js';
 import { pencilStrokeAttributes } from '../../game/stroke.js';
 import { rankedTicTacToePlayers, ticTacToePlayerStats } from '../../state/app-store.js';
@@ -10,6 +11,7 @@ import {
   turnCueAttributes,
 } from '../../game/shared-view.js';
 import { renderGameMenu } from '../../screens/menu.js';
+import { renderIllustratedRules } from '../../screens/rules.js';
 import { gameIds } from '../registry.js';
 
 function markFor(game, player) {
@@ -172,28 +174,44 @@ export function renderTicTacToePlayerDetails(store, id) {
 
 export function renderTicTacToeRules() {
   const winningLine =
-    '<g class="rules-stroke"><path class="ttt-rules-winning-line" d="M.18 .2Q.95 .94 1.5 1.5T2.82 2.8"/></g>';
+    '<path class="rules-stroke ttt-rules-winning-line" d="M.14 1.5Q1.45 1.49 2.86 1.5"/>';
   const symbols = {
-    X: '<path class="rules-stroke" d="M-.2-.2L.2 .2M.2-.2L-.2 .2"/>',
-    O: '<circle class="rules-stroke accent" r=".22"/>',
+    X: [
+      'M-.2-.2Q-.015-.036 .2 .2M.2-.2Q.036-.02-.2 .2',
+      'M-.2-.192Q.023-.012 .195 .2M.2-.198Q.011 .031-.2 .193',
+      'M-.197-.2Q-.032 .018 .2 .193M.2-.19Q-.012-.026-.195 .2',
+    ],
+    O: [
+      'M.006-.22C-.126-.222-.218-.135-.22 .004C-.222 .136-.125 .217-.007 .22C.129 .218 .218 .128 .22-.004C.218-.14 .131-.216 .006-.22Z',
+      'M-.013-.22C-.14-.216-.225-.113-.22 .013C-.216 .148-.118 .223 .01 .22C.14 .219 .22 .119 .22-.013C.217-.146 .112-.223-.013-.22Z',
+      'M.012-.219C-.118-.226-.212-.148-.22-.016C-.229 .122-.135 .213-.012 .22C.12 .222 .217 .137 .22 .009C.225-.124 .14-.208 .012-.219Z',
+    ],
   };
   const steps = [
     ['turn', 'X'],
-    ['win', 'XO..XO..X'],
+    ['win', '.O.XXX..O'],
     ['draw', 'XOXXOOOXX'],
-  ]
-    .map(([key, cells], index) => {
+  ];
+  return renderIllustratedRules({
+    className: 'tic-tac-toe-rules-page',
+    objective: t('ticTacToe.rules.tagline'),
+    menuAction: 'tic-tac-toe-menu',
+    steps: steps.map(([key, cells], index) => {
       const marks = [...cells]
         .map((symbol, cell) => {
-          if (!symbols[symbol]) return '';
+          const paths = symbols[symbol];
+          if (!paths) return '';
           const x = (cell % 3) + 0.5;
           const y = Math.floor(cell / 3) + 0.5;
-          return `<g transform="translate(${x} ${y})">${symbols[symbol]}</g>`;
+          const path = paths[(cell + index) % paths.length];
+          return `<g transform="translate(${x} ${y})"><path class="rules-stroke ttt-rules-mark-${symbol.toLowerCase()}" d="${path}"/></g>`;
         })
         .join('');
-      const board = `<svg class="ttt-rules-board" viewBox="0 0 3 3" aria-hidden="true" focusable="false"><path class="rules-stroke ttt-rules-grid" d="M1 .06V2.94M2 .06V2.94M.06 1H2.94M.06 2H2.94"/>${key === 'win' ? winningLine : ''}${marks}</svg>`;
-      return `<article class="rules-step"><div class="rules-illustration">${board}</div><div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`ticTacToe.rules.${key}.title`)}</h3><p>${t(`ticTacToe.rules.${key}.body`)}</p></div></article>`;
-    })
-    .join('');
-  return `<div class="static-page rules-page tic-tac-toe-rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('ticTacToe.rules.tagline')}</p></header><div class="rules-steps">${steps}</div><button data-action="tic-tac-toe-menu">${t('common.back')}</button></div>`;
+      return {
+        title: `${formatNumber(index + 1)}. ${t(`ticTacToe.rules.${key}.title`)}`,
+        body: t(`ticTacToe.rules.${key}.body`),
+        illustration: `<svg class="ttt-rules-board" style="--ttt-rule-red:${palette[7]};--ttt-rule-blue:${palette[11]}" viewBox="0 0 3 3" aria-hidden="true" focusable="false"><path class="rabbit-grid ttt-rules-grid" d="M1 .06Q.928 1.46 1 2.94M2 .06Q2.082 1.55 2 2.94M.06 1Q1.55 .928 2.94 1M.06 2Q1.46 2.069 2.94 2"/>${key === 'win' ? winningLine : ''}${marks}</svg>`,
+      };
+    }),
+  });
 }

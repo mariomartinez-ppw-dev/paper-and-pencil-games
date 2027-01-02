@@ -2807,7 +2807,7 @@ button.battleship-cell:active {
 }
 .rules-illustration > .ttt-rules-board {
   width: calc(3 * var(--rules-cell));
-  height: calc(3 * var(--rules-cell));
+  height: 100%;
 }
 .rules-illustration > svg :is(path, circle, rect, line, polygon, polyline),
 .board-edge,
@@ -2856,11 +2856,27 @@ button.battleship-cell:active {
 .rules-stroke.accent {
   stroke: var(--rules-player-two);
 }
-.ttt-rules-grid {
-  stroke: var(--rules-grid);
+.rules-page.tic-tac-toe-rules-page {
+  --rules-illustration-height: 90px;
+  --pencil-width: 1px;
 }
+.ttt-rules-board {
+  --ttt-rule-red-ink: var(--ttt-rule-red);
+  --ttt-rule-blue-ink: color-mix(in srgb, var(--ttt-rule-blue) 65%, var(--ink));
+}
+:root[data-theme='dark'] .ttt-rules-board {
+  --ttt-rule-red-ink: color-mix(in srgb, var(--ttt-rule-red) 80%, var(--ink));
+  --ttt-rule-blue-ink: var(--ttt-rule-blue);
+}
+.ttt-rules-board :is(.ttt-rules-mark-x, .ttt-rules-mark-o) {
+  --pencil-width: 2px;
+}
+.ttt-rules-mark-x,
 .ttt-rules-winning-line {
-  opacity: 0.72;
+  stroke: var(--ttt-rule-red-ink);
+}
+.ttt-rules-mark-o {
+  stroke: var(--ttt-rule-blue-ink);
 }
 .rules-stroke.pending {
   stroke: var(--rules-pending);

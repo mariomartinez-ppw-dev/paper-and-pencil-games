@@ -79,7 +79,23 @@ test('renders the game menu and localized static rules', () => {
   assert.match(rules, /X empieza/);
   assert.match(rules, /tres en una fila, columna o diagonal/);
   assert.match(rules, /¿Tablero lleno y sin línea\? Es un empate\./);
-  assert.equal(rules.match(/class="ttt-rules-winning-line"/g)?.length, 1);
+  assert.match(rules, /<h3>2\. Forma una línea<\/h3>/);
+  const diagrams = [...rules.matchAll(/<svg class="ttt-rules-board"[^>]*>(.*?)<\/svg>/g)];
+  assert.equal(diagrams.length, 3);
+  const [, [, win], [, draw]] = diagrams;
+  assert.equal(rules.match(/ttt-rules-winning-line/g)?.length, 1);
+  assert.match(win, /class="rules-stroke ttt-rules-winning-line" d="M\.14 1\.5Q[^"]+2\.86 1\.5"/);
+  const marks = (diagram) =>
+    [
+      ...diagram.matchAll(/translate\((\S+) (\S+)\)"><path class="[^"]*ttt-rules-mark-([xo])"/g),
+    ].map(([, x, y, symbol]) => `${symbol} ${x} ${y}`);
+  assert.deepEqual(marks(win), ['o 1.5 0.5', 'x 0.5 1.5', 'x 1.5 1.5', 'x 2.5 1.5', 'o 2.5 2.5']);
+  assert.deepEqual(
+    marks(draw)
+      .map((mark) => mark[0])
+      .join(''),
+    'xoxxoooxx',
+  );
   assert.doesNotMatch(rules, /data-cell/);
   setLocale('en');
 });
