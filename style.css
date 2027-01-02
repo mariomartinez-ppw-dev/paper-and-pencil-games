@@ -2856,9 +2856,6 @@ button.battleship-cell:active {
 .rules-stroke.accent {
   stroke: var(--rules-player-two);
 }
-.dots-rules-previous {
-  opacity: 0.62;
-}
 .ttt-rules-grid {
   stroke: var(--rules-grid);
 }
@@ -2871,24 +2868,43 @@ button.battleship-cell:active {
 .rules-stroke.pending.dashed {
   stroke-dasharray: 1px 5px;
 }
-.rules-box-fill {
-  fill: color-mix(in srgb, var(--rules-player-one) 75%, var(--paper));
+.rules-page.dots-rules {
+  --rules-illustration-height: 90px;
+  --pencil-width: 1px;
 }
-.rules-box-fill.player-2 {
-  fill: var(--rules-player-two);
+.dots-rules-guide {
+  opacity: 0.65;
+  stroke-dasharray: 1px 4px;
 }
-.rules-pencil-mark,
-.rules-box-mark {
-  font-size: 0.5px;
-  font-weight: bold;
+.dots-rules-move {
+  --pencil-width: 4px;
+}
+.dots-rules-hatch {
+  fill: none;
+  stroke: #300011;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+.dots-rules-hatch.blue {
+  stroke: #00094d;
+}
+:root[data-theme='dark'] .dots-rules-hatch {
+  stroke: #ff92b5;
+  opacity: 0.7;
+}
+:root[data-theme='dark'] .dots-rules-hatch.blue {
+  stroke: #45b5ff;
+}
+.dots-rules-label {
+  fill: var(--ink);
+  font-size: 16px;
+  font-weight: 400;
   text-anchor: middle;
   dominant-baseline: central;
-}
-.rules-pencil-mark {
-  fill: var(--rules-diagram-ink);
-}
-.rules-box-mark {
-  fill: var(--paper);
+  paint-order: stroke fill;
+  stroke: var(--paper);
+  stroke-width: 1px;
+  stroke-linejoin: round;
 }
 .rules-copy h3 {
   margin: 0 0 6px;

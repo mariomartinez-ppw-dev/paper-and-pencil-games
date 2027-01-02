@@ -1,5 +1,6 @@
-import { getLocale, t } from '../i18n.js';
+import { formatNumber, getLocale, t } from '../i18n.js';
 import { paperStyles } from '../state/app-store.js';
+import { renderIllustratedRules } from './rules.js';
 
 const ambientDescriptionId = 'settings-ambient-description';
 
@@ -96,35 +97,73 @@ export function renderSettings(settings, { vibrationSupported = false } = {}) {
 
 export function renderRules() {
   const dots = (columns, rows) =>
-    rows.flatMap((y) => columns.map((x) => `<path class="pencil-dot" d="M${x} ${y}h0"/>`)).join('');
-  const box = (x, y, player = 1) =>
-    `<rect class="rules-box-fill player-${player}" x="${x}" y="${y}" width="1" height="1"/><text class="rules-box-mark" x="${x + 0.5}" y="${y + 0.5}">${t(`rules.playerMark.${player}`)}</text>`;
+    rows
+      .flatMap((y) =>
+        columns.map((x) => `<circle class="rabbit-point" cx="${x}" cy="${y}" r="2"/>`),
+      )
+      .join('');
+  const horizontal = (x, y) => [x, y, x + 40, y];
+  const vertical = (x, y) => [x, y, x, y + 40];
+  const square = (x, y) => [
+    horizontal(x, y),
+    horizontal(x, y + 40),
+    vertical(x, y),
+    vertical(x + 40, y),
+  ];
+  const lines = (edges, detail = '') => {
+    const path = edges
+      .map(([x, y, endX, endY], index) => {
+        const bend = [-0.8, 1.2, -1.4][index % 3];
+        const midX = (x + endX) / 2 + (x === endX ? bend : 0);
+        const midY = (y + endY) / 2 + (y === endY ? bend : 0);
+        return `M${x} ${y}Q${midX} ${midY} ${endX} ${endY}`;
+      })
+      .join('');
+    return `<path class="rabbit-grid${detail ? ` dots-rules-${detail}` : ''}" d="${path}"/>`;
+  };
+  const boxHatches = [
+    'M5 13Q8 9 12 6M5 22Q13 13 22 5M6 31Q17 18 30 6M10 35Q23 21 35 10M19 35Q27 27 35 19M28 35Q32 31 35 26',
+    'M5 16Q10 10 15 5M6 26Q16 14 25 5M6 35Q18 20 34 6M16 35Q25 25 35 15M25 35Q31 29 35 24',
+    'M6 13Q9 8 13 6M5 22Q12 15 22 5M5 31Q18 17 30 5M11 35Q23 22 35 11M19 35Q29 25 35 20M28 34Q31 30 35 27',
+    'M5 15Q10 10 14 6M5 24Q15 14 24 6M6 33Q18 19 33 5M13 35Q22 25 35 13M22 35Q28 29 35 22M30 35L35 29',
+    'M6 14Q9 10 14 5M5 24Q16 13 24 5M6 32Q18 19 32 6M12 35Q23 24 35 13M21 35Q28 27 35 21M29 35Q31 31 35 29',
+  ];
+  const label = (x, y, player) =>
+    `<text class="dots-rules-label" x="${x}" y="${y}">${t(`rules.playerMark.${player + 1}`)}</text>`;
+  const box = (x, y, hatch, player = 0) =>
+    `<g transform="translate(${x} ${y})"><path class="dots-rules-hatch${player === 1 ? ' blue' : ''}" d="${boxHatches[hatch]}"${player === 1 ? ' transform="translate(40 0) scale(-1 1)"' : ''}/>${label(20, 20, player)}</g>`;
 
   const steps = [
     [
       'draw',
-      `<path class="rules-stroke pending dashed" d="M1 1H2"/><path class="rules-stroke dots-rules-latest" d="M1 2H2"/>${dots([1, 2], [1, 2])}<text class="rules-pencil-mark" x="1.5" y="1.67">${t('rules.playerMark.1')}</text>`,
+      `${lines([horizontal(40, 25)], 'guide')}${lines([horizontal(40, 65)])}${dots([40, 80], [25, 65])}${label(60, 52, 0)}`,
     ],
     [
       'close',
-      `${box(1, 1)}<path class="rules-stroke dots-rules-previous" d="M1 2V1H2V2"/><path class="rules-stroke dots-rules-latest" d="M1 2H2"/>${dots([1, 2], [1, 2])}`,
+      `${lines([horizontal(40, 25), vertical(40, 25), vertical(80, 25)])}${lines([horizontal(40, 65)], 'move')}${box(40, 25, 0)}${dots([40, 80], [25, 65])}`,
     ],
     [
       'again',
-      `${box(0.5, 1)}<path class="rules-stroke" d="M.5 1H1.5V2H.5Z"/><path class="rules-stroke pending dashed" d="M1.5 1H2.5M1.5 2H2.5"/><path class="rules-stroke dots-rules-latest" d="M2.5 1V2"/>${dots([0.5, 1.5, 2.5], [1, 2])}`,
+      `${lines(square(20, 25))}${lines([vertical(100, 25)], 'move')}${lines([horizontal(60, 25), horizontal(60, 65)], 'guide')}${box(20, 25, 1)}${dots([20, 60, 100], [25, 65])}`,
     ],
     [
       'win',
-      `${box(0.5, 0.5)}${box(1.5, 0.5)}${box(0.5, 1.5)}${box(1.5, 1.5, 2)}<path class="rules-stroke" d="M.5 .5H2.5M.5 1.5H2.5M.5 2.5H2.5M.5 .5V2.5M1.5 .5V2.5M2.5 .5V2.5"/>${dots([0.5, 1.5, 2.5], [0.5, 1.5, 2.5])}`,
+      `${lines([
+        ...[5, 45, 85].flatMap((y) => [horizontal(20, y), horizontal(60, y)]),
+        ...[20, 60, 100].flatMap((x) => [vertical(x, 5), vertical(x, 45)]),
+      ])}${box(20, 5, 2)}${box(60, 5, 0)}${box(20, 45, 3)}${box(60, 45, 4, 1)}${dots([20, 60, 100], [5, 45, 85])}`,
     ],
-  ]
-    .map(
-      ([key, diagram], index) =>
-        `<article class="rules-step"><div class="rules-illustration"><svg class="rules-diagram dots-rules-board" viewBox=".125 .35 2.75 2.3" aria-hidden="true" focusable="false">${diagram}</svg></div><div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`rules.${key}.title`)}</h3><p>${t(`rules.${key}.body`)}</p></div></article>`,
-    )
-    .join('');
-
-  return `<section class="static-page rules-page"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('rules.tagline')}</p></header><div class="rules-steps">${steps}</div><button data-action="menu">${t('common.back')}</button></section>`;
+  ];
+  return renderIllustratedRules({
+    className: 'dots-rules',
+    objective: t('rules.tagline'),
+    menuAction: 'menu',
+    steps: steps.map(([key, diagram], index) => ({
+      title: `${formatNumber(index + 1)}. ${t(`rules.${key}.title`)}`,
+      body: t(`rules.${key}.body`),
+      illustration: `<svg class="rules-diagram dots-rules-board" viewBox="0 0 120 90" aria-hidden="true" focusable="false">${diagram}</svg>`,
+    })),
+  });
 }
 
 export function renderCredits() {
