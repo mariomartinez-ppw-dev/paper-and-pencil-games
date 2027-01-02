@@ -9,6 +9,7 @@ import {
 import { displayPlayerName, formatNumber, getLocale, t } from '../../i18n.js';
 import { renderMatchHistory, renderRankedPlayers } from '../../screens/players.js';
 import { renderGameMenu } from '../../screens/menu.js';
+import { renderIllustratedRules } from '../../screens/rules.js';
 import { gameIds } from '../registry.js';
 import { hexPlayerStats, rankedHexPlayers } from '../../state/app-store.js';
 import { escapeHtml } from '../../utils.js';
@@ -174,11 +175,46 @@ export function renderHexPlayerDetails(store, id) {
 }
 
 function ruleDiagrams() {
-  const cell = (vertices) => `<polygon class="hex-rule-cell" points="${path(vertices)}"/>`;
-  const stone = (cx, cy, color, radius) =>
-    `<circle class="hex-rule-stone ${color}" cx="${cx}" cy="${cy}" r="${radius * 0.61}"/>`;
-  const occupied = (cx, cy, color, radius = 20) =>
-    `${cell(hexPoints(cx, cy, radius))}${stone(cx, cy, color, radius)}`;
+  const edges = (vertices) => vertices.slice(1).map((vertex, index) => [vertices[index], vertex]);
+  const edgeKey = (edge) => edge.map(point).sort().join(' ');
+  const drawEdges = (segments, className) => {
+    const drawing = segments
+      .map(([from, to], index) => {
+        const [x, y] = from;
+        const [endX, endY] = to;
+        const dx = endX - x;
+        const dy = endY - y;
+        const length = Math.hypot(dx, dy);
+        const bend = Math.abs(dx) < 0.01 ? 0 : [0.55, -0.45, 0.35][index % 3];
+        const control = [
+          (x + endX) / 2 - (dy / length) * bend,
+          (y + endY) / 2 + (dx / length) * bend,
+        ];
+        return `M${point(from)}Q${point(control)} ${point(to)}`;
+      })
+      .join('');
+    return `<path class="${className}" d="${drawing}"/>`;
+  };
+  const grid = (cells, borders = []) => {
+    const visible = new Map();
+    for (const vertices of cells) {
+      for (const edge of edges([...vertices, vertices[0]])) visible.set(edgeKey(edge), edge);
+    }
+    for (const edge of borders) visible.delete(edgeKey(edge));
+    return drawEdges([...visible.values()], 'rabbit-grid hex-rule-cells');
+  };
+  const hatchLines = [
+    'M-.71-.17Q-.45-.48-.16-.71M-.71 .14Q-.37-.25 .16-.72M-.54 .41Q-.1-.07 .44-.58M-.3 .64Q.17 .14 .64-.35M.04 .71Q.41 .34 .71-.01',
+    'M-.68-.21Q-.46-.46-.18-.7M-.73 .1Q-.25-.38 .12-.72M-.57 .36Q-.11-.08 .42-.6M-.35 .61Q.08 .19 .62-.35M.02 .71Q.37 .3 .71-.02',
+  ];
+  const stone = (cx, cy, player, radius, index = 0) => {
+    const color = player === 1 ? 'red' : 'blue';
+    const size = radius * 0.61;
+    const mirror = player === 1 ? size : -size;
+    return `<circle class="hex-rule-stone ${color}" cx="${cx}" cy="${cy}" r="${size}"/><path class="hex-rule-hatch ${color}" d="${hatchLines[index % hatchLines.length]}" transform="translate(${cx} ${cy}) scale(${mirror} ${size})"/>`;
+  };
+  const occupied = (cx, cy, player) =>
+    `${grid([hexPoints(cx, cy, 20)])}${stone(cx, cy, player, 20)}`;
   const width = 24;
   const radius = width / Math.sqrt(3);
   const centers = Array.from({ length: 3 }, (_, row) =>
@@ -201,31 +237,51 @@ function ruleDiagrams() {
   ];
   const top = [leftTop[5], ...board[0].flatMap((vertices) => [vertices[0], vertices[1]])];
   const bottom = [leftBottom[4], ...board[2].flatMap((vertices) => [vertices[3], vertices[2]])];
-  const border = (vertices, color) =>
-    `<polyline class="hex-rule-board-border ${color}" points="${path(vertices)}"/>`;
+  const borders = [
+    ['blue', top],
+    ['blue', bottom],
+    ['red', left],
+    ['red', right],
+  ];
+  const boundary = borders.map(([color, vertices]) => [color, edges(vertices)]);
   const winningCells = [centers[2][0], centers[1][1], centers[1][2]];
   const [start, , end] = winningCells;
-  const trace = [[start[0] - width / 2, start[1]], ...winningCells, [end[0] + width / 2, end[1]]];
-  const winningStones = winningCells.map(([x, y]) => stone(x, y, 'red', radius)).join('');
+  const tracePoints = [
+    [start[0] - width / 2, start[1]],
+    ...winningCells,
+    [end[0] + width / 2, end[1]],
+  ];
+  const trace = `M${tracePoints.map(point).join('L')}`;
+  const traceMask = `<mask id="hex-rules-trace-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><rect width="100%" height="100%" fill="white"/><g fill="black">${winningCells.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${radius * 0.61}"/>`).join('')}</g></mask>`;
+  const winningStones = winningCells.map(([x, y], index) => stone(x, y, 1, radius, index)).join('');
+  const connectRadius = 17;
+  const connectWidth = Math.sqrt(3) * connectRadius;
+  const connectCells = [
+    [43, 40],
+    [43 + connectWidth / 2, 65.5],
+    [43 + connectWidth * 1.5, 65.5],
+  ];
 
   return {
-    place: occupied(65, 55, 'red'),
-    connect: [
-      occupied(43, 40, 'blue', 17),
-      occupied(57.7, 65.5, 'blue', 17),
-      occupied(87.2, 65.5, 'blue', 17),
-    ].join(''),
-    path: `${board.flatMap((row) => row.map(cell)).join('')}<polyline class="hex-rule-trace" points="${path(trace)}"/>${winningStones}${border(top, 'blue')}${border(bottom, 'blue')}${border(left, 'red')}${border(right, 'red')}`,
-    swap: `${occupied(32, 55, 'red')}<path class="hex-rule-swap-arrow" d="M55 48H77M70 41l7 7-7 7M75 62H53M60 55l-7 7 7 7"/>${occupied(98, 55, 'blue')}`,
+    place: occupied(65, 55, 1),
+    connect: `${grid(connectCells.map(([x, y]) => hexPoints(x, y, connectRadius)))}${stone(43, 40, 2, connectRadius)}${stone(57.7, 65.5, 2, connectRadius, 1)}${stone(87.2, 65.5, 2, connectRadius)}`,
+    path: `${grid(
+      board.flat(),
+      boundary.flatMap(([, segments]) => segments),
+    )}${traceMask}<path class="hex-rule-trace" d="${trace}" mask="url(#hex-rules-trace-mask)"/>${winningStones}${boundary.map(([color, segments]) => drawEdges(segments, `hex-rule-board-border ${color}`)).join('')}`,
+    swap: `${occupied(32, 55, 1)}<path class="rabbit-grid hex-rule-swap-arrow" d="M58 50h14m-4-3 4 3-4 3M72 60H58m4-3-4 3 4 3"/>${occupied(98, 55, 2)}`,
   };
 }
 
 export function renderHexRules() {
-  const steps = Object.entries(ruleDiagrams())
-    .map(
-      ([key, diagram], index) =>
-        `<article class="rules-step"><div class="rules-illustration"><svg class="hex-rule-diagram ${key}" viewBox="${key === 'path' ? '0 0 112 92' : '0 0 130 110'}" aria-hidden="true" focusable="false">${diagram}</svg></div><div class="rules-copy"><h3><span>${index + 1}.</span> ${t(`hex.rules.${key}.title`)}</h3><p>${t(`hex.rules.${key}.body`)}</p></div></article>`,
-    )
-    .join('');
-  return `<section class="static-page rules-page" style="--hex-rule-red:${palette[7]};--hex-rule-blue:${palette[11]}"><header><h2>${t('menu.rules')}</h2><p class="rules-tagline">${t('hex.rules.tagline')}</p></header><div class="rules-steps">${steps}</div><button data-action="hex-menu">${t('common.back')}</button></section>`;
+  return renderIllustratedRules({
+    className: 'hex-rules',
+    objective: t('hex.rules.tagline'),
+    menuAction: 'hex-menu',
+    steps: Object.entries(ruleDiagrams()).map(([key, diagram], index) => ({
+      title: `${formatNumber(index + 1)}. ${t(`hex.rules.${key}.title`)}`,
+      body: t(`hex.rules.${key}.body`),
+      illustration: `<svg class="hex-rule-diagram ${key}" style="--hex-rule-red:${palette[7]};--hex-rule-blue:${palette[11]}" viewBox="${key === 'path' ? '0 0 112 92' : '0 0 130 110'}" aria-hidden="true" focusable="false">${diagram}</svg>`,
+    })),
+  });
 }

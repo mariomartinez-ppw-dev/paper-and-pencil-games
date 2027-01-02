@@ -64,14 +64,25 @@ test('keeps Hex rules equivalent in English and Spanish', () => {
   assert.match(english, /Tap the first stone to take it and swap sides, or play elsewhere/);
   assert.equal((english.match(/class="rules-step"/g) ?? []).length, 4);
   assert.match(english, /class="hex-rule-diagram place"/);
+  assert.match(english, /<h3>4\. Swap rule<\/h3>/);
   const connectDiagram = english.match(
     /<svg class="hex-rule-diagram connect"[^>]*>(.*?)<\/svg>/,
   )[1];
   assert.equal((connectDiagram.match(/class="hex-rule-stone blue"/g) ?? []).length, 3);
+  assert.equal(
+    connectDiagram.match(/class="rabbit-grid hex-rule-cells" d="([^"]+)"/)[1].split('M').length - 1,
+    16,
+  );
   const winningDiagram = english.match(/<svg class="hex-rule-diagram path"[^>]*>(.*?)<\/svg>/)[1];
-  assert.equal((winningDiagram.match(/class="hex-rule-cell"/g) ?? []).length, 9);
+  assert.equal(
+    winningDiagram.match(/class="rabbit-grid hex-rule-cells" d="([^"]+)"/)[1].split('M').length - 1,
+    16,
+  );
   assert.equal((winningDiagram.match(/class="hex-rule-stone red"/g) ?? []).length, 3);
-  assert.match(winningDiagram, /class="hex-rule-trace"/);
+  assert.match(
+    winningDiagram,
+    /class="hex-rule-trace" d="M[^ML]+(?:L[^ML]+){4}" mask="url\(#hex-rules-trace-mask\)"/,
+  );
   assert.match(english, /--hex-rule-red:#FF004D;--hex-rule-blue:#29ADFF/);
   for (const color of ['red', 'blue']) {
     assert.equal(

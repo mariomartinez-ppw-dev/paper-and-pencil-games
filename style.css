@@ -2015,35 +2015,27 @@ button.battleship-cell:active {
     fill: var(--hex-winning-color);
   }
 }
-.hex-rule-stone.red {
-  fill: var(--hex-rule-red);
+.hex-rule-diagram {
+  --rules-red-base: var(--hex-rule-red);
+  --rules-blue-base: var(--hex-rule-blue);
 }
-.hex-rule-stone.blue {
-  fill: var(--hex-rule-blue);
-}
-.hex-rule-cell {
-  --pencil-width: var(--pencil-fine);
+.hex-rule-diagram :is(.hex-rule-stone, .hex-rule-hatch, .hex-rule-board-border, .hex-rule-trace) {
   fill: none;
-  stroke: var(--rules-grid);
+  stroke: var(--rules-blue-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hex-rule-diagram :is(.red, .hex-rule-trace) {
+  stroke: var(--rules-red-ink);
+}
+:root[data-theme='dark'] .hex-rule-diagram :is(.hex-rule-stone, .hex-rule-hatch).red {
+  stroke: color-mix(in srgb, var(--rules-red-ink) 85%, var(--ink));
 }
 .hex-rule-board-border {
-  fill: none;
-  stroke: var(--hex-rule-blue);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.hex-rule-board-border.red,
-.hex-rule-trace {
-  stroke: var(--hex-rule-red);
+  --pencil-width: 1.5px;
 }
 .hex-rule-trace {
-  fill: none;
-}
-.hex-rule-swap-arrow {
-  fill: none;
-  stroke: var(--rules-diagram-ink);
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  --pencil-width: 2px;
 }
 .sprouts-boardwrap {
   align-content: center;
@@ -2763,6 +2755,10 @@ button.battleship-cell:active {
   width: min(100%, 540px);
   margin-inline: auto;
 }
+.rules-page.hex-rules {
+  --rules-illustration-height: 90px;
+  --pencil-width: 1px;
+}
 .rules-page header {
   text-align: center;
 }
@@ -2861,22 +2857,26 @@ button.battleship-cell:active {
   --pencil-width: 1px;
 }
 .ttt-rules-board {
-  --ttt-rule-red-ink: var(--ttt-rule-red);
-  --ttt-rule-blue-ink: color-mix(in srgb, var(--ttt-rule-blue) 65%, var(--ink));
+  --rules-red-base: var(--ttt-rule-red);
+  --rules-blue-base: var(--ttt-rule-blue);
 }
-:root[data-theme='dark'] .ttt-rules-board {
-  --ttt-rule-red-ink: color-mix(in srgb, var(--ttt-rule-red) 80%, var(--ink));
-  --ttt-rule-blue-ink: var(--ttt-rule-blue);
+:is(.ttt-rules-board, .hex-rule-diagram) {
+  --rules-red-ink: var(--rules-red-base);
+  --rules-blue-ink: color-mix(in srgb, var(--rules-blue-base) 65%, var(--ink));
+}
+:root[data-theme='dark'] :is(.ttt-rules-board, .hex-rule-diagram) {
+  --rules-red-ink: color-mix(in srgb, var(--rules-red-base) 80%, var(--ink));
+  --rules-blue-ink: var(--rules-blue-base);
 }
 .ttt-rules-board :is(.ttt-rules-mark-x, .ttt-rules-mark-o) {
   --pencil-width: 2px;
 }
 .ttt-rules-mark-x,
 .ttt-rules-winning-line {
-  stroke: var(--ttt-rule-red-ink);
+  stroke: var(--rules-red-ink);
 }
 .ttt-rules-mark-o {
-  stroke: var(--ttt-rule-blue-ink);
+  stroke: var(--rules-blue-ink);
 }
 .rules-stroke.pending {
   stroke: var(--rules-pending);
